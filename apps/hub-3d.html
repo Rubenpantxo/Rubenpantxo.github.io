@@ -166,7 +166,7 @@
   </div>
 
   <!-- Controles discretos en esquina superior derecha -->
-  <div class="fixed top-4 right-4 z-30 flex items-center gap-2">
+  <div id="hub-controls" class="fixed top-4 right-4 z-30 flex items-center gap-2">
     <button
       id="btn-reset-view"
       type="button"
@@ -1571,7 +1571,13 @@
     controls.minAzimuthAngle = -0.35;
     controls.maxAzimuthAngle = Math.PI / 2 - 0.15;
     controls.enablePan = false;
+    // La rueda y el pellizco acercan hacia donde apunta el cursor, no al centro del Hub
+    controls.zoomToCursor = true;
     controls.update();
+
+    // Dentro de la página principal los controles viven en el botón «Aplicaciones»
+    const EMBEDDED = window.top !== window;
+    if (EMBEDDED) document.getElementById('hub-controls').style.display = 'none';
 
     const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches;
     if (IS_TOUCH) {
@@ -3404,6 +3410,19 @@
         uniqueAppEntries.push(entry);
       }
     });
+
+    // API para la página que integra el Hub (índice en el botón «Aplicaciones»)
+    const entryById = (id) => uniqueAppEntries.find((e) => e.appId === id);
+    window.hub3d = {
+      apps: uniqueAppEntries.map((e) => ({
+        id: e.appId, name: e.app.name, subtitle: e.app.subtitle, color: e.app.color, comingSoon: !!e.app.comingSoon
+      })),
+      focus(id) { const e = entryById(id); if (e) animateCameraTo(e.camPos, e.camTarget); },
+      open(id) { const e = entryById(id); if (e) openApp(e); },
+      highlight(id) { indexHoveredAppId = id || null; },
+      reset() { animateCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, false); userMovedCamera = false; }
+    };
+    try { window.parent.postMessage({ tipo: 'hub3d-listo' }, location.origin); } catch (_) { /* sin página contenedora */ }
 
     uniqueAppEntries.forEach((entry) => {
       const btn = document.createElement('button');

@@ -186,6 +186,38 @@
             opacity: 0;
             pointer-events: none;
         }
+        /* Índice del Hub 3D en el botón «Aplicaciones» (solo con la sección abierta) */
+        .apps-index-flecha { display: none; margin-left: .35em; font-size: .85em; line-height: 1; transition: transform .2s ease; }
+        body.section-open .nav-item.active .apps-index-flecha { display: inline-block; }
+        .nav-item.indice-abierto { z-index: 70; overflow: visible; }
+        .nav-item.indice-abierto .apps-index-flecha { transform: rotate(180deg); }
+        .apps-index {
+            position: absolute; top: calc(100% + 10px); left: 50%; z-index: 70;
+            width: min(310px, 88vw); max-height: min(60vh, 460px); overflow-y: auto;
+            padding: 6px; border-radius: 16px; text-align: left;
+            font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: .875rem; font-weight: 400; line-height: 1.3; letter-spacing: normal; color: #1f2937;
+            background: rgba(255, 255, 255, .97); border: 1px solid rgba(59, 130, 246, .35);
+            box-shadow: 0 18px 40px rgba(30, 64, 175, .18);
+            opacity: 0; pointer-events: none; visibility: hidden;
+            transform: translate(-50%, -6px) scale(.97);
+            transition: opacity .18s ease, transform .2s ease, visibility 0s linear .2s;
+        }
+        .nav-item.indice-abierto .apps-index {
+            opacity: 1; pointer-events: auto; visibility: visible;
+            transform: translate(-50%, 0) scale(1); transition-delay: 0s;
+        }
+        .apps-index__ayuda { margin: 0; padding: 6px 10px 4px; font-size: .7rem; color: #6b7280; letter-spacing: .02em; }
+        .apps-index__item {
+            display: flex; align-items: center; gap: .65rem; width: 100%; padding: .5rem .6rem;
+            border: 0; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; font: inherit; color: inherit;
+        }
+        .apps-index__item:hover, .apps-index__item:focus-visible { background: rgba(59, 130, 246, .1); outline: none; }
+        .apps-index__punto { width: .6rem; height: .6rem; border-radius: 999px; flex-shrink: 0; }
+        .apps-index__texto { min-width: 0; flex: 1; }
+        .apps-index__nombre { display: block; font-weight: 600; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .apps-index__sub { display: block; font-size: .72rem; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .apps-index__prox { font-size: .62rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #1d4ed8; background: rgba(59, 130, 246, .12); border-radius: 6px; padding: 1px 5px; }
+
         /* En móvil el menú va en columna: los ocultos salen del flujo para que
            la sección abierta suba hasta arriba en vez de dejar un hueco enorme */
         @media (max-width: 639px) {
@@ -298,7 +330,9 @@
 
         <nav id="main-nav" class="flex flex-col sm:flex-row justify-center items-center gap-8 sm:gap-12 mt-8">
             <div class="nav-item text-xl p-4 rounded-lg" role="button" tabindex="0" data-section="apps">
-                <span class="typewriter-text">Aplicaciones</span>
+                <span class="typewriter-text">Aplicaciones</span><span class="apps-index-flecha" aria-hidden="true">▾</span>
+                <!-- Índice del Hub 3D: solo con la sección Aplicaciones abierta (lo rellena el script del final) -->
+                <div id="apps-index" class="apps-index" aria-label="Índice de aplicaciones"></div>
             </div>
             <div class="nav-item text-xl p-4 rounded-lg" role="button" tabindex="0" data-section="games">
                 <span class="typewriter-text">Juegos</span>
@@ -722,14 +756,11 @@
                 </svg>
             </section>
 
-<section id="apps" class="content-section content-hidden section section--apps" aria-labelledby="apps-title">
-                <header class="section__header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <h2 id="apps-title" class="text-3xl font-bold">Aplicaciones</h2>
-                </header>
+<section id="apps" class="content-section content-hidden section section--apps" aria-label="Aplicaciones">
                 <div class="apps-escritorio my-6">
                     <!-- Hub 3D (apps/hub-3d.html): habitación en la que cada objeto abre una aplicación con doble clic. Fondo transparente: se ve el de la página. -->
                     <iframe src="apps/hub-3d.html" title="Hub 3D de aplicaciones" loading="lazy" allowtransparency="true" class="w-full block" style="height:min(78vh,780px,95vw);min-height:320px;border:0;background:transparent;color-scheme:normal"></iframe>
-                    <p class="text-sm mt-3 text-gray-600">Clic en un objeto para acercarte · doble clic para abrir la aplicación. <a href="apps/hub-3d.html" class="underline">Abrir el Hub a pantalla completa ↗</a></p>
+                    <p class="text-sm mt-3 text-gray-600">Clic en un objeto para acercarte · doble clic para abrir la aplicación · la rueda acerca hacia el cursor. El índice está en el botón «Aplicaciones». <a href="apps/hub-3d.html" class="underline">Abrir el Hub a pantalla completa ↗</a></p>
                     <p class="text-sm mt-1 text-gray-600">O ábrelas directamente:
                         <a href="apps/conversor-rueda.html" class="underline">Rueda, conversor de archivos</a> ·
                         <a href="apps/pantxiko-notes.html" class="underline">Pantxiko Notes</a> ·
@@ -1787,6 +1818,89 @@
                 e.preventDefault();
                 boton.click();
             });
+            // ==========================================
+            // ÍNDICE DEL HUB 3D EN EL BOTÓN «APLICACIONES»
+            // Clic en una app: la cámara del Hub se acerca · doble clic: abre la app
+            // ==========================================
+            (() => {
+                const appsNav = document.querySelector('.nav-item[data-section="apps"]');
+                const indice = document.getElementById('apps-index');
+                const hubFrame = document.querySelector('#apps iframe');
+                if (!appsNav || !indice || !hubFrame) return;
+                const hub = () => { try { return hubFrame.contentWindow.hub3d || null; } catch (_) { return null; } };
+                const seccionAbierta = () => body.classList.contains('section-open') && appsNav.classList.contains('active');
+                let ultimo = { id: null, t: 0 };
+
+                const cerrar = () => {
+                    appsNav.classList.remove('indice-abierto');
+                    appsNav.setAttribute('aria-expanded', 'false');
+                    hub()?.highlight(null);
+                };
+                const pintar = () => {
+                    const h = hub();
+                    indice.replaceChildren();
+                    const ayuda = document.createElement('p');
+                    ayuda.className = 'apps-index__ayuda';
+                    ayuda.textContent = h ? 'Clic: acercar · Doble clic: abrir' : 'Cargando el Hub…';
+                    indice.append(ayuda);
+                    if (!h) return;
+                    h.apps.forEach(app => {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'apps-index__item';
+                        const punto = document.createElement('span');
+                        punto.className = 'apps-index__punto';
+                        punto.style.background = app.color;
+                        const texto = document.createElement('span');
+                        texto.className = 'apps-index__texto';
+                        const nombre = document.createElement('span');
+                        nombre.className = 'apps-index__nombre';
+                        nombre.textContent = app.name;
+                        const sub = document.createElement('span');
+                        sub.className = 'apps-index__sub';
+                        sub.textContent = app.subtitle;
+                        texto.append(nombre, sub);
+                        b.append(punto, texto);
+                        if (app.comingSoon) {
+                            const prox = document.createElement('span');
+                            prox.className = 'apps-index__prox';
+                            prox.textContent = 'Próx.';
+                            b.append(prox);
+                        }
+                        b.addEventListener('mouseenter', () => hub()?.highlight(app.id));
+                        b.addEventListener('mouseleave', () => hub()?.highlight(null));
+                        b.addEventListener('click', () => {
+                            const ahora = performance.now();
+                            if (ultimo.id === app.id && ahora - ultimo.t < 450) {
+                                ultimo = { id: null, t: 0 };
+                                cerrar();
+                                hub()?.open(app.id);
+                                return;
+                            }
+                            ultimo = { id: app.id, t: ahora };
+                            hub()?.focus(app.id);
+                            const r = hubFrame.getBoundingClientRect();
+                            if (r.top > innerHeight * 0.6 || r.bottom < 0) hubFrame.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        });
+                        indice.append(b);
+                    });
+                };
+                const abrir = () => { pintar(); appsNav.classList.add('indice-abierto'); appsNav.setAttribute('aria-expanded', 'true'); };
+
+                // En captura: se mira el estado antes de que este mismo clic abra la sección
+                appsNav.addEventListener('click', e => {
+                    if (indice.contains(e.target) || !seccionAbierta()) return;
+                    if (appsNav.classList.contains('indice-abierto')) cerrar(); else abrir();
+                }, true);
+                document.addEventListener('click', e => { if (!appsNav.contains(e.target)) cerrar(); });
+                window.addEventListener('blur', cerrar); // clic dentro del Hub (iframe)
+                document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+                backArrow.addEventListener('click', cerrar);
+                window.addEventListener('message', e => {
+                    if (e.origin === location.origin && e.data && e.data.tipo === 'hub3d-listo' && appsNav.classList.contains('indice-abierto')) pintar();
+                });
+            })();
+
             // Al abrir o cerrar una sección, el foco va a lo que acaba de aparecer
             navItems.forEach(item => item.addEventListener('click', () => {
                 setTimeout(() => { if (body.classList.contains('section-open')) backArrow.focus({ preventScroll: true }); }, 120);
