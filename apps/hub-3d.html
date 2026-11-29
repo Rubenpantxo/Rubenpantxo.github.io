@@ -215,7 +215,7 @@
         <span id="tooltip-badge" class="hidden text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-400/30">Próx.</span>
       </div>
       <div id="tooltip-sub" class="text-[11px] text-slate-300/90 truncate"></div>
-      <div class="text-[10px] text-slate-400/90 mt-0.5">Clic: enfocar · Doble clic: abrir</div>
+      <div id="tooltip-hint" class="text-[10px] text-slate-400/90 mt-0.5">Clic: enfocar · Doble clic: abrir</div>
     </div>
   </div>
 
@@ -1572,6 +1572,23 @@
     controls.maxAzimuthAngle = Math.PI / 2 - 0.15;
     controls.enablePan = false;
     controls.update();
+
+    const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches;
+    if (IS_TOUCH) {
+      // OrbitControls fija touch-action:none; en móvil se deja el desplazamiento vertical
+      // a la página para que el Hub no atrape el scroll. Gira con un dedo en horizontal,
+      // acerca y gira con dos dedos.
+      renderer.domElement.style.touchAction = 'pan-y';
+      container.style.touchAction = 'pan-y';
+      controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+      controls.rotateSpeed = 0.7;
+      const hint = document.getElementById('tooltip-hint');
+      if (hint) hint.textContent = 'Toca: enfocar · Doble toque: abrir';
+    }
+
+    // Si el usuario no ha movido la cámara, al cambiar el tamaño se reencuadra sola.
+    let userMovedCamera = false;
+    controls.addEventListener('start', () => { userMovedCamera = true; });
 
     // Iluminación ambiental + direccional suave con sombras + tira LED + acentos
     const ambientLight = new THREE.AmbientLight('#c7d2fe', 0.62);
@@ -3287,7 +3304,13 @@
     let isModalOpen = false;
     let camTransition = null;
 
-    function animateCameraTo(endPos, endTarget) {
+    function animateCameraTo(endPos, endTarget, adapt = true) {
+      if (adapt && camera.aspect < 1) {
+        // En vertical el campo horizontal es estrecho: se aleja el punto de vista.
+        const k = Math.min(1.9, Math.pow(1 / camera.aspect, 0.75));
+        endPos = endTarget.clone().add(endPos.clone().sub(endTarget).multiplyScalar(k));
+      }
+      if (adapt) userMovedCamera = true;
       camTransition = {
         startPos: camera.position.clone(),
         startTarget: controls.target.clone(),
@@ -3368,7 +3391,8 @@
     });
 
     btnResetView.addEventListener('click', () => {
-      animateCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET);
+      animateCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, false);
+      userMovedCamera = false;
     });
 
     // Construir índice rápido sin duplicados por appId
@@ -3436,6 +3460,7 @@
     let isPointerDown = false;
     let lastClickTime = 0;
     let lastClickEntry = null;
+    let lastClickPos = { x: -999, y: -999 };
     const DOUBLE_CLICK_DELAY = 380; // ms
 
     function updateRaycaster(clientX, clientY) {
@@ -3482,28 +3507,42 @@
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
       isPointerDown = false;
 
-      if (isModalOpen || dist > 7) return;
+      const isTouch = e.pointerType === 'touch';
+      if (isModalOpen || dist > (isTouch ? 14 : 7)) return;
+
+      const now = performance.now();
+      // El segundo toque cuenta sobre el mismo objeto aunque la cámara ya se esté
+      // acercando y el objeto se haya desplazado bajo el dedo.
+      const nearFirst = Math.hypot(e.clientX - lastClickPos.x, e.clientY - lastClickPos.y) <= (isTouch ? 40 : 14);
+      if (lastClickEntry && nearFirst && (now - lastClickTime) <= (isTouch ? 480 : DOUBLE_CLICK_DELAY)) {
+        const entry = lastClickEntry;
+        lastClickEntry = null;
+        lastClickTime = 0;
+        openApp(entry);
+        return;
+      }
 
       const hit = updateRaycaster(e.clientX, e.clientY);
       if (!hit) {
         lastClickEntry = null;
         lastClickTime = 0;
+        if (isTouch) { hoveredEntry = null; hideTooltip(); }
         return;
       }
 
-      const now = performance.now();
-      const isDoubleClick = lastClickEntry === hit && (now - lastClickTime) <= DOUBLE_CLICK_DELAY;
-
-      if (isDoubleClick) {
-        lastClickEntry = null;
-        lastClickTime = 0;
-        openApp(hit);
-      } else {
-        // Primer clic: acerca la cámara al elemento para inspeccionarlo
-        lastClickEntry = hit;
-        lastClickTime = now;
-        animateCameraTo(hit.camPos, hit.camTarget);
+      // Primer clic: acerca la cámara al elemento para inspeccionarlo
+      lastClickEntry = hit;
+      lastClickTime = now;
+      lastClickPos = { x: e.clientX, y: e.clientY };
+      animateCameraTo(hit.camPos, hit.camTarget);
+      if (isTouch) {
+        hoveredEntry = hit;
+        showTooltip(hit, e.clientX, e.clientY);
       }
+    });
+
+    renderer.domElement.addEventListener('pointercancel', () => {
+      isPointerDown = false;
     });
 
     renderer.domElement.addEventListener('pointerleave', () => {
@@ -3622,14 +3661,52 @@
       renderer.render(scene, camera);
     }
 
+    // Vista por defecto: misma dirección de cámara que el diseño original, a la
+    // distancia justa para que la maqueta entera quepa en el marco (vertical u horizontal).
+    const DEFAULT_DIR = DEFAULT_CAM_POS.clone().sub(DEFAULT_CAM_TARGET).normalize();
+    const fitCam = new THREE.PerspectiveCamera();
+    function fitDefaultView() {
+      const box = new THREE.Box3();
+      // En horizontal cabe la maqueta entera; en vertical se encuadran solo los muebles
+      // (los bordes de suelo y paredes pueden quedar recortados) para que se vean grandes.
+      const wholeRoom = camera.aspect >= 1;
+      scene.children.forEach((c) => { if (!c.isLight && (wholeRoom || c !== roomGroup)) box.expandByObject(c); });
+      if (box.isEmpty()) return;
+      const center = box.getCenter(new THREE.Vector3());
+      center.y = Math.min(center.y, 1.25);
+      const corners = [];
+      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
+      fitCam.copy(camera);
+      const margin = wholeRoom ? 0.9 : 0.98;
+      const fits = (d) => {
+        fitCam.position.copy(center).addScaledVector(DEFAULT_DIR, d);
+        fitCam.lookAt(center);
+        fitCam.updateMatrixWorld();
+        return corners.every((p) => {
+          const v = p.clone().project(fitCam);
+          return Math.abs(v.x) <= margin && Math.abs(v.y) <= margin && v.z < 1;
+        });
+      };
+      let lo = 2, hi = 40;
+      for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+      DEFAULT_CAM_TARGET.copy(center);
+      DEFAULT_CAM_POS.copy(center).addScaledVector(DEFAULT_DIR, hi);
+      controls.maxDistance = Math.max(8.2, hi * 1.2);
+    }
+
     function handleResize() {
       const w = window.innerWidth;
       const h = window.innerHeight;
       camera.aspect = w / h;
-      // Ajustar ligeramente el FOV en pantallas verticales móviles para ver bien todo el escritorio
-      camera.fov = w < 640 ? 54 : 42;
+      // En vertical un FOV algo mayor reduce la distancia necesaria para encuadrar
+      camera.fov = camera.aspect < 1 ? 50 : 42;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      fitDefaultView();
+      if (!userMovedCamera && !camTransition) {
+        camera.position.copy(DEFAULT_CAM_POS);
+        controls.target.copy(DEFAULT_CAM_TARGET);
+      }
     }
 
     window.addEventListener('resize', handleResize);
