@@ -226,7 +226,8 @@ function archivosSanidad() {
 }
 
 function revisarScriptsInline(archivo, contenido) {
-    const re = /<script(?![^>]*\bsrc=)(?![^>]*\btype=["'][^"']*json)[^>]*>([\s\S]*?)<\/script>/gi;
+    // Se saltan los scripts de datos (JSON, ld+json e importmap): no son JavaScript.
+    const re = /<script(?![^>]*\bsrc=)(?![^>]*\btype=["'][^"']*(?:json|importmap))[^>]*>([\s\S]*?)<\/script>/gi;
     let m;
     while ((m = re.exec(contenido))) {
         const inner = m[1];

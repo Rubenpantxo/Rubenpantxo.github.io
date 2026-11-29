@@ -1,0 +1,3780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hub 3D · Aplicaciones</title>
+  <meta name="robots" content="noindex" />
+
+  <!-- Tailwind CSS para UI minimalista y responsive -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Importmap para Three.js y OrbitControls vía ES Modules -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f8fafc;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Estilo Liquid-Glass / Glassmorphism */
+    .glass-panel {
+      background: rgba(17, 20, 30, 0.58);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 12px 36px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .glass-btn {
+      background: rgba(17, 20, 30, 0.55);
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-btn:hover {
+      background: rgba(30, 36, 54, 0.72);
+      border-color: rgba(255, 255, 255, 0.26);
+      transform: translateY(-1px);
+    }
+
+    .glass-btn:active {
+      transform: translateY(0px) scale(0.98);
+    }
+
+    /* Tooltip flotante */
+    #hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0;
+      transform: translate3d(0, 6px, 0) scale(0.96);
+      transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: left, top, opacity, transform;
+    }
+
+    #hover-tooltip.visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    /* Modal glassmorphism */
+    #app-modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    #app-modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #app-modal-card {
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #app-modal-backdrop.open #app-modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Desplegable de índice rápido */
+    #quick-index-menu {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px) scale(0.97);
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #quick-index-menu.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Scrollbar sutil en el índice rápido */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+
+    /* Pantalla de carga breve */
+    #loader-overlay {
+      transition: opacity 0.45s ease;
+    }
+    #loader-overlay.hidden-loader {
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Contenedor WebGL -->
+  <div id="canvas-container" aria-label="Escritorio interactivo 3D de aplicaciones"></div>
+
+  <!-- Loader minimalista inicial -->
+  <div id="loader-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-transparent">
+    <div class="flex flex-col items-center gap-3">
+      <div class="w-9 h-9 rounded-full border-2 border-white/15 border-t-purple-400 animate-spin"></div>
+      <span class="text-xs tracking-widest uppercase text-slate-500 font-medium">Cargando Hub 3D</span>
+    </div>
+  </div>
+
+  <!-- Controles discretos en esquina superior derecha -->
+  <div id="hub-controls" class="fixed top-4 right-4 z-30 flex items-center gap-2">
+    <button
+      id="btn-reset-view"
+      type="button"
+      title="Restablecer vista"
+      class="glass-btn rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-100 flex items-center gap-2 cursor-pointer"
+    >
+      <svg class="w-4 h-4 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+      <span class="hidden sm:inline">Restablecer vista</span>
+    </button>
+
+    <div class="relative">
+      <button
+        id="btn-quick-index"
+        type="button"
+        aria-expanded="false"
+        title="Índice rápido de aplicaciones"
+        class="glass-btn rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-100 flex items-center gap-2 cursor-pointer"
+      >
+        <svg class="w-4 h-4 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+        <span>Índice</span>
+      </button>
+
+      <!-- Desplegable compacto -->
+      <div
+        id="quick-index-menu"
+        class="glass-panel absolute right-0 mt-2.5 w-64 sm:w-72 rounded-2xl p-2 max-h-[70vh] overflow-y-auto custom-scroll"
+      >
+        <div class="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Aplicaciones
+        </div>
+        <div id="quick-index-list" class="flex flex-col gap-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tooltip flotante Liquid-Glass al hacer hover -->
+  <div id="hover-tooltip" class="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 max-w-[270px]">
+    <span id="tooltip-dot" class="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"></span>
+    <div class="min-w-0">
+      <div class="flex items-center gap-2">
+        <span id="tooltip-name" class="text-xs sm:text-sm font-semibold text-white tracking-tight truncate"></span>
+        <span id="tooltip-badge" class="hidden text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 border border-blue-400/30">Próx.</span>
+      </div>
+      <div id="tooltip-sub" class="text-[11px] text-slate-300/90 truncate"></div>
+      <div id="tooltip-hint" class="text-[10px] text-slate-400/90 mt-0.5">Clic: enfocar · Doble clic: abrir</div>
+    </div>
+  </div>
+
+  <!-- Modal Glassmorphism para modo preview / Próximamente -->
+  <div
+    id="app-modal-backdrop"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div id="app-modal-card" class="glass-panel w-full max-w-md rounded-3xl p-6 text-slate-100 relative overflow-hidden">
+      <!-- Halo superior de color temático -->
+      <div id="modal-glow" class="pointer-events-none absolute -top-24 -right-24 w-56 h-56 rounded-full blur-3xl opacity-25"></div>
+
+      <div class="relative z-10">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span id="modal-dot" class="w-3.5 h-3.5 rounded-full shrink-0"></span>
+            <div>
+              <h2 id="modal-title" class="text-lg sm:text-xl font-bold tracking-tight text-white"></h2>
+              <p id="modal-subtitle" class="text-xs sm:text-sm text-slate-300 mt-0.5"></p>
+            </div>
+          </div>
+          <button
+            id="modal-close-x"
+            type="button"
+            aria-label="Cerrar"
+            class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Estado / Ruta -->
+        <div id="modal-info-box" class="mt-5 rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
+          <div id="modal-info-label" class="text-[11px] uppercase tracking-wider text-slate-400 font-medium">Ruta configurada</div>
+          <div id="modal-url" class="mt-1 text-xs sm:text-sm font-mono text-slate-200 break-all"></div>
+        </div>
+
+        <!-- Aviso Próximamente -->
+        <div id="modal-coming-soon" class="hidden mt-5 rounded-2xl bg-blue-500/10 border border-blue-400/25 p-4 text-sm text-blue-100">
+          <div class="flex items-center gap-2 font-semibold text-blue-300 mb-1">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Próximamente</span>
+          </div>
+          <p class="text-xs sm:text-sm text-blue-100/80 leading-relaxed">
+            Esta aplicación está en desarrollo. Muy pronto podrás abrirla desde este mismo rincón del Hub.
+          </p>
+        </div>
+
+        <!-- Acciones -->
+        <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+          <button
+            id="modal-btn-back"
+            type="button"
+            class="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-200 bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 transition cursor-pointer"
+          >
+            Volver al Hub
+          </button>
+          <a
+            id="modal-btn-open"
+            href="#"
+            target="_top"
+            class="rounded-xl px-5 py-2.5 text-sm font-semibold text-white text-center shadow-lg transition hover:brightness-110 cursor-pointer"
+          >
+            Abrir aplicación
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lógica 3D e Interactividad -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /* =========================================================================
+       1. CONFIGURACIÓN DE APLICACIONES (Fácil de editar para rubenpantxo.com)
+       ========================================================================= */
+    const DIRECT_NAVIGATION = true; // Doble clic abre la aplicación directamente (en la página principal, no dentro del iframe)
+
+    const APPS_CONFIG = {
+      escenas: {
+        id: 'escenas',
+        name: 'ESCENAS',
+        subtitle: 'Galería y creador de escenas visuales',
+        url: 'escenas/index.html',
+        color: '#a855f7',
+        comingSoon: false
+      },
+      'pantxiko-notes': {
+        id: 'pantxiko-notes',
+        name: 'PANTXIKO NOTES',
+        subtitle: 'Notas rápidas y dictado por voz',
+        url: 'pantxiko-notes.html',
+        color: '#10b981',
+        comingSoon: false
+      },
+      'ecosistema-ia': {
+        id: 'ecosistema-ia',
+        name: 'ECOSISTEMA IA',
+        subtitle: 'Mapa mental y flujos de inteligencia artificial',
+        url: '',
+        color: '#6366f1',
+        comingSoon: true
+      },
+      prompt: {
+        id: 'prompt',
+        name: 'PROMPT',
+        subtitle: 'Biblioteca y laboratorio de prompts',
+        url: '',
+        color: '#f59e0b',
+        comingSoon: true
+      },
+      'lab-studio': {
+        id: 'lab-studio',
+        name: 'LAB-STUDIO',
+        subtitle: 'Hardware IoT, domótica e IA local',
+        url: 'lab-studio/',
+        color: '#f97316',
+        comingSoon: false
+      },
+      'hub-principal': {
+        id: 'hub-principal',
+        name: 'RUEDA',
+        subtitle: 'Conversor de archivos',
+        url: 'conversor-rueda.html',
+        color: '#94a3b8',
+        comingSoon: false
+      },
+      'mi-pc-3d': {
+        id: 'mi-pc-3d',
+        name: 'ARTEFACTO: MI PC EN 3D',
+        subtitle: 'Ryzen 9 3900X · RX 6700 XT · PRIME A520M-A',
+        url: '',
+        color: '#a855f7',
+        comingSoon: true
+      },
+      'format-explorer': {
+        id: 'format-explorer',
+        name: 'FORMAT EXPLORER',
+        subtitle: 'Archivo y conversor de formatos',
+        url: 'format-explorer.html',
+        color: '#ec4899',
+        comingSoon: false
+      },
+      'app-cabanillas': {
+        id: 'app-cabanillas',
+        name: 'MAPA DE CABANILLAS',
+        subtitle: 'Mapa interactivo de Cabanillas',
+        url: '../mapas/cabanillas.html',
+        color: '#ef4444',
+        comingSoon: false
+      },
+      'app-biblioteca': {
+        id: 'app-biblioteca',
+        name: 'APP BIBLIOTECA',
+        subtitle: 'Catálogo personal de lecturas y libros',
+        url: 'biblioteca/index_biblio.html',
+        color: '#22c55e',
+        comingSoon: false
+      },
+      'ver-insta': {
+        id: 'ver-insta',
+        name: 'VER-INSTA',
+        subtitle: 'Visualizador y descarga de contenido',
+        url: 'instagram-downloader/index_insta_down.html',
+        color: '#d946ef',
+        comingSoon: false
+      },
+      marshall: {
+        id: 'marshall',
+        name: 'AUDIO / MARSHALL',
+        subtitle: 'Reproductor y control de sonido',
+        url: '',
+        color: '#eab308',
+        comingSoon: true
+      },
+      'cuadro-electrico': {
+        id: 'cuadro-electrico',
+        name: 'CUADRO ELÉCTRICO',
+        subtitle: 'Monitorización energética y circuitos',
+        url: '',
+        color: '#3b82f6',
+        comingSoon: true
+      }
+    };
+
+    /* =========================================================================
+       2. GENERADORES DE TEXTURAS PROCEDIMENTALES PBR (HTML5 CANVAS 2D)
+       ========================================================================= */
+    function makeCanvas(w, h) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      return { canvas: c, ctx: c.getContext('2d') };
+    }
+
+    function toTexture(canvas, repeatX = 1, repeatY = 1, isColor = true) {
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    // Textura sutil de yeso/pintura mate para paredes
+    function createPlasterTexture(baseHex = '#1e2130') {
+      const { canvas, ctx } = makeCanvas(512, 512);
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 18000; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const alpha = Math.random() * 0.035;
+        ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha})`;
+        ctx.fillRect(x, y, 2, 2);
+      }
+      // Ligeras manchas suaves de pincel/rodillo
+      for (let i = 0; i < 40; i++) {
+        const grad = ctx.createRadialGradient(
+          Math.random() * 512, Math.random() * 512, 5,
+          Math.random() * 512, Math.random() * 512, 90
+        );
+        grad.addColorStop(0, 'rgba(255,255,255,0.015)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+      }
+      return toTexture(canvas, 2, 2, true);
+    }
+
+    // Textura de suelo de madera laminada / roble + mapa de rugosidad
+    function createWoodFloorTextures() {
+      const { canvas, ctx } = makeCanvas(1024, 1024);
+      const { canvas: rCanvas, ctx: rCtx } = makeCanvas(1024, 1024);
+
+      const plankH = 128;
+      const plankColors = ['#5b402b', '#664932', '#523824', '#6d4e35', '#5e432d'];
+
+      for (let row = 0; row < 8; row++) {
+        const y = row * plankH;
+        const offset = (row % 2) * 320 + (row % 3) * 90;
+        for (let col = -1; col < 3; col++) {
+          const x = col * 512 + (offset % 512);
+          const color = plankColors[(row * 3 + col + 10) % plankColors.length];
+          ctx.fillStyle = color;
+          ctx.fillRect(x, y, 512, plankH);
+
+          // Rugosidad base por tablón
+          const roughVal = 155 + ((row * 17 + col * 31) % 35);
+          rCtx.fillStyle = `rgb(${roughVal},${roughVal},${roughVal})`;
+          rCtx.fillRect(x, y, 512, plankH);
+
+          // Vetas de madera
+          for (let g = 0; g < 45; g++) {
+            const gy = y + Math.random() * plankH;
+            ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(30,15,5,0.12)' : 'rgba(220,175,130,0.06)';
+            ctx.lineWidth = 1 + Math.random() * 2;
+            ctx.beginPath();
+            ctx.moveTo(x, gy);
+            ctx.bezierCurveTo(
+              x + 170, gy + (Math.random() - 0.5) * 8,
+              x + 340, gy + (Math.random() - 0.5) * 8,
+              x + 512, gy
+            );
+            ctx.stroke();
+
+            rCtx.strokeStyle = 'rgba(200,200,200,0.08)';
+            rCtx.beginPath();
+            rCtx.moveTo(x, gy);
+            rCtx.lineTo(x + 512, gy);
+            rCtx.stroke();
+          }
+
+          // Juntas entre tablones
+          ctx.strokeStyle = 'rgba(18, 10, 5, 0.55)';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y, 512, plankH);
+
+          rCtx.strokeStyle = 'rgb(245,245,245)';
+          rCtx.lineWidth = 4;
+          rCtx.strokeRect(x, y, 512, plankH);
+        }
+      }
+
+      return {
+        map: toTexture(canvas, 3.5, 3.5, true),
+        roughnessMap: toTexture(rCanvas, 3.5, 3.5, false)
+      };
+    }
+
+    // Textura oscura de madera/melamina para el escritorio
+    function createDeskWoodTexture() {
+      const { canvas, ctx } = makeCanvas(512, 512);
+      ctx.fillStyle = '#24222c';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 160; i++) {
+        const y = Math.random() * 512;
+        ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.12)';
+        ctx.lineWidth = 1 + Math.random() * 2;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(512, y + (Math.random() - 0.5) * 4);
+        ctx.stroke();
+      }
+      return toTexture(canvas, 2, 1, true);
+    }
+
+    // Textura realista de tablón de corcho natural (color + rugosidad)
+    function createCorkTextures() {
+      const { canvas, ctx } = makeCanvas(512, 512);
+      const { canvas: rCanvas, ctx: rCtx } = makeCanvas(512, 512);
+
+      // Base cálida de corcho prensado
+      ctx.fillStyle = '#9c734b';
+      ctx.fillRect(0, 0, 512, 512);
+      rCtx.fillStyle = 'rgb(215, 215, 215)';
+      rCtx.fillRect(0, 0, 512, 512);
+
+      const tones = ['#845c37', '#b1865b', '#6d4a2b', '#c19a6b', '#936a43', '#7a5432', '#a87d52'];
+      for (let i = 0; i < 16000; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const w = 1.5 + Math.random() * 5.5;
+        const h = 1.5 + Math.random() * 4.5;
+        ctx.fillStyle = tones[Math.floor(Math.random() * tones.length)];
+        ctx.globalAlpha = 0.25 + Math.random() * 0.5;
+        ctx.beginPath();
+        ctx.ellipse(x, y, w * 0.5, h * 0.5, Math.random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+
+        const rv = 185 + Math.floor(Math.random() * 65);
+        rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+        rCtx.fillRect(x, y, w * 0.7, h * 0.7);
+      }
+      ctx.globalAlpha = 1;
+
+      // Pequeños poros oscuros característicos del corcho
+      for (let i = 0; i < 1200; i++) {
+        ctx.fillStyle = 'rgba(42, 24, 10, 0.38)';
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 1.5);
+      }
+
+      return {
+        map: toTexture(canvas, 2, 2.4, true),
+        roughnessMap: toTexture(rCanvas, 2, 2.4, false)
+      };
+    }
+
+    // Textura de tarjeta de nota / prompt generada desde la aplicación ESCENAS
+    function createEscenasPromptNoteTexture(title, lines, paperHex = '#fdf6e3', accentHex = '#a855f7') {
+      const { canvas, ctx } = makeCanvas(320, 380);
+      ctx.fillStyle = paperHex;
+      ctx.fillRect(0, 0, 320, 380);
+
+      // Banda superior de cabecera
+      ctx.fillStyle = accentHex;
+      ctx.fillRect(0, 0, 320, 48);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 18px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(title, 18, 25);
+
+      // Mini vista previa de escena estilizada
+      const previewGrad = ctx.createLinearGradient(20, 66, 300, 176);
+      previewGrad.addColorStop(0, '#1e1b4b');
+      previewGrad.addColorStop(0.55, '#6d28d9');
+      previewGrad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = previewGrad;
+      ctx.beginPath();
+      ctx.roundRect(20, 64, 280, 106, 10);
+      ctx.fill();
+
+      // Silueta minimalista de horizonte y sol en la miniatura
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(236, 104, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(20, 170);
+      ctx.lineTo(105, 118);
+      ctx.lineTo(180, 146);
+      ctx.lineTo(245, 126);
+      ctx.lineTo(300, 170);
+      ctx.closePath();
+      ctx.fill();
+
+      // Líneas de texto del prompt
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 15px Inter, sans-serif';
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, 22, 206 + idx * 28);
+      });
+
+      // Cuadrícula sutil en el borde inferior
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(3, 3, 314, 374);
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Lienzo de papiro egipcio realista para el cuadro ESCENAS (fiel a la foto)
+    function createScenesPaintingTexture() {
+      const { canvas, ctx } = makeCanvas(1024, 720);
+
+      // Base de papiro envejecido
+      const bg = ctx.createLinearGradient(0, 0, 1024, 720);
+      bg.addColorStop(0, '#cfc2a5');
+      bg.addColorStop(0.5, '#c2b391');
+      bg.addColorStop(1, '#b0a07d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1024, 720);
+
+      // Fibras horizontales y verticales características del papiro
+      for (let i = 0; i < 420; i++) {
+        const y = Math.random() * 720;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(90, 68, 38, 0.08)' : 'rgba(255, 248, 230, 0.07)';
+        ctx.fillRect(0, y, 1024, 1 + Math.random() * 2.5);
+      }
+      for (let i = 0; i < 220; i++) {
+        const x = Math.random() * 1024;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(80, 60, 32, 0.055)' : 'rgba(255, 245, 220, 0.04)';
+        ctx.fillRect(x, 0, 1 + Math.random() * 2, 720);
+      }
+
+      // Franja superior e inferior de la escena egipcia
+      ctx.fillStyle = '#1f2326';
+      ctx.fillRect(92, 74, 830, 16);
+      ctx.fillStyle = '#3b3532';
+      ctx.fillRect(118, 626, 756, 16);
+      ctx.fillStyle = '#7f2d2d';
+      ctx.fillRect(122, 631, 748, 6);
+
+      // Líneas divisorias verticales de jeroglíficos superiores
+      ctx.strokeStyle = '#262320';
+      ctx.lineWidth = 3;
+      [112, 206, 294, 382, 628, 718, 810, 896].forEach((x) => {
+        ctx.beginPath();
+        ctx.moveTo(x, 94);
+        ctx.lineTo(x, 265);
+        ctx.stroke();
+      });
+
+      // Jeroglíficos estilizados (buitre alado central, cartuchos, símbolos y columna derecha)
+      // Buitre / halcón alado superior central
+      ctx.fillStyle = '#9c7e42';
+      ctx.strokeStyle = '#1d1b18';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(410, 118);
+      ctx.quadraticCurveTo(510, 105, 588, 165);
+      ctx.quadraticCurveTo(548, 225, 520, 230);
+      ctx.quadraticCurveTo(490, 170, 410, 118);
+      ctx.fill();
+      ctx.stroke();
+
+      // Plumas del ala
+      for (let f = 0; f < 9; f++) {
+        ctx.beginPath();
+        ctx.moveTo(450 + f * 14, 128 + f * 4);
+        ctx.lineTo(485 + f * 10, 175 + f * 6);
+        ctx.stroke();
+      }
+
+      // Cartuchos egipcios (izquierda-centro y esquina superior derecha)
+      const drawCartouche = (cx, cy, w, h) => {
+        ctx.fillStyle = '#d9ccb0';
+        ctx.strokeStyle = '#1f1d1a';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(cx - w / 2, cy - h / 2, w, h, w / 2);
+        ctx.fill();
+        ctx.stroke();
+        // Disco solar y escarabajo interior
+        ctx.fillStyle = '#b48a34';
+        ctx.beginPath();
+        ctx.arc(cx, cy - h * 0.24, w * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1f2326';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + h * 0.14, w * 0.22, h * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawCartouche(438, 286, 54, 106);
+      drawCartouche(854, 166, 54, 104);
+
+      // Pequeños glifos de colores (rojo, azul, ocre, negro) en columnas
+      const glyphColors = ['#8c2b2b', '#27496d', '#a68236', '#1f2326'];
+      for (let col = 0; col < 7; col++) {
+        const gx = 148 + col * 92;
+        if (gx > 400 && gx < 610) continue;
+        for (let row = 0; row < 3; row++) {
+          const gy = 122 + row * 46;
+          ctx.fillStyle = glyphColors[(col + row) % glyphColors.length];
+          if ((col + row) % 3 === 0) {
+            ctx.beginPath();
+            ctx.arc(gx, gy, 11, 0, Math.PI, false);
+            ctx.fill();
+          } else if ((col + row) % 3 === 1) {
+            ctx.fillRect(gx - 14, gy - 6, 28, 10);
+          } else {
+            ctx.beginPath();
+            ctx.ellipse(gx, gy, 12, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Columna vertical derecha de búhos/pájaros y símbolos
+      for (let r = 0; r < 6; r++) {
+        const ry = 278 + r * 54;
+        ctx.fillStyle = r % 2 === 0 ? '#7a6845' : '#8c2b2b';
+        ctx.strokeStyle = '#1f1d1a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(854, ry, 15, 19, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e7dec8';
+        ctx.beginPath();
+        ctx.arc(850, ry - 8, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // --- FIGURA 1 (Izquierda): Ra / Horus con cabeza de halcón y disco solar ---
+      const drawHorus = (x, y) => {
+        // Piernas
+        ctx.fillStyle = '#7c5c3e';
+        ctx.strokeStyle = '#1a1715';
+        ctx.lineWidth = 3;
+        ctx.fillRect(x - 28, y + 125, 22, 130);
+        ctx.strokeRect(x - 28, y + 125, 22, 130);
+        ctx.beginPath();
+        ctx.moveTo(x + 8, y + 125);
+        ctx.lineTo(x + 48, y + 255);
+        ctx.lineTo(x + 24, y + 255);
+        ctx.lineTo(x - 10, y + 125);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Faldellín blanco/dorado
+        ctx.fillStyle = '#d8d2c3';
+        ctx.beginPath();
+        ctx.moveTo(x - 28, y + 72);
+        ctx.lineTo(x + 28, y + 72);
+        ctx.lineTo(x + 38, y + 146);
+        ctx.lineTo(x - 32, y + 146);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Torso rojo burdeos + collar dorado
+        ctx.fillStyle = '#7c282b';
+        ctx.fillRect(x - 28, y + 6, 56, 68);
+        ctx.strokeRect(x - 28, y + 6, 56, 68);
+        ctx.fillStyle = '#c49d46';
+        ctx.beginPath();
+        ctx.arc(x, y + 8, 30, 0, Math.PI, false);
+        ctx.fill();
+        ctx.stroke();
+
+        // Peluca negra + cabeza de halcón blanca
+        ctx.fillStyle = '#18191c';
+        ctx.beginPath();
+        ctx.moveTo(x - 30, y + 26);
+        ctx.lineTo(x - 18, y - 34);
+        ctx.lineTo(x + 20, y - 34);
+        ctx.lineTo(x + 30, y + 24);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#dfd9cc';
+        ctx.beginPath();
+        ctx.arc(x + 6, y - 16, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Disco solar dorado sobre la cabeza
+        ctx.fillStyle = '#b98f32';
+        ctx.beginPath();
+        ctx.arc(x - 2, y - 62, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Brazos + bastón largo
+        ctx.strokeStyle = '#7c5c3e';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(x + 24, y + 22);
+        ctx.lineTo(x + 76, y + 72);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#332d28';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(x + 84, y - 10);
+        ctx.lineTo(x + 84, y + 255);
+        ctx.stroke();
+      };
+
+      // --- FIGURA 2 (Centro): Faraón / Noble ---
+      const drawPharaoh = (x, y) => {
+        // Piernas
+        ctx.fillStyle = '#8b6440';
+        ctx.strokeStyle = '#1a1715';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x - 22, y + 125);
+        ctx.lineTo(x - 52, y + 255);
+        ctx.lineTo(x - 28, y + 255);
+        ctx.lineTo(x + 2, y + 125);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillRect(x + 8, y + 125, 22, 130);
+        ctx.strokeRect(x + 8, y + 125, 22, 130);
+
+        // Faldellín triangular blanco
+        ctx.fillStyle = '#e2ddd0';
+        ctx.beginPath();
+        ctx.moveTo(x - 26, y + 74);
+        ctx.lineTo(x + 28, y + 74);
+        ctx.lineTo(x + 36, y + 148);
+        ctx.lineTo(x - 42, y + 148);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Torso y collar
+        ctx.fillStyle = '#9c714a';
+        ctx.fillRect(x - 24, y + 12, 50, 64);
+        ctx.strokeRect(x - 24, y + 12, 50, 64);
+        ctx.fillStyle = '#b9933c';
+        ctx.beginPath();
+        ctx.arc(x, y + 16, 26, 0, Math.PI, false);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cabeza y peluca con coleta
+        ctx.fillStyle = '#9c714a';
+        ctx.beginPath();
+        ctx.arc(x - 4, y - 16, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#18191c';
+        ctx.beginPath();
+        ctx.arc(x + 2, y - 20, 18, Math.PI * 1.1, Math.PI * 2.2);
+        ctx.fill();
+        ctx.fillRect(x + 12, y - 18, 12, 34);
+
+        // Brazo extendido sujetando cetro
+        ctx.strokeStyle = '#9c714a';
+        ctx.lineWidth = 13;
+        ctx.beginPath();
+        ctx.moveTo(x - 20, y + 26);
+        ctx.lineTo(x - 74, y + 12);
+        ctx.stroke();
+      };
+
+      // --- FIGURA 3 (Derecha): Diosa Hathor / Isis con cuernos y disco solar ---
+      const drawHathor = (x, y) => {
+        // Vestido largo ajustado burdeos
+        ctx.fillStyle = '#73242b';
+        ctx.strokeStyle = '#1a1715';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x - 22, y + 20);
+        ctx.lineTo(x + 24, y + 20);
+        ctx.lineTo(x + 28, y + 244);
+        ctx.lineTo(x - 20, y + 244);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Pies
+        ctx.fillStyle = '#8e6945';
+        ctx.fillRect(x - 26, y + 244, 46, 12);
+        ctx.strokeRect(x - 26, y + 244, 46, 12);
+
+        // Collar dorado
+        ctx.fillStyle = '#c49d46';
+        ctx.beginPath();
+        ctx.arc(x + 2, y + 20, 22, 0, Math.PI, false);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cabeza y peluca larga negra
+        ctx.fillStyle = '#18191c';
+        ctx.fillRect(x - 22, y - 34, 46, 62);
+        ctx.fillStyle = '#9c734b';
+        ctx.beginPath();
+        ctx.arc(x - 6, y - 16, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cuernos y disco solar dorado
+        ctx.strokeStyle = '#18191c';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(x - 12, y - 36);
+        ctx.quadraticCurveTo(x - 34, y - 74, x - 26, y - 118);
+        ctx.moveTo(x + 16, y - 36);
+        ctx.quadraticCurveTo(x + 38, y - 74, x + 30, y - 118);
+        ctx.stroke();
+
+        ctx.fillStyle = '#b98f32';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x + 2, y - 76, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Brazo levantado con sistro
+        ctx.strokeStyle = '#9c734b';
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(x - 18, y + 28);
+        ctx.lineTo(x - 68, y + 4);
+        ctx.stroke();
+      };
+
+      drawHorus(242, 368);
+      drawPharaoh(508, 368);
+      drawHathor(724, 368);
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Textura de hoja de notas pautada (PANTXIKO NOTES)
+    function createNotesPaperTexture() {
+      const { canvas, ctx } = makeCanvas(320, 440);
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillRect(0, 0, 320, 440);
+
+      // Margen rojo izquierdo
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(46, 0);
+      ctx.lineTo(46, 440);
+      ctx.stroke();
+
+      // Líneas horizontales pautadas
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.28)';
+      ctx.lineWidth = 1.5;
+      for (let y = 64; y < 420; y += 28) {
+        ctx.beginPath();
+        ctx.moveTo(14, y);
+        ctx.lineTo(306, y);
+        ctx.stroke();
+      }
+
+      // Título y escritura estilizada
+      ctx.fillStyle = '#065f46';
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.fillText('NOTES', 60, 46);
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      const lines = [
+        [60, 84, 240],
+        [60, 112, 275],
+        [60, 140, 195],
+        [60, 196, 260],
+        [60, 224, 220],
+        [60, 252, 280],
+        [60, 308, 210],
+        [60, 336, 250]
+      ];
+      lines.forEach(([x1, y, x2]) => {
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.quadraticCurveTo((x1 + x2) / 2, y - 4, x2, y + 1);
+        ctx.stroke();
+      });
+
+      // Borde
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, 316, 436);
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Textura de mapa mental / diagrama de flujo para ECOSISTEMA IA
+    function createMindMapTexture() {
+      const { canvas, ctx } = makeCanvas(512, 360);
+
+      // Fondo claro tipo lámina técnica con cuadrícula sutil
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 512, 360);
+
+      ctx.strokeStyle = 'rgba(99, 102, 241, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < 512; x += 24) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 360); ctx.stroke();
+      }
+      for (let y = 0; y < 360; y += 24) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+      }
+
+      // Marco interior
+      ctx.strokeStyle = '#4f46e5';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(8, 8, 496, 344);
+
+      const cx = 256;
+      const cy = 180;
+      const nodes = [
+        { x: 96, y: 84, label: 'LLM', color: '#6366f1' },
+        { x: 416, y: 84, label: 'VISIÓN', color: '#0ea5e9' },
+        { x: 96, y: 276, label: 'AUDIO', color: '#10b981' },
+        { x: 416, y: 276, label: 'AGENTES', color: '#a855f7' }
+      ];
+
+      // Conexiones entre el nodo central y los satélites
+      ctx.strokeStyle = '#4338ca';
+      ctx.lineWidth = 4;
+      nodes.forEach((n) => {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(n.x, n.y);
+        ctx.stroke();
+      });
+
+      // Nodos satélite
+      nodes.forEach((n) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = n.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(n.x - 62, n.y - 26, 124, 52, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '700 18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(n.label, n.x, n.y);
+      });
+
+      // Nodo central IA
+      ctx.fillStyle = '#4f46e5';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 24px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('IA', cx, cy);
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Textura de madera clara para la mano articulada y el marco del corcho
+    function createMannequinWoodTexture() {
+      const { canvas, ctx } = makeCanvas(256, 256);
+      ctx.fillStyle = '#caa378';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 90; i++) {
+        const y = Math.random() * 256;
+        ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(92, 58, 28, 0.16)' : 'rgba(255, 240, 220, 0.12)';
+        ctx.lineWidth = 1 + Math.random() * 2;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(85, y + (Math.random() - 0.5) * 6, 170, y + (Math.random() - 0.5) * 6, 256, y);
+        ctx.stroke();
+      }
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Textura de portada de libreta PROMPT
+    function createPromptCardTexture() {
+      const { canvas, ctx } = makeCanvas(320, 440);
+      ctx.fillStyle = '#f8f5ec';
+      ctx.fillRect(0, 0, 320, 440);
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(0, 0, 320, 62);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 26px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('PROMPTS', 160, 32);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 2;
+      for (let y = 104; y < 400; y += 34) {
+        ctx.beginPath();
+        ctx.moveTo(26, y);
+        ctx.lineTo(294, y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 18px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('> system:', 30, 96);
+      ctx.fillText('> context:', 30, 164);
+      ctx.fillText('> output:', 30, 232);
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Textura PCB verde/oscura para la placa ESP32-S3
+    function createPCBTexture() {
+      const { canvas, ctx } = makeCanvas(256, 160);
+      ctx.fillStyle = '#0f3d2e';
+      ctx.fillRect(0, 0, 256, 160);
+
+      // Pistas doradas y cobrizas
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 14; i++) {
+        const y = 18 + i * 9;
+        ctx.beginPath();
+        ctx.moveTo(14, y);
+        ctx.lineTo(242, y);
+        ctx.stroke();
+      }
+
+      // Pines dorados superior e inferior
+      ctx.fillStyle = '#eab308';
+      for (let i = 0; i < 16; i++) {
+        const x = 18 + i * 14;
+        ctx.beginPath();
+        ctx.arc(x, 12, 3.5, 0, Math.PI * 2);
+        ctx.arc(x, 148, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Pantalla principal curva: fondo panorámico Kanagawa / Monte Fuji + gran "?" estilizado
+    function createMainScreenTexture() {
+      const { canvas, ctx } = makeCanvas(1024, 576);
+
+      // Cielo crepuscular azul-marfil estilo ukiyo-e oscuro
+      const bg = ctx.createLinearGradient(0, 0, 0, 576);
+      bg.addColorStop(0, '#0f172a');
+      bg.addColorStop(0.45, '#1e3a5f');
+      bg.addColorStop(0.72, '#335c81');
+      bg.addColorStop(1, '#0b1324');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1024, 576);
+
+      // Halo lunar / solar cálido al fondo
+      const moon = ctx.createRadialGradient(512, 260, 12, 512, 260, 220);
+      moon.addColorStop(0, 'rgba(241, 245, 249, 0.26)');
+      moon.addColorStop(0.5, 'rgba(125, 211, 252, 0.14)');
+      moon.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = moon;
+      ctx.fillRect(0, 0, 1024, 576);
+
+      // Silueta del Monte Fuji al fondo
+      ctx.fillStyle = '#0f2544';
+      ctx.beginPath();
+      ctx.moveTo(310, 445);
+      ctx.quadraticCurveTo(455, 340, 492, 278);
+      ctx.lineTo(534, 278);
+      ctx.quadraticCurveTo(575, 340, 720, 445);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cumbre nevada del Monte Fuji
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(492, 278);
+      ctx.lineTo(534, 278);
+      ctx.lineTo(564, 326);
+      ctx.lineTo(538, 314);
+      ctx.lineTo(514, 332);
+      ctx.lineTo(490, 314);
+      ctx.lineTo(462, 328);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gran Ola envolvente desde la izquierda (estilo Kanagawa)
+      ctx.fillStyle = '#0b3b66';
+      ctx.beginPath();
+      ctx.moveTo(0, 576);
+      ctx.lineTo(0, 180);
+      ctx.bezierCurveTo(130, 85, 310, 95, 385, 215);
+      ctx.bezierCurveTo(310, 195, 245, 240, 260, 325);
+      ctx.bezierCurveTo(285, 420, 460, 455, 680, 420);
+      ctx.bezierCurveTo(830, 395, 930, 335, 1024, 370);
+      ctx.lineTo(1024, 576);
+      ctx.closePath();
+      ctx.fill();
+
+      // Franjas interiores turquesa/cian de la ola
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 7;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 240 + i * 38);
+        ctx.bezierCurveTo(150, 160 + i * 30, 280, 245 + i * 24, 375 - i * 18, 355 + i * 20);
+        ctx.stroke();
+      }
+
+      // Cresta de espuma blanca con garras características
+      ctx.fillStyle = '#f8fafc';
+      const foamPts = [
+        [372, 204, 24], [346, 174, 26], [312, 148, 28], [270, 130, 26],
+        [222, 126, 24], [176, 136, 22], [398, 232, 16], [420, 256, 12],
+        [780, 395, 22], [835, 378, 24], [895, 368, 20], [955, 366, 22]
+      ];
+      foamPts.forEach(([fx, fy, r]) => {
+        ctx.beginPath();
+        ctx.arc(fx, fy, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Gotas de espuma salpicando
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
+      for (let i = 0; i < 28; i++) {
+        ctx.beginPath();
+        ctx.arc(340 + Math.random() * 210, 120 + Math.random() * 190, 2 + Math.random() * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Gran "?" translúcido para identificar el HUB PRINCIPAL
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
+      ctx.font = '700 220px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(14, 165, 233, 0.85)';
+      ctx.shadowBlur = 30;
+      ctx.fillText('?', 512, 295);
+      ctx.shadowBlur = 0;
+
+      // Barra superior minimalista
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.fillRect(0, 0, 1024, 34);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '500 14px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('rubenpantxo.com  //  PC de Rubén', 22, 18);
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Pantalla monitor vertical: La Gran Ola de Kanagawa (fiel a la foto del setup)
+    function createVerticalScreenTexture() {
+      const { canvas, ctx } = makeCanvas(440, 760);
+
+      // Fondo cielo claro celeste-blanco como en la foto
+      const sky = ctx.createLinearGradient(0, 0, 0, 760);
+      sky.addColorStop(0, '#dbeafe');
+      sky.addColorStop(0.55, '#eff6ff');
+      sky.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 440, 760);
+
+      // Cuerpo principal azul profundo de la Gran Ola elevándose por la izquierda-centro
+      ctx.fillStyle = '#07467a';
+      ctx.beginPath();
+      ctx.moveTo(0, 760);
+      ctx.lineTo(0, 165);
+      ctx.bezierCurveTo(105, 130, 255, 165, 345, 285);
+      ctx.bezierCurveTo(265, 275, 200, 325, 215, 435);
+      ctx.bezierCurveTo(235, 560, 335, 650, 440, 695);
+      ctx.lineTo(440, 760);
+      ctx.closePath();
+      ctx.fill();
+
+      // Líneas interiores azul cian y puntos de espuma dentro de la ola
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 5;
+      for (let i = 0; i < 8; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 230 + i * 52);
+        ctx.bezierCurveTo(110, 210 + i * 44, 175, 325 + i * 36, 290 + i * 16, 620 + i * 18);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#e0f2fe';
+      for (let i = 0; i < 65; i++) {
+        const px = 12 + Math.random() * 195;
+        const py = 240 + Math.random() * 470;
+        ctx.beginPath();
+        ctx.arc(px, py, 2 + Math.random() * 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Segunda ola turquesa en primer plano inferior
+      ctx.fillStyle = '#0ea5e9';
+      ctx.beginPath();
+      ctx.moveTo(0, 760);
+      ctx.lineTo(0, 560);
+      ctx.bezierCurveTo(95, 515, 190, 585, 255, 675);
+      ctx.bezierCurveTo(310, 725, 380, 705, 440, 725);
+      ctx.lineTo(440, 760);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crestas de espuma blanca y azul hielo (garras de la Gran Ola)
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 3;
+      const crests = [
+        [28, 152, 34], [76, 134, 38], [134, 138, 36], [190, 162, 34],
+        [244, 198, 32], [296, 240, 30], [344, 286, 26], [380, 336, 22],
+        [406, 392, 18], [260, 288, 22], [312, 332, 20], [356, 388, 18],
+        [52, 548, 24], [108, 558, 22], [164, 594, 20]
+      ];
+      crests.forEach(([cx, cy, r]) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Pequeña garra / espiral interior turquesa
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath();
+        ctx.arc(cx - r * 0.2, cy + r * 0.15, r * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Salpicaduras en el cielo superior derecho
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 24; i++) {
+        const sx = 240 + Math.random() * 180;
+        const sy = 150 + Math.random() * 340;
+        const sr = 3 + Math.random() * 5;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Mapa del globo terráqueo (APP CABANILLAS)
+    function createGlobeTexture() {
+      const { canvas, ctx } = makeCanvas(512, 256);
+      // Océanos
+      const ocean = ctx.createLinearGradient(0, 0, 0, 256);
+      ocean.addColorStop(0, '#0c4a6e');
+      ocean.addColorStop(0.5, '#0369a1');
+      ocean.addColorStop(1, '#0c4a6e');
+      ctx.fillStyle = ocean;
+      ctx.fillRect(0, 0, 512, 256);
+
+      // Meridianos y paralelos
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < 512; x += 32) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
+      }
+      for (let y = 0; y < 256; y += 32) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+      }
+
+      // Continentes estilizados
+      ctx.fillStyle = '#4ade80';
+      const blobs = [
+        [105, 82, 48, 32], [135, 165, 30, 44], // Américas
+        [255, 76, 36, 22], [265, 145, 34, 42], // Europa y África
+        [355, 86, 66, 36], [405, 182, 28, 20]  // Asia y Oceanía
+      ];
+      blobs.forEach(([x, y, rx, ry]) => {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Pin rojo marcando España / Cabanillas
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(248, 86, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Lomos de libros (APP BIBLIOTECA)
+    function createBookSpineTexture(baseColor, accentColor) {
+      const { canvas, ctx } = makeCanvas(64, 256);
+      ctx.fillStyle = baseColor;
+      ctx.fillRect(0, 0, 64, 256);
+
+      // Bandas decorativas
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(0, 26, 64, 10);
+      ctx.fillRect(0, 44, 64, 4);
+      ctx.fillRect(0, 214, 64, 12);
+
+      // Etiqueta de título
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.fillRect(24, 76, 16, 104);
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Pantalla portátil VER-INSTA (icono cámara Instagram + flecha descarga)
+    function createInstaScreenTexture() {
+      const { canvas, ctx } = makeCanvas(512, 320);
+      const grad = ctx.createLinearGradient(0, 0, 512, 320);
+      grad.addColorStop(0, '#1e1035');
+      grad.addColorStop(0.5, '#4a1259');
+      grad.addColorStop(1, '#180c29');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 320);
+
+      // Icono cámara estilo Instagram (izquierda-centro)
+      const cx = 185, cy = 160;
+      const igGrad = ctx.createLinearGradient(cx - 60, cy + 60, cx + 60, cy - 60);
+      igGrad.addColorStop(0, '#f59e0b');
+      igGrad.addColorStop(0.5, '#ec4899');
+      igGrad.addColorStop(1, '#8b5cf6');
+      ctx.strokeStyle = igGrad;
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.roundRect(cx - 56, cy - 56, 112, 112, 28);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.arc(cx + 34, cy - 34, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Flecha de descarga (derecha-centro)
+      const dx = 340, dy = 155;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(dx, dy - 48);
+      ctx.lineTo(dx, dy + 32);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(dx - 32, dy + 4);
+      ctx.lineTo(dx, dy + 36);
+      ctx.lineTo(dx + 32, dy + 4);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(dx - 40, dy + 56);
+      ctx.lineTo(dx + 40, dy + 56);
+      ctx.stroke();
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Rejilla frontal Altavoz Marshall con logotipo
+    function createMarshallGrilleTexture() {
+      const { canvas, ctx } = makeCanvas(512, 320);
+      ctx.fillStyle = '#141416';
+      ctx.fillRect(0, 0, 512, 320);
+
+      // Patrón tejido de rejilla
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.16)';
+      ctx.lineWidth = 2;
+      for (let i = -320; i < 512; i += 8) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 320, 320); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(i + 320, 0); ctx.lineTo(i, 320); ctx.stroke();
+      }
+
+      // Marco dorado interior
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(14, 14, 484, 292);
+
+      // Logotipo "Marshall" estilizado
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'italic bold 76px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.85)';
+      ctx.shadowBlur = 10;
+      ctx.fillText('Marshall', 256, 162);
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    // Textura tólex negro granulado para Marshall
+    function createTolexTexture() {
+      const { canvas, ctx } = makeCanvas(256, 256);
+      ctx.fillStyle = '#151518';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 6500; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.22)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+      return toTexture(canvas, 2, 2, true);
+    }
+
+    /* =========================================================================
+       3. INICIALIZACIÓN DE THREE.JS, CÁMARA, LUCES Y CONTROLES
+       ========================================================================= */
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = null; // transparente: se ve el fondo de la página que lo integra
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 50);
+    const DEFAULT_CAM_POS = new THREE.Vector3(1.6, 2.7, 6.75);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(-0.35, 1.38, -1.15);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.minDistance = 2.1;
+    controls.maxDistance = 8.2;
+    // Limitar ángulos para no atravesar suelo ni paredes
+    controls.minPolarAngle = 0.42;
+    controls.maxPolarAngle = Math.PI / 2 - 0.05;
+    controls.minAzimuthAngle = -0.35;
+    controls.maxAzimuthAngle = Math.PI / 2 - 0.15;
+    controls.enablePan = false;
+    // La rueda y el pellizco acercan hacia donde apunta el cursor, no al centro del Hub
+    controls.zoomToCursor = true;
+    controls.update();
+
+    // Dentro de la página principal los controles viven en el botón «Aplicaciones»
+    const EMBEDDED = window.top !== window;
+    if (EMBEDDED) document.getElementById('hub-controls').style.display = 'none';
+
+    const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches;
+    if (IS_TOUCH) {
+      // OrbitControls fija touch-action:none; en móvil se deja el desplazamiento vertical
+      // a la página para que el Hub no atrape el scroll. Gira con un dedo en horizontal,
+      // acerca y gira con dos dedos.
+      renderer.domElement.style.touchAction = 'pan-y';
+      container.style.touchAction = 'pan-y';
+      controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+      controls.rotateSpeed = 0.7;
+      const hint = document.getElementById('tooltip-hint');
+      if (hint) hint.textContent = 'Toca: enfocar · Doble toque: abrir';
+    }
+
+    // Si el usuario no ha movido la cámara, al cambiar el tamaño se reencuadra sola.
+    let userMovedCamera = false;
+    controls.addEventListener('start', () => { userMovedCamera = true; });
+
+    // Iluminación ambiental + direccional suave con sombras + tira LED + acentos
+    const ambientLight = new THREE.AmbientLight('#c7d2fe', 0.62);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight('#e0e7ff', '#27201c', 0.55);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight('#fff5e6', 1.45);
+    dirLight.position.set(3.8, 5.6, 4.2);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 16;
+    dirLight.shadow.camera.left = -5.5;
+    dirLight.shadow.camera.right = 5.5;
+    dirLight.shadow.camera.top = 5.5;
+    dirLight.shadow.camera.bottom = -3.5;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    // Luz de relleno cálida desde la esquina derecha
+    const fillLight = new THREE.PointLight('#fbbf24', 0.55, 9, 1.5);
+    fillLight.position.set(2.8, 2.8, 2.2);
+    scene.add(fillLight);
+
+    // Luz ambiental de tira LED tras el escritorio (tono violeta-índigo moderno)
+    const ledLight = new THREE.PointLight('#a855f7', 1.6, 5.2, 1.6);
+    ledLight.position.set(-0.5, 1.28, -2.02);
+    scene.add(ledLight);
+
+    // Pequeño acento cálido en el panel amarillo izquierdo
+    const leftWallAccent = new THREE.PointLight('#fde68a', 0.6, 4.5, 1.6);
+    leftWallAccent.position.set(-2.4, 2.2, -0.3);
+    scene.add(leftWallAccent);
+
+    /* =========================================================================
+       4. ENTORNO: ESQUINA DE HABITACIÓN (PAREDES, SUELO, ZÓCALO, TIRA LED)
+       ========================================================================= */
+    const roomGroup = new THREE.Group();
+    scene.add(roomGroup);
+
+    const floorTex = createWoodFloorTextures();
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: floorTex.map,
+      roughnessMap: floorTex.roughnessMap,
+      roughness: 0.72,
+      metalness: 0.05
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(11, 10), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0.5, 0, 1.2);
+    floor.receiveShadow = true;
+    roomGroup.add(floor);
+
+    const backWallMat = new THREE.MeshStandardMaterial({
+      map: createPlasterTexture('#1e2235'),
+      roughness: 0.92,
+      metalness: 0.02
+    });
+    const leftWallMat = new THREE.MeshStandardMaterial({
+      map: createPlasterTexture('#23273b'),
+      roughness: 0.92,
+      metalness: 0.02
+    });
+
+    // Pared trasera (z = -2.2)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.4, 0.16), backWallMat);
+    backWall.position.set(1.65, 2.2, -2.28);
+    backWall.receiveShadow = true;
+    roomGroup.add(backWall);
+
+    // Pared izquierda (x = -3.5)
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.16, 4.4, 9.5), leftWallMat);
+    leftWall.position.set(-3.58, 2.2, 2.45);
+    leftWall.receiveShadow = true;
+    roomGroup.add(leftWall);
+
+    // Zócalos
+    const baseboardMat = new THREE.MeshStandardMaterial({ color: '#141724', roughness: 0.6 });
+    const backBaseboard = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.14, 0.04), baseboardMat);
+    backBaseboard.position.set(1.65, 0.07, -2.18);
+    backBaseboard.receiveShadow = true;
+    roomGroup.add(backBaseboard);
+
+    const leftBaseboard = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 9.4), baseboardMat);
+    leftBaseboard.position.set(-3.48, 0.07, 2.45);
+    leftBaseboard.receiveShadow = true;
+    roomGroup.add(leftBaseboard);
+
+    // Tira LED física detrás del escritorio
+    const ledStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 0.025, 0.025),
+      new THREE.MeshStandardMaterial({
+        color: '#c084fc',
+        emissive: '#a855f7',
+        emissiveIntensity: 2.2
+      })
+    );
+    ledStrip.position.set(-0.55, 1.07, -2.18);
+    roomGroup.add(ledStrip);
+
+    /* =========================================================================
+       5. SISTEMA DE REGISTRO DE ELEMENTOS INTERACTIVOS
+       ========================================================================= */
+    const interactables = []; // { id, appId, group, subLabel, hoverAxis, basePos, baseScale, meshes, camPos, camTarget }
+    const raycastTargets = [];
+
+    function registerInteractive({
+      appId,
+      group,
+      subLabel = null,
+      hoverOffset = new THREE.Vector3(0, 0.035, 0),
+      hoverScale = 1.045,
+      camPos,
+      camTarget
+    }) {
+      const app = APPS_CONFIG[appId];
+      const meshes = [];
+      group.traverse((child) => {
+        if (child.isMesh) {
+          // Clonar material (único o array) si es compartido para controlar el emissive individualmente
+          if (child.material && !child.userData.uniqueMat) {
+            child.material = Array.isArray(child.material)
+              ? child.material.map((mat) => mat.clone())
+              : child.material.clone();
+            child.userData.uniqueMat = true;
+          }
+          child.userData.interactiveEntry = null; // se asigna abajo
+          const matList = Array.isArray(child.material)
+            ? child.material
+            : (child.material ? [child.material] : []);
+          child.userData.materialList = matList;
+          child.userData.origEmissives = matList.map((mat) => (mat && mat.emissive ? mat.emissive.clone() : null));
+          child.userData.origEmissiveIntensities = matList.map((mat) => (mat && mat.emissiveIntensity !== undefined ? mat.emissiveIntensity : 0));
+          meshes.push(child);
+        }
+      });
+
+      const entry = {
+        appId,
+        app,
+        group,
+        subLabel,
+        hoverOffset,
+        hoverScale,
+        basePos: group.position.clone(),
+        baseScale: group.scale.clone(),
+        currentHover: 0,
+        meshes,
+        camPos: camPos || DEFAULT_CAM_POS.clone(),
+        camTarget: camTarget || group.position.clone()
+      };
+
+      meshes.forEach((m) => {
+        m.userData.interactiveEntry = entry;
+        raycastTargets.push(m);
+      });
+
+      interactables.push(entry);
+      return entry;
+    }
+
+    // Helper para activar sombras en un grupo
+    function enableShadows(obj) {
+      obj.traverse((c) => {
+        if (c.isMesh) {
+          c.castShadow = true;
+          c.receiveShadow = true;
+        }
+      });
+    }
+
+    /* =========================================================================
+       6. MODELADO DE LOS ELEMENTOS DEL ESCRITORIO Y LA HABITACIÓN
+       ========================================================================= */
+
+    // -------------------------------------------------------------------------
+    // A. CUADRO DE PAPIRO EGIPCIO (Pared trasera, izquierda sobre el monitor vertical) -> ESCENAS
+    // -------------------------------------------------------------------------
+    const scenesGroup = new THREE.Group();
+    scenesGroup.position.set(-2.68, 2.34, -2.18);
+
+    const silverFrameMat = new THREE.MeshStandardMaterial({
+      color: '#cbd5e1',
+      metalness: 0.72,
+      roughness: 0.28
+    });
+
+    const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.74, 0.04), silverFrameMat);
+    scenesGroup.add(frameOuter);
+
+    const paintingPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.92, 0.64),
+      new THREE.MeshStandardMaterial({
+        map: createScenesPaintingTexture(),
+        roughness: 0.78,
+        metalness: 0.04
+      })
+    );
+    paintingPlane.position.z = 0.022;
+    scenesGroup.add(paintingPlane);
+
+    enableShadows(scenesGroup);
+    scene.add(scenesGroup);
+
+    registerInteractive({
+      appId: 'escenas',
+      group: scenesGroup,
+      hoverOffset: new THREE.Vector3(0, 0.025, 0.045),
+      hoverScale: 1.055,
+      camPos: new THREE.Vector3(-2.35, 2.36, -0.35),
+      camTarget: new THREE.Vector3(-2.68, 2.34, -2.18)
+    });
+
+    // -------------------------------------------------------------------------
+    // B. TABLÓN DE CORCHO NATURAL (Pared izquierda) -> PANTXIKO NOTES + ECOSISTEMA IA + NOTAS/PROMPTS DE ESCENAS
+    // -------------------------------------------------------------------------
+    const corkBoardBase = new THREE.Group();
+    corkBoardBase.position.set(-3.47, 1.46, -0.55);
+    corkBoardBase.rotation.y = Math.PI / 2;
+
+    const corkW = 1.56;
+    const corkH = 1.90;
+    const corkFrameT = 0.055;
+
+    // Marco de madera natural fina (fiel a la foto del corcho)
+    const corkFrameMat = new THREE.MeshStandardMaterial({
+      map: createMannequinWoodTexture(),
+      color: '#8c6642',
+      roughness: 0.68
+    });
+    const corkTopBar = new THREE.Mesh(new THREE.BoxGeometry(corkW, corkFrameT, 0.048), corkFrameMat);
+    corkTopBar.position.set(0, corkH / 2 - corkFrameT / 2, 0.004);
+    corkBoardBase.add(corkTopBar);
+
+    const corkBotBar = new THREE.Mesh(new THREE.BoxGeometry(corkW, corkFrameT, 0.048), corkFrameMat);
+    corkBotBar.position.set(0, -corkH / 2 + corkFrameT / 2, 0.004);
+    corkBoardBase.add(corkBotBar);
+
+    const corkLeftBar = new THREE.Mesh(new THREE.BoxGeometry(corkFrameT, corkH - corkFrameT * 2, 0.048), corkFrameMat);
+    corkLeftBar.position.set(-corkW / 2 + corkFrameT / 2, 0, 0.004);
+    corkBoardBase.add(corkLeftBar);
+
+    const corkRightBar = new THREE.Mesh(new THREE.BoxGeometry(corkFrameT, corkH - corkFrameT * 2, 0.048), corkFrameMat);
+    corkRightBar.position.set(corkW / 2 - corkFrameT / 2, 0, 0.004);
+    corkBoardBase.add(corkRightBar);
+
+    // Superficie interior con textura procedimental de corcho prensado
+    const corkTex = createCorkTextures();
+    const corkSurface = new THREE.Mesh(
+      new THREE.BoxGeometry(corkW - corkFrameT * 1.9, corkH - corkFrameT * 1.9, 0.032),
+      new THREE.MeshStandardMaterial({
+        map: corkTex.map,
+        roughnessMap: corkTex.roughnessMap,
+        roughness: 0.94,
+        metalness: 0.0
+      })
+    );
+    corkBoardBase.add(corkSurface);
+
+    // Detalles auténticos del corcho de la foto: tira de muestras de color y chapas en la esquina inferior derecha
+    const swatchColors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6'];
+    swatchColors.forEach((sc, idx) => {
+      const sw = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.045, 0.006),
+        new THREE.MeshStandardMaterial({ color: sc, roughness: 0.7 })
+      );
+      sw.position.set(-0.48, 0.74 - idx * 0.052, 0.02);
+      sw.rotation.z = 0.16;
+      corkBoardBase.add(sw);
+    });
+
+    // Grupo decorativo de chapas/imanes en la esquina inferior derecha del corcho
+    const badgePalette = ['#ef4444', '#3b82f6', '#facc15', '#ec4899', '#10b981', '#f8fafc', '#a855f7'];
+    for (let b = 0; b < 11; b++) {
+      const col = b % 3;
+      const row = Math.floor(b / 3);
+      const badge = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 0.01, 16),
+        new THREE.MeshStandardMaterial({ color: badgePalette[b % badgePalette.length], roughness: 0.35, metalness: 0.25 })
+      );
+      badge.rotation.x = Math.PI / 2;
+      badge.position.set(0.45 + col * 0.075 + (row % 2) * 0.02, -0.48 - row * 0.078, 0.022);
+      corkBoardBase.add(badge);
+    }
+
+    enableShadows(corkBoardBase);
+    scene.add(corkBoardBase);
+
+    // Helper para añadir chinchetas realistas en las notas del corcho
+    const addPushPin = (parent, x, y, z, colorHex = '#ef4444') => {
+      const pin = new THREE.Mesh(
+        new THREE.SphereGeometry(0.016, 12, 12),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.2 })
+      );
+      pin.position.set(x, y, z);
+      parent.add(pin);
+    };
+
+    // 1. PANTXIKO NOTES (tamaño reducido en la zona superior-izquierda del corcho)
+    const notesGroup = new THREE.Group();
+    notesGroup.position.set(-3.44, 1.88, -0.84);
+    notesGroup.rotation.y = Math.PI / 2;
+    notesGroup.scale.setScalar(0.68);
+
+    // Hoja de notas pautada (izquierda)
+    const notesSheet = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.60, 0.014),
+      new THREE.MeshStandardMaterial({ map: createNotesPaperTexture(), roughness: 0.75 })
+    );
+    notesSheet.position.set(-0.22, 0.02, 0.02);
+    notesSheet.rotation.z = 0.05;
+    notesGroup.add(notesSheet);
+    addPushPin(notesGroup, -0.22, 0.27, 0.036, '#10b981');
+
+    // Micrófono de condensador 3D compacto (derecha de la nota)
+    const micHolder = new THREE.Group();
+    micHolder.position.set(0.18, -0.02, 0.12);
+    micHolder.scale.setScalar(0.86);
+
+    const micBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.13, 0.03, 20),
+      new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.7, roughness: 0.3 })
+    );
+    micBase.position.y = -0.22;
+    micHolder.add(micBase);
+
+    const micStem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.022, 0.22, 12),
+      new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.8, roughness: 0.25 })
+    );
+    micStem.position.y = -0.11;
+    micHolder.add(micStem);
+
+    const micYoke = new THREE.Mesh(
+      new THREE.TorusGeometry(0.11, 0.012, 10, 24, Math.PI),
+      new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.8, roughness: 0.3 })
+    );
+    micYoke.rotation.z = Math.PI;
+    micYoke.position.y = 0.05;
+    micHolder.add(micYoke);
+
+    const micBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.07, 0.16, 20),
+      new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.6, roughness: 0.35 })
+    );
+    micBody.position.y = 0.04;
+    micHolder.add(micBody);
+
+    const micGrille = new THREE.Mesh(
+      new THREE.SphereGeometry(0.082, 20, 16),
+      new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.85, roughness: 0.25 })
+    );
+    micGrille.scale.set(1, 1.25, 1);
+    micGrille.position.y = 0.17;
+    micHolder.add(micGrille);
+
+    const micRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.076, 0.008, 10, 24),
+      new THREE.MeshStandardMaterial({ color: '#10b981', emissive: '#10b981', emissiveIntensity: 1.2 })
+    );
+    micRing.rotation.x = Math.PI / 2;
+    micRing.position.y = 0.11;
+    micHolder.add(micRing);
+
+    notesGroup.add(micHolder);
+    enableShadows(notesGroup);
+    scene.add(notesGroup);
+
+    registerInteractive({
+      appId: 'pantxiko-notes',
+      group: notesGroup,
+      hoverOffset: new THREE.Vector3(0.06, 0.02, 0),
+      hoverScale: 1.08,
+      camPos: new THREE.Vector3(-1.55, 1.9, -0.75),
+      camTarget: new THREE.Vector3(-3.44, 1.88, -0.84)
+    });
+
+    // 2. ECOSISTEMA IA (tamaño reducido en la zona inferior-izquierda del corcho)
+    const mindMapGroup = new THREE.Group();
+    mindMapGroup.position.set(-3.44, 0.96, -0.82);
+    mindMapGroup.rotation.y = Math.PI / 2;
+    mindMapGroup.scale.setScalar(0.66);
+
+    const mindMapCard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.96, 0.68, 0.02),
+      new THREE.MeshStandardMaterial({ map: createMindMapTexture(), roughness: 0.6 })
+    );
+    mindMapGroup.add(mindMapCard);
+    addPushPin(mindMapGroup, -0.40, 0.28, 0.022, '#6366f1');
+    addPushPin(mindMapGroup, 0.40, 0.28, 0.022, '#6366f1');
+
+    const nodeDotMat = new THREE.MeshStandardMaterial({
+      color: '#6366f1',
+      emissive: '#4f46e5',
+      emissiveIntensity: 0.7
+    });
+    [[-0.31, 0.18], [0.31, 0.18], [-0.31, -0.18], [0.31, -0.18], [0, 0]].forEach(([nx, ny]) => {
+      const pin = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 12), nodeDotMat);
+      pin.position.set(nx, ny, 0.018);
+      mindMapGroup.add(pin);
+    });
+
+    enableShadows(mindMapGroup);
+    scene.add(mindMapGroup);
+
+    registerInteractive({
+      appId: 'ecosistema-ia',
+      group: mindMapGroup,
+      hoverOffset: new THREE.Vector3(0.06, 0.015, 0),
+      hoverScale: 1.08,
+      camPos: new THREE.Vector3(-1.55, 1.05, -0.72),
+      camTarget: new THREE.Vector3(-3.44, 0.96, -0.82)
+    });
+
+    // 3. NOTAS Y PROMPTS DE ESCENAS (nuevo espacio en la mitad derecha del corcho)
+    const escenasCorkGroup = new THREE.Group();
+    escenasCorkGroup.position.set(-3.44, 1.62, -0.16);
+    escenasCorkGroup.rotation.y = Math.PI / 2;
+
+    const noteCard1 = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.54, 0.012),
+      new THREE.MeshStandardMaterial({
+        map: createEscenasPromptNoteTexture(
+          'ESCENAS · PROMPT #1',
+          ['Estilo: Cinemático 35mm', 'Luz: Atardecer dorado', 'Plano: Gran angular'],
+          '#fdf6e3',
+          '#9333ea'
+        ),
+        roughness: 0.72
+      })
+    );
+    noteCard1.position.set(-0.08, 0.24, 0.016);
+    noteCard1.rotation.z = -0.05;
+    escenasCorkGroup.add(noteCard1);
+    addPushPin(escenasCorkGroup, -0.08, 0.47, 0.032, '#a855f7');
+
+    const noteCard2 = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.48, 0.012),
+      new THREE.MeshStandardMaterial({
+        map: createEscenasPromptNoteTexture(
+          'NOTA · ESCENA',
+          ['Paleta: Índigo y ámbar', 'Atmósfera: Niebla suave', 'Referencia: Papiro'],
+          '#fef9c3',
+          '#f59e0b'
+        ),
+        roughness: 0.75
+      })
+    );
+    noteCard2.position.set(0.06, -0.26, 0.02);
+    noteCard2.rotation.z = 0.06;
+    escenasCorkGroup.add(noteCard2);
+    addPushPin(escenasCorkGroup, 0.06, -0.05, 0.036, '#f59e0b');
+
+    enableShadows(escenasCorkGroup);
+    scene.add(escenasCorkGroup);
+
+    registerInteractive({
+      appId: 'escenas',
+      group: escenasCorkGroup,
+      subLabel: 'Notas y Prompts de Escenas',
+      hoverOffset: new THREE.Vector3(0.06, 0.02, 0),
+      hoverScale: 1.075,
+      camPos: new THREE.Vector3(-1.45, 1.65, -0.08),
+      camTarget: new THREE.Vector3(-3.44, 1.62, -0.16)
+    });
+
+    // -------------------------------------------------------------------------
+    // C. MANO ARTICULADA DE MADERA + LIBRETA DE ESPIRAL (Pared trasera, a la derecha del cuadro) -> PROMPT
+    // -------------------------------------------------------------------------
+    const promptGroup = new THREE.Group();
+    promptGroup.position.set(-1.98, 2.28, -2.16);
+
+    const woodHandMat = new THREE.MeshStandardMaterial({
+      map: createMannequinWoodTexture(),
+      roughness: 0.58,
+      metalness: 0.04
+    });
+    const woodJointMat = new THREE.MeshStandardMaterial({
+      color: '#a3805c',
+      roughness: 0.65
+    });
+
+    // Grupo de la mano saliendo desde la pared hacia adelante y ligeramente a la derecha
+    const woodHand = new THREE.Group();
+    woodHand.rotation.y = 0.42;
+    woodHand.rotation.x = 0.12;
+
+    // Antebrazo cónico anclado a la pared
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.062, 0.17, 18), woodHandMat);
+    forearm.rotation.x = Math.PI / 2;
+    forearm.position.set(0, 0, 0.085);
+    woodHand.add(forearm);
+
+    // Articulación esférica de la muñeca
+    const wristJoint = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 16), woodJointMat);
+    wristJoint.position.set(0, 0, 0.185);
+    woodHand.add(wristJoint);
+
+    // Palma esculpida de madera
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.044, 0.135), woodHandMat);
+    palm.position.set(0.01, -0.005, 0.275);
+    woodHand.add(palm);
+
+    // Pulgar articulado en el lateral izquierdo/superior
+    const thumbBase = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 12), woodJointMat);
+    thumbBase.position.set(-0.055, 0.015, 0.255);
+    woodHand.add(thumbBase);
+
+    const thumbSeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.065, 12), woodHandMat);
+    thumbSeg1.rotation.x = Math.PI / 2 - 0.35;
+    thumbSeg1.rotation.z = 0.42;
+    thumbSeg1.position.set(-0.075, 0.032, 0.292);
+    woodHand.add(thumbSeg1);
+
+    // 4 dedos articulados curvados hacia arriba sosteniendo la libreta
+    [-0.038, -0.012, 0.015, 0.042].forEach((fx, idx) => {
+      const lenScale = idx === 3 ? 0.82 : idx === 1 ? 1.08 : 1.0;
+
+      const knuckle = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 10), woodJointMat);
+      knuckle.position.set(fx + 0.01, -0.004, 0.345);
+      woodHand.add(knuckle);
+
+      const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.055 * lenScale, 10), woodHandMat);
+      seg1.rotation.x = Math.PI / 2 - 0.55;
+      seg1.position.set(fx + 0.01, 0.014, 0.372);
+      woodHand.add(seg1);
+
+      const midJoint = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 10), woodJointMat);
+      midJoint.position.set(fx + 0.01, 0.032, 0.398);
+      woodHand.add(midJoint);
+
+      const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.048 * lenScale, 10), woodHandMat);
+      seg2.rotation.x = Math.PI / 2 - 1.15;
+      seg2.position.set(fx + 0.01, 0.055, 0.412);
+      woodHand.add(seg2);
+    });
+
+    promptGroup.add(woodHand);
+
+    // Libreta blanca de espiral apoyada en diagonal sobre la mano (como en la foto 2)
+    const notebookGroup = new THREE.Group();
+    notebookGroup.position.set(0.11, 0.13, 0.29);
+    notebookGroup.rotation.set(-0.22, 0.28, 0.48);
+
+    const nbW = 0.24;
+    const nbH = 0.34;
+    const nbD = 0.024;
+
+    const nbPageEdgeMat = new THREE.MeshStandardMaterial({ color: '#e5e0d2', roughness: 0.85 });
+    const nbCoverFrontMat = new THREE.MeshStandardMaterial({
+      map: createPromptCardTexture(),
+      roughness: 0.7
+    });
+    const nbCoverBackMat = new THREE.MeshStandardMaterial({ color: '#d6d0c0', roughness: 0.8 });
+
+    const notebookBody = new THREE.Mesh(
+      new THREE.BoxGeometry(nbW, nbH, nbD),
+      [nbPageEdgeMat, nbPageEdgeMat, nbPageEdgeMat, nbPageEdgeMat, nbCoverFrontMat, nbCoverBackMat]
+    );
+    notebookGroup.add(notebookBody);
+
+    // Anillas metálicas del espiral en el borde superior de la libreta
+    const spiralMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.85, roughness: 0.22 });
+    for (let r = 0; r < 10; r++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0032, 8, 16), spiralMat);
+      ring.rotation.y = Math.PI / 2;
+      ring.position.set(-nbW / 2 + 0.022 + r * 0.0218, nbH / 2 + 0.004, 0);
+      notebookGroup.add(ring);
+    }
+
+    promptGroup.add(notebookGroup);
+
+    enableShadows(promptGroup);
+    scene.add(promptGroup);
+
+    registerInteractive({
+      appId: 'prompt',
+      group: promptGroup,
+      hoverOffset: new THREE.Vector3(0, 0.025, 0.055),
+      hoverScale: 1.075,
+      camPos: new THREE.Vector3(-1.75, 2.38, -0.45),
+      camTarget: new THREE.Vector3(-1.92, 2.32, -2.02)
+    });
+
+    // -------------------------------------------------------------------------
+    // D. ESTANTE FLOTANTE SUPERIOR + HARDWARE IoT/IA -> LAB-STUDIO
+    // -------------------------------------------------------------------------
+    const shelfGroup = new THREE.Group();
+    shelfGroup.position.set(-0.55, 2.58, -1.96);
+
+    // Tablero del estante con borde morado (fiel al boceto 2)
+    const shelfBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(2.45, 0.065, 0.44),
+      new THREE.MeshStandardMaterial({ color: '#1e1b2e', roughness: 0.55 })
+    );
+    shelfGroup.add(shelfBoard);
+
+    const shelfEdge = new THREE.Mesh(
+      new THREE.BoxGeometry(2.47, 0.07, 0.03),
+      new THREE.MeshStandardMaterial({ color: '#9333ea', emissive: '#7e22ce', emissiveIntensity: 0.35, roughness: 0.4 })
+    );
+    shelfEdge.position.z = 0.215;
+    shelfGroup.add(shelfEdge);
+
+    enableShadows(shelfGroup);
+    scene.add(shelfGroup);
+
+    // 1. Google Coral USB Accelerator (izquierda del estante)
+    const coralGroup = new THREE.Group();
+    coralGroup.position.set(-1.32, 2.65, -1.92);
+    const coralBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.07, 0.16),
+      new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.35, metalness: 0.1 })
+    );
+    coralGroup.add(coralBody);
+    const coralAccent = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.074, 0.05),
+      new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.4 })
+    );
+    coralAccent.position.set(-0.04, 0, 0.06);
+    coralGroup.add(coralAccent);
+    const coralUsb = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.035, 0.06),
+      new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.85, roughness: 0.2 })
+    );
+    coralUsb.position.set(0.18, 0, 0);
+    coralGroup.add(coralUsb);
+    enableShadows(coralGroup);
+    scene.add(coralGroup);
+
+    registerInteractive({
+      appId: 'lab-studio',
+      group: coralGroup,
+      subLabel: 'Google Coral USB Accelerator',
+      hoverOffset: new THREE.Vector3(0, 0.05, 0.03),
+      hoverScale: 1.12,
+      camPos: new THREE.Vector3(-0.55, 2.75, 0.15),
+      camTarget: new THREE.Vector3(-0.55, 2.62, -1.92)
+    });
+
+    // 2. Placa ESP32-S3 (centro del estante)
+    const espGroup = new THREE.Group();
+    espGroup.position.set(-0.62, 2.64, -1.90);
+    const espBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.035, 0.24),
+      new THREE.MeshStandardMaterial({ map: createPCBTexture(), roughness: 0.5, metalness: 0.2 })
+    );
+    espGroup.add(espBoard);
+    const espShield = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.04, 0.12),
+      new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.85, roughness: 0.25 })
+    );
+    espShield.position.set(-0.03, 0.025, 0);
+    espGroup.add(espShield);
+    const espLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.014, 10, 10),
+      new THREE.MeshStandardMaterial({ color: '#f97316', emissive: '#f97316', emissiveIntensity: 2.2 })
+    );
+    espLed.position.set(0.14, 0.025, 0.06);
+    espGroup.add(espLed);
+    enableShadows(espGroup);
+    scene.add(espGroup);
+
+    registerInteractive({
+      appId: 'lab-studio',
+      group: espGroup,
+      subLabel: 'ESP32-S3 DevKit',
+      hoverOffset: new THREE.Vector3(0, 0.05, 0.03),
+      hoverScale: 1.12,
+      camPos: new THREE.Vector3(-0.55, 2.75, 0.15),
+      camTarget: new THREE.Vector3(-0.55, 2.62, -1.92)
+    });
+
+    // 3. Relé Shelly (derecha del estante)
+    const shellyGroup = new THREE.Group();
+    shellyGroup.position.set(0.06, 2.69, -1.92);
+    const shellyBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.16, 0.16),
+      new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.42 })
+    );
+    shellyGroup.add(shellyBody);
+    const shellyFront = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.11, 0.02),
+      new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.5 })
+    );
+    shellyFront.position.z = 0.08;
+    shellyGroup.add(shellyFront);
+    // Bornes superiores
+    for (let b = 0; b < 4; b++) {
+      const screw = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.014, 0.014, 0.02, 10),
+        new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.85, roughness: 0.2 })
+      );
+      screw.position.set(-0.06 + b * 0.04, 0.085, 0.03);
+      shellyGroup.add(screw);
+    }
+    enableShadows(shellyGroup);
+    scene.add(shellyGroup);
+
+    registerInteractive({
+      appId: 'lab-studio',
+      group: shellyGroup,
+      subLabel: 'Relé Shelly IoT',
+      hoverOffset: new THREE.Vector3(0, 0.05, 0.03),
+      hoverScale: 1.12,
+      camPos: new THREE.Vector3(-0.55, 2.75, 0.15),
+      camTarget: new THREE.Vector3(-0.55, 2.62, -1.92)
+    });
+
+    // 4. Cámara Mercusys MC210 (colgada bajo el lado derecho de la balda)
+    const camDomeGroup = new THREE.Group();
+    camDomeGroup.position.set(0.42, 2.38, -1.90);
+
+    const domeMount = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.13, 0.11, 0.08, 20),
+      new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35 })
+    );
+    domeMount.position.y = 0.12;
+    camDomeGroup.add(domeMount);
+
+    const domeHead = new THREE.Group();
+    const domeSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 22, 18),
+      new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.3 })
+    );
+    domeHead.add(domeSphere);
+
+    const domeFace = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 18, 16),
+      new THREE.MeshStandardMaterial({ color: '#09090b', roughness: 0.12, metalness: 0.6 })
+    );
+    domeFace.position.set(0, -0.01, 0.06);
+    domeHead.add(domeFace);
+
+    const domeLens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, 0.02, 16),
+      new THREE.MeshStandardMaterial({ color: '#1d4ed8', emissive: '#38bdf8', emissiveIntensity: 0.5, roughness: 0.1 })
+    );
+    domeLens.rotation.x = Math.PI / 2;
+    domeLens.position.set(0, -0.01, 0.135);
+    domeHead.add(domeLens);
+
+    camDomeGroup.add(domeHead);
+    enableShadows(camDomeGroup);
+    scene.add(camDomeGroup);
+
+    registerInteractive({
+      appId: 'lab-studio',
+      group: camDomeGroup,
+      subLabel: 'Cámara Mercusys MC210',
+      hoverOffset: new THREE.Vector3(0, -0.02, 0.04),
+      hoverScale: 1.12,
+      camPos: new THREE.Vector3(0.2, 2.45, -0.1),
+      camTarget: new THREE.Vector3(0.42, 2.38, -1.90)
+    });
+
+    // -------------------------------------------------------------------------
+    // E. ESCRITORIO PRINCIPAL + MONITORES + WEBCAM UGREEN + TORRE PC + ARCHIVADOR
+    // -------------------------------------------------------------------------
+    const deskGroup = new THREE.Group();
+    const deskTopY = 1.05;
+
+    // Tablero del escritorio
+    const deskTop = new THREE.Mesh(
+      new THREE.BoxGeometry(3.25, 0.07, 1.35),
+      new THREE.MeshStandardMaterial({ map: createDeskWoodTexture(), roughness: 0.55, metalness: 0.08 })
+    );
+    deskTop.position.set(-0.55, deskTopY, -1.35);
+    deskGroup.add(deskTop);
+
+    // Borde morado sutil en el escritorio (guiño al boceto 2)
+    const deskTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(3.26, 0.016, 1.36),
+      new THREE.MeshStandardMaterial({ color: '#7e22ce', roughness: 0.4 })
+    );
+    deskTrim.position.set(-0.55, deskTopY - 0.036, -1.35);
+    deskGroup.add(deskTrim);
+
+    // Patas metálicas oscuras/moradas en marco rectangular
+    const legMat = new THREE.MeshStandardMaterial({ color: '#3b2459', metalness: 0.65, roughness: 0.35 });
+    [-2.08, 0.98].forEach((lx) => {
+      const frontLeg = new THREE.Mesh(new THREE.BoxGeometry(0.06, deskTopY, 0.06), legMat);
+      frontLeg.position.set(lx, deskTopY / 2, -0.74);
+      deskGroup.add(frontLeg);
+
+      const backLeg = new THREE.Mesh(new THREE.BoxGeometry(0.06, deskTopY, 0.06), legMat);
+      backLeg.position.set(lx, deskTopY / 2, -1.96);
+      deskGroup.add(backLeg);
+
+      const bottomBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 1.26), legMat);
+      bottomBar.position.set(lx, 0.025, -1.35);
+      deskGroup.add(bottomBar);
+    });
+
+    enableShadows(deskGroup);
+    scene.add(deskGroup);
+
+    // Monitor Vertical (izquierda del escritorio)
+    const vertMonGroup = new THREE.Group();
+    vertMonGroup.position.set(-1.62, deskTopY + 0.52, -1.62);
+    vertMonGroup.rotation.y = 0.24;
+
+    const vertStandBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.02, 0.22),
+      new THREE.MeshStandardMaterial({ color: '#18181b', metalness: 0.6, roughness: 0.35 })
+    );
+    vertStandBase.position.y = -0.48;
+    vertMonGroup.add(vertStandBase);
+
+    const vertStandNeck = new THREE.Mesh(
+      new THREE.BoxGeometry(0.07, 0.44, 0.04),
+      new THREE.MeshStandardMaterial({ color: '#27272a', metalness: 0.6, roughness: 0.35 })
+    );
+    vertStandNeck.position.set(0, -0.26, -0.04);
+    vertMonGroup.add(vertStandNeck);
+
+    const vertBezel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.92, 0.045),
+      new THREE.MeshStandardMaterial({ color: '#11131a', roughness: 0.4, metalness: 0.3 })
+    );
+    vertMonGroup.add(vertBezel);
+
+    const vertScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.51, 0.86),
+      new THREE.MeshStandardMaterial({
+        map: createVerticalScreenTexture(),
+        emissiveMap: createVerticalScreenTexture(),
+        emissive: '#ffffff',
+        emissiveIntensity: 0.45,
+        roughness: 0.2
+      })
+    );
+    vertScreen.position.z = 0.024;
+    vertMonGroup.add(vertScreen);
+    enableShadows(vertMonGroup);
+    scene.add(vertMonGroup);
+
+    // Monitor Principal Curvo + Teclado + Ratón -> HUB PRINCIPAL ?
+    const mainMonGroup = new THREE.Group();
+    mainMonGroup.position.set(-0.62, deskTopY + 0.52, -1.64);
+
+    // Peana elegante en V
+    const standMat = new THREE.MeshStandardMaterial({ color: '#1f2330', metalness: 0.7, roughness: 0.3 });
+    const standNeck = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.38, 0.05), standMat);
+    standNeck.position.set(0, -0.32, -0.05);
+    mainMonGroup.add(standNeck);
+
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.05), standMat);
+    legL.position.set(-0.14, -0.48, 0.05);
+    legL.rotation.y = 0.45;
+    mainMonGroup.add(legL);
+
+    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.05), standMat);
+    legR.position.set(0.14, -0.48, 0.05);
+    legR.rotation.y = -0.45;
+    mainMonGroup.add(legR);
+
+    // Panel curvo usando segmentos de cilindro
+    const curveRadius = 3.2;
+    const arcAngle = 0.42;
+    const screenH = 0.68;
+
+    const curvedBackGeo = new THREE.CylinderGeometry(curveRadius, curveRadius, screenH + 0.05, 32, 1, true, Math.PI - arcAngle / 2, arcAngle);
+    const curvedBack = new THREE.Mesh(
+      curvedBackGeo,
+      new THREE.MeshStandardMaterial({ color: '#11131a', roughness: 0.4, metalness: 0.3, side: THREE.DoubleSide })
+    );
+    curvedBack.position.z = curveRadius - 0.06;
+    mainMonGroup.add(curvedBack);
+
+    const mainTex = createMainScreenTexture();
+    const curvedScreenGeo = new THREE.CylinderGeometry(curveRadius - 0.025, curveRadius - 0.025, screenH, 32, 1, true, Math.PI - (arcAngle - 0.02) / 2, arcAngle - 0.02);
+    // Invertir UVs horizontalmente para que el "?" se lea correctamente desde el interior del arco
+    const uvAttr = curvedScreenGeo.attributes.uv;
+    for (let i = 0; i < uvAttr.count; i++) {
+      uvAttr.setX(i, 1 - uvAttr.getX(i));
+    }
+    const curvedScreen = new THREE.Mesh(
+      curvedScreenGeo,
+      new THREE.MeshStandardMaterial({
+        map: mainTex,
+        emissiveMap: mainTex,
+        emissive: '#ffffff',
+        emissiveIntensity: 0.55,
+        roughness: 0.18,
+        side: THREE.BackSide
+      })
+    );
+    curvedScreen.position.z = curveRadius - 0.06;
+    mainMonGroup.add(curvedScreen);
+
+    // Teclado mecánico
+    const kbBase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.76, 0.032, 0.26),
+      new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.45, metalness: 0.25 })
+    );
+    kbBase.position.set(-0.08, -0.47, 0.48);
+    kbBase.rotation.x = 0.08;
+    mainMonGroup.add(kbBase);
+
+    // Teclas agrupadas con leve brillo
+    const keysMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.7, 0.018, 0.21),
+      new THREE.MeshStandardMaterial({ color: '#27272a', emissive: '#6366f1', emissiveIntensity: 0.18, roughness: 0.5 })
+    );
+    keysMesh.position.set(-0.08, -0.45, 0.48);
+    keysMesh.rotation.x = 0.08;
+    mainMonGroup.add(keysMesh);
+
+    // Ratón
+    const mouseMesh = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.045, 0.06, 8, 12),
+      new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.35 })
+    );
+    mouseMesh.rotation.x = Math.PI / 2;
+    mouseMesh.scale.set(1, 1, 0.65);
+    mouseMesh.position.set(0.46, -0.47, 0.48);
+    mainMonGroup.add(mouseMesh);
+
+    enableShadows(mainMonGroup);
+    scene.add(mainMonGroup);
+
+    registerInteractive({
+      appId: 'hub-principal',
+      group: mainMonGroup,
+      hoverOffset: new THREE.Vector3(0, 0.025, 0.03),
+      hoverScale: 1.03,
+      camPos: new THREE.Vector3(-0.62, 1.65, 0.35),
+      camTarget: new THREE.Vector3(-0.62, 1.56, -1.62)
+    });
+
+    // 5. Webcam UGREEN (sobre el monitor principal) -> pertenece a LAB-STUDIO
+    const webcamGroup = new THREE.Group();
+    webcamGroup.position.set(-0.62, deskTopY + 0.91, -1.66);
+
+    const camBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.075, 0.08),
+      new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.35, metalness: 0.35 })
+    );
+    webcamGroup.add(camBody);
+
+    const camLensRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.028, 0.028, 0.02, 16),
+      new THREE.MeshStandardMaterial({ color: '#f97316', metalness: 0.7, roughness: 0.25 })
+    );
+    camLensRing.rotation.x = Math.PI / 2;
+    camLensRing.position.z = 0.042;
+    webcamGroup.add(camLensRing);
+
+    const camGlass = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.02, 0.02, 0.024, 16),
+      new THREE.MeshStandardMaterial({ color: '#020617', roughness: 0.1, metalness: 0.9 })
+    );
+    camGlass.rotation.x = Math.PI / 2;
+    camGlass.position.z = 0.043;
+    webcamGroup.add(camGlass);
+
+    enableShadows(webcamGroup);
+    scene.add(webcamGroup);
+
+    registerInteractive({
+      appId: 'lab-studio',
+      group: webcamGroup,
+      subLabel: 'Webcam UGREEN',
+      hoverOffset: new THREE.Vector3(0, 0.035, 0.03),
+      hoverScale: 1.15,
+      camPos: new THREE.Vector3(-0.62, 2.05, -0.35),
+      camTarget: new THREE.Vector3(-0.62, 1.96, -1.66)
+    });
+
+    // -------------------------------------------------------------------------
+    // F. TORRE PC DE RUBÉN (Derecha del escritorio) -> ARTEFACTO: MI PC EN 3D
+    //    Basada en pc-de-ruben-sculpt-spec.json (escala 1.85x para el escritorio)
+    // -------------------------------------------------------------------------
+    const pcGroup = new THREE.Group();
+    const PC_SCALE = 1.85;
+    pcGroup.position.set(0.62, deskTopY + 0.035, -1.32);
+
+    // Contenedor interno en coordenadas reales (metros) con la base de las patas en y = 0
+    const pcRig = new THREE.Group();
+    pcRig.scale.setScalar(PC_SCALE);
+    pcRig.position.y = 0.25 * PC_SCALE;
+    pcGroup.add(pcRig);
+
+    // Materiales fieles a la especificación del artefacto
+    const pcMats = {
+      caseBlack: new THREE.MeshStandardMaterial({ color: '#2E333C', roughness: 0.7, metalness: 0.1 }),
+      caseInner: new THREE.MeshStandardMaterial({ color: '#262A31', roughness: 0.75, metalness: 0.1 }),
+      caseEdge: new THREE.MeshStandardMaterial({ color: '#3C434E', roughness: 0.6, metalness: 0.15 }),
+      topMesh: new THREE.MeshStandardMaterial({ color: '#454C58', roughness: 0.8, metalness: 0.05 }),
+      frameDark: new THREE.MeshStandardMaterial({ color: '#1A1D22', roughness: 0.85, metalness: 0.0 }),
+      pcbBlack: new THREE.MeshStandardMaterial({ color: '#2A2E35', roughness: 0.6, metalness: 0.05 }),
+      pcbGreen: new THREE.MeshStandardMaterial({ color: '#4F9B4A', roughness: 0.6, metalness: 0.05 }),
+      chipBlack: new THREE.MeshStandardMaterial({ color: '#1F2228', roughness: 0.5, metalness: 0.05 }),
+      chokeBlack: new THREE.MeshStandardMaterial({ color: '#17191D', roughness: 0.55, metalness: 0.05 }),
+      heatsinkGrey: new THREE.MeshStandardMaterial({ color: '#8F97A3', roughness: 0.42, metalness: 0.45 }),
+      finSilver: new THREE.MeshStandardMaterial({ color: '#B7BEC8', roughness: 0.35, metalness: 0.65 }),
+      bracketSilver: new THREE.MeshStandardMaterial({ color: '#B4BAC3', roughness: 0.38, metalness: 0.75 }),
+      gpuBlack: new THREE.MeshStandardMaterial({ color: '#30353D', roughness: 0.5, metalness: 0.1 }),
+      labelSilver: new THREE.MeshStandardMaterial({ color: '#C9CED6', roughness: 0.35, metalness: 0.3 }),
+      gold: new THREE.MeshStandardMaterial({ color: '#D7A43B', roughness: 0.3, metalness: 0.85 }),
+      audioGold: new THREE.MeshStandardMaterial({ color: '#D9B451', roughness: 0.35, metalness: 0.6 }),
+      audioLine: new THREE.MeshStandardMaterial({ color: '#E59A2E', emissive: '#E59A2E', emissiveIntensity: 0.25, roughness: 0.5 }),
+      fanFrame: new THREE.MeshStandardMaterial({ color: '#23272E', roughness: 0.6, metalness: 0.05 }),
+      fanBlade: new THREE.MeshStandardMaterial({ color: '#4A505B', roughness: 0.5, metalness: 0.05 }),
+      prismShroud: new THREE.MeshStandardMaterial({ color: '#25292F', roughness: 0.5, metalness: 0.08 }),
+      prismFanWell: new THREE.MeshStandardMaterial({ color: '#1B1E24', roughness: 0.65 }),
+      prismDiffuser: new THREE.MeshStandardMaterial({ color: '#E9E6F5', emissive: '#7E78A0', emissiveIntensity: 0.85, roughness: 0.35 }),
+      logoWhite: new THREE.MeshStandardMaterial({ color: '#E8ECF2', emissive: '#9AA4B4', emissiveIntensity: 0.7, roughness: 0.4 }),
+      ssdBlue: new THREE.MeshStandardMaterial({ color: '#2F64B4', roughness: 0.45 }),
+      hubBlue: new THREE.MeshStandardMaterial({ color: '#2B4E8C', roughness: 0.5 }),
+      sleeveBlack: new THREE.MeshStandardMaterial({ color: '#1E2127', roughness: 0.7 }),
+      wireYellow: new THREE.MeshStandardMaterial({ color: '#E8C33A', roughness: 0.5 }),
+      wireOrange: new THREE.MeshStandardMaterial({ color: '#E98A3A', roughness: 0.5 }),
+      rgbPink: new THREE.MeshStandardMaterial({ color: '#E9A2C0', emissive: '#C9708F', emissiveIntensity: 1.15, roughness: 0.3 }),
+      rgbOrange: new THREE.MeshStandardMaterial({ color: '#FF7A4D', emissive: '#FF5A2A', emissiveIntensity: 1.35, roughness: 0.3 }),
+      psuLabel: new THREE.MeshStandardMaterial({ color: '#D8DCE3', roughness: 0.5 }),
+      slotGrey: new THREE.MeshStandardMaterial({ color: '#555C67', roughness: 0.5 })
+    };
+
+    // Textura procedimental de la placa ASUS PRIME A520M-A (franjas diagonales blancas + traza naranja de audio)
+    function createPrimeBoardTexture() {
+      const { canvas, ctx } = makeCanvas(512, 512);
+      ctx.fillStyle = '#2A2E35';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Franjas diagonales PRIME características
+      ctx.strokeStyle = '#C9CED6';
+      ctx.lineWidth = 4;
+      for (let i = -10; i < 24; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 22, 0);
+        ctx.lineTo(i * 22 + 280, 280);
+        ctx.stroke();
+      }
+      // Recorte limpio central para zonas de componentes
+      ctx.fillStyle = 'rgba(42, 46, 53, 0.72)';
+      ctx.fillRect(140, 90, 220, 220);
+
+      // Traza naranja de aislamiento de audio en esquina inferior trasera
+      ctx.strokeStyle = '#E59A2E';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(22, 340);
+      ctx.lineTo(22, 430);
+      ctx.lineTo(130, 465);
+      ctx.lineTo(130, 500);
+      ctx.stroke();
+
+      return toTexture(canvas, 1, 1, true);
+    }
+
+    const addPcBox = (parent, w, h, d, x, y, z, mat, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      parent.add(m);
+      return m;
+    };
+
+    // 1. Chasis principal (lateral izquierdo -X abierto, frontal +Z abierto para 3 ventiladores)
+    addPcBox(pcRig, 0.21, 0.008, 0.42, 0, 0.226, 0, pcMats.caseBlack);     // Panel superior
+    addPcBox(pcRig, 0.17, 0.002, 0.34, 0, 0.2308, -0.02, pcMats.topMesh);  // Filtro de malla superior
+    for (let i = 0; i < 9; i++) {
+      addPcBox(pcRig, 0.165, 0.0012, 0.003, 0, 0.232, -0.17 + i * 0.0375, pcMats.caseEdge);
+    }
+    // Panel I/O superior
+    addPcBox(pcRig, 0.12, 0.003, 0.03, 0, 0.2315, 0.18, pcMats.caseEdge);
+    const pwrBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.005, 16), pcMats.logoWhite);
+    pwrBtn.position.set(0.04, 0.2345, 0.18);
+    pcRig.add(pwrBtn);
+
+    addPcBox(pcRig, 0.21, 0.008, 0.42, 0, -0.226, 0, pcMats.caseInner);    // Panel inferior
+    addPcBox(pcRig, 0.008, 0.46, 0.42, 0.101, 0, 0, pcMats.caseInner);     // Lateral derecho (bandeja)
+    addPcBox(pcRig, 0.21, 0.46, 0.008, 0, 0, -0.206, pcMats.caseInner);    // Panel trasero
+
+    // Marco perimetral del lateral abierto (-X) + 4 tornillos de cristal
+    addPcBox(pcRig, 0.014, 0.014, 0.42, -0.098, 0.223, 0, pcMats.caseEdge);
+    addPcBox(pcRig, 0.014, 0.0224, 0.42, -0.098, -0.2188, 0, pcMats.caseEdge);
+    addPcBox(pcRig, 0.014, 0.46, 0.014, -0.098, 0, -0.203, pcMats.caseEdge);
+    addPcBox(pcRig, 0.014, 0.46, 0.014, -0.098, 0, 0.203, pcMats.caseEdge);
+    [[0.21, 0.19], [0.21, -0.19], [-0.21, 0.19], [-0.21, -0.19]].forEach(([sy, sz]) => {
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.006, 12), pcMats.frameDark);
+      screw.rotation.z = Math.PI / 2;
+      screw.position.set(-0.107, sy, sz);
+      pcRig.add(screw);
+    });
+
+    // 4 patas de goma
+    [[0.075, 0.165], [0.075, -0.165], [-0.075, 0.165], [-0.075, -0.165]].forEach(([fx, fz]) => {
+      addPcBox(pcRig, 0.045, 0.02, 0.06, fx, -0.24, fz, pcMats.frameDark);
+    });
+
+    // Marco frontal abierto (+Z)
+    addPcBox(pcRig, 0.21, 0.035, 0.014, 0, 0.2125, 0.203, pcMats.caseBlack);
+    addPcBox(pcRig, 0.21, 0.045, 0.014, 0, -0.2075, 0.203, pcMats.caseBlack);
+    addPcBox(pcRig, 0.04, 0.46, 0.014, -0.085, 0, 0.203, pcMats.caseBlack);
+    addPcBox(pcRig, 0.04, 0.46, 0.014, 0.085, 0, 0.203, pcMats.caseBlack);
+
+    // Tira RGB direccionable inferior en el lateral abierto (7 segmentos)
+    const pcRgbStripColors = ['#FF4D5E', '#FFD84D', '#4DFF8A', '#4D8AFF', '#E04FD0', '#FF4D5E', '#FFD84D'];
+    pcRgbStripColors.forEach((hex, idx) => {
+      const segMat = new THREE.MeshStandardMaterial({
+        color: hex,
+        emissive: hex,
+        emissiveIntensity: 1.2,
+        roughness: 0.3
+      });
+      addPcBox(pcRig, 0.003, 0.0045, 0.054, -0.106, -0.2148, -0.1629 + idx * 0.0543, segMat);
+    });
+
+    // 2. Ventiladores: 3 frontales de 120 mm (aros rosas) + 1 trasero (aro naranja)
+    const pcFans = [];
+    const buildCaseFan = (x, y, z, ringMat, ovalRing = false) => {
+      const fanGrp = new THREE.Group();
+      fanGrp.position.set(x, y, z);
+
+      addPcBox(fanGrp, 0.12, 0.12, 0.025, 0, 0, 0, pcMats.fanFrame);
+
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.0038, 10, 28), ringMat);
+      ring.position.z = 0.013;
+      if (ovalRing) ring.scale.set(0.95, 1.06, 1);
+      fanGrp.add(ring);
+
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.02, 16), pcMats.fanFrame);
+      hub.rotation.x = Math.PI / 2;
+      hub.position.z = 0.004;
+      fanGrp.add(hub);
+
+      const rotor = new THREE.Group();
+      rotor.position.z = 0.0135;
+      for (let b = 0; b < 7; b++) {
+        const a = (b / 7) * Math.PI * 2;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.016, 0.003), pcMats.fanBlade);
+        blade.position.set(Math.cos(a) * 0.028, Math.sin(a) * 0.028, 0);
+        blade.rotation.z = a + 0.32;
+        rotor.add(blade);
+      }
+      fanGrp.add(rotor);
+      pcFans.push(rotor);
+      pcRig.add(fanGrp);
+    };
+
+    [0.155, 0.025, -0.105].forEach((fy) => buildCaseFan(0, fy, 0.18, pcMats.rgbPink, false));
+    buildCaseFan(-0.03, 0.105, -0.1895, pcMats.rgbOrange, true);
+
+    // Protector I/O trasero y tapas PCIe
+    addPcBox(pcRig, 0.045, 0.16, 0.002, 0.066, 0.0865, -0.2104, pcMats.bracketSilver);
+    addPcBox(pcRig, 0.1, 0.0175, 0.002, 0.0335, -0.059, -0.2104, pcMats.caseEdge);
+    addPcBox(pcRig, 0.1, 0.0175, 0.002, 0.0335, -0.079, -0.2104, pcMats.caseEdge);
+
+    // 3. Cubierta de la fuente (PSU Shroud) + fuente ATX 850 W
+    addPcBox(pcRig, 0.194, 0.122, 0.362, -0.004, -0.161, -0.021, pcMats.caseBlack);
+    addPcBox(pcRig, 0.05, 0.002, 0.04, -0.004, -0.099, -0.061, pcMats.frameDark);
+    addPcBox(pcRig, 0.05, 0.002, 0.04, -0.004, -0.099, 0.049, pcMats.frameDark);
+    addPcBox(pcRig, 0.003, 0.073, 0.09, -0.102, -0.161, -0.142, pcMats.topMesh);
+    addPcBox(pcRig, 0.002, 0.055, 0.105, -0.1015, -0.168, -0.015, pcMats.psuLabel);
+
+    // 4. Placa base ASUS PRIME A520M-A (micro-ATX)
+    const mbGroup = new THREE.Group();
+    mbGroup.position.set(0.09, 0.044, -0.076);
+    pcRig.add(mbGroup);
+
+    const primeBoardMat = new THREE.MeshStandardMaterial({ map: createPrimeBoardTexture(), roughness: 0.6 });
+    const mbMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(0.003, 0.244, 0.244),
+      [pcMats.pcbBlack, primeBoardMat, pcMats.pcbBlack, pcMats.pcbBlack, pcMats.pcbBlack, pcMats.pcbBlack]
+    );
+    mbGroup.add(mbMesh);
+
+    // VRM sin disipador (7 bobinas de ferrita + condensadores plateados)
+    for (let i = 0; i < 7; i++) {
+      const vy = 0.092 - i * 0.0095;
+      addPcBox(mbGroup, 0.005, 0.008, 0.008, -0.0045, vy, -0.05, pcMats.chokeBlack);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.008, 10), pcMats.finSilver);
+      cap.rotation.z = Math.PI / 2;
+      cap.position.set(-0.006, vy - 0.001, -0.038);
+      mbGroup.add(cap);
+    }
+
+    // Disipador chipset A520 + placa blanca ASUS
+    addPcBox(mbGroup, 0.009, 0.029, 0.031, -0.0065, -0.075, 0.052, pcMats.heatsinkGrey);
+    addPcBox(mbGroup, 0.001, 0.008, 0.02, -0.0117, -0.079, 0.056, pcMats.logoWhite);
+
+    // Pila CMOS CR2032
+    const cmos = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.005, 16), pcMats.bracketSilver);
+    cmos.rotation.z = Math.PI / 2;
+    cmos.position.set(-0.0045, 0.0, -0.07);
+    mbGroup.add(cmos);
+
+    // 4 ranuras DIMM + 2 módulos Crucial 16 GB DDR4 verdes en DIMM_A1 y DIMM_B1
+    [0.066, 0.0755, 0.085, 0.0945].forEach((dz) => {
+      addPcBox(mbGroup, 0.007, 0.14, 0.006, -0.0055, 0.048, dz, pcMats.chipBlack);
+      addPcBox(mbGroup, 0.009, 0.006, 0.0064, -0.0065, 0.12, dz, pcMats.slotGrey);
+      addPcBox(mbGroup, 0.009, 0.006, 0.0064, -0.0065, -0.024, dz, pcMats.slotGrey);
+    });
+    [0.066, 0.085].forEach((rz) => {
+      addPcBox(mbGroup, 0.031, 0.133, 0.0018, -0.0245, 0.048, rz, pcMats.pcbGreen);
+      addPcBox(mbGroup, 0.008, 0.03, 0.0024, -0.0285, 0.093, rz, pcMats.logoWhite);
+      addPcBox(mbGroup, 0.004, 0.128, 0.002, -0.011, 0.048, rz, pcMats.gold);
+      [-0.045, -0.015, 0.015, 0.045].forEach((cy) => {
+        addPcBox(mbGroup, 0.011, 0.02, 0.0032, -0.0265, 0.048 + cy, rz, pcMats.chipBlack);
+      });
+    });
+
+    // Conector ATX 24 pines + hilos naranja/amarillo
+    addPcBox(mbGroup, 0.012, 0.052, 0.009, -0.008, 0.029, 0.1145, pcMats.chipBlack);
+    addPcBox(mbGroup, 0.004, 0.05, 0.002, -0.015, 0.029, 0.1115, pcMats.wireOrange);
+    addPcBox(mbGroup, 0.004, 0.05, 0.002, -0.015, 0.029, 0.1145, pcMats.wireYellow);
+    addPcBox(mbGroup, 0.004, 0.05, 0.002, -0.015, 0.029, 0.1175, pcMats.wireOrange);
+
+    // SSD NVMe WD Blue SN550 1 TB (sobre la ranura PCIe x16)
+    addPcBox(mbGroup, 0.003, 0.022, 0.08, -0.005, -0.032, -0.009, pcMats.pcbBlack);
+    addPcBox(mbGroup, 0.0015, 0.02, 0.05, -0.007, -0.032, 0.001, pcMats.ssdBlue);
+
+    // 5. Disipador AMD Wraith Prism RGB (aro LED direccionable + aspas translúcidas giratorias)
+    const prismGroup = new THREE.Group();
+    prismGroup.position.set(-0.049, 0.041, 0.016);
+    mbGroup.add(prismGroup);
+
+    addPcBox(prismGroup, 0.075, 0.104, 0.104, 0, 0, 0, pcMats.prismShroud);
+    const prismWell = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.006, 24), pcMats.prismFanWell);
+    prismWell.rotation.z = Math.PI / 2;
+    prismWell.position.x = -0.034;
+    prismGroup.add(prismWell);
+
+    // Aro difusor del Wraith Prism
+    const prismRing = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.0035, 12, 32), pcMats.prismDiffuser);
+    prismRing.rotation.y = Math.PI / 2;
+    prismRing.position.x = -0.0425;
+    prismGroup.add(prismRing);
+
+    // 16 segmentos LED RGB direccionables alrededor del aro
+    const prismLedMeshes = [];
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2;
+      const ledMat = new THREE.MeshStandardMaterial({
+        color: '#B49CFF',
+        emissive: '#8A6BFF',
+        emissiveIntensity: 1.4,
+        roughness: 0.25
+      });
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.0028, 0.005, 0.015), ledMat);
+      seg.position.set(-0.0452, Math.cos(ang) * 0.045, Math.sin(ang) * 0.045);
+      seg.rotation.x = ang;
+      prismGroup.add(seg);
+      prismLedMeshes.push(seg);
+    }
+
+    // Aspas translúcidas RGB giratorias del Wraith Prism
+    const prismBladeMat = new THREE.MeshStandardMaterial({
+      color: '#C9BFFF',
+      emissive: '#6A58F0',
+      emissiveIntensity: 1.0,
+      roughness: 0.28
+    });
+    const prismRotor = new THREE.Group();
+    prismRotor.position.x = -0.0405;
+    for (let b = 0; b < 7; b++) {
+      const ang = (b / 7) * Math.PI * 2;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.028, 0.017), prismBladeMat);
+      blade.position.set(0, Math.cos(ang) * 0.024, Math.sin(ang) * 0.024);
+      blade.rotation.set(ang, 0.42, 0);
+      prismRotor.add(blade);
+    }
+    prismGroup.add(prismRotor);
+
+    const prismHub = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.006, 16), pcMats.prismShroud);
+    prismHub.rotation.z = Math.PI / 2;
+    prismHub.position.x = -0.0425;
+    prismGroup.add(prismHub);
+
+    addPcBox(prismGroup, 0.002, 0.008, 0.02, -0.0385, 0.04, -0.035, pcMats.logoWhite, 0.6, 0, 0);
+
+    // 6. Gráfica XFX Radeon RX 6700 XT 12 GB (horizontal en PCIe x16)
+    const gpuGroup = new THREE.Group();
+    gpuGroup.position.set(-0.0685, -0.072, 0.034);
+    mbGroup.add(gpuGroup);
+
+    addPcBox(gpuGroup, 0.125, 0.004, 0.32, 0, 0.023, 0, pcMats.gpuBlack);          // Backplate
+    addPcBox(gpuGroup, 0.12, 0.002, 0.3, 0, 0.019, 0, pcMats.pcbBlack);           // PCB
+    addPcBox(gpuGroup, 0.113, 0.03, 0.29, 0.002, -0.002, 0.002, pcMats.gpuBlack); // Bloque interno
+    // Aletas plateadas visibles del disipador
+    for (let f = 0; f < 22; f++) {
+      addPcBox(gpuGroup, 0.114, 0.027, 0.002, 0.001, -0.002, -0.135 + f * 0.013, pcMats.finSilver);
+    }
+    // Carcasa inferior XFX + placas laterales RADEON / XFX
+    addPcBox(gpuGroup, 0.125, 0.012, 0.32, 0, -0.019, 0, pcMats.gpuBlack);
+    addPcBox(gpuGroup, 0.004, 0.018, 0.26, -0.0615, -0.013, 0, pcMats.gpuBlack);
+    addPcBox(gpuGroup, 0.002, 0.008, 0.07, -0.0645, -0.015, -0.07, pcMats.labelSilver); // Placa RADEON
+    addPcBox(gpuGroup, 0.002, 0.008, 0.04, -0.0645, -0.015, 0.07, pcMats.labelSilver);  // Placa XFX
+    // Bracket I/O trasero de la GPU y conectores de 8 pines
+    addPcBox(gpuGroup, 0.135, 0.044, 0.003, -0.006, 0, -0.162, pcMats.bracketSilver);
+    addPcBox(gpuGroup, 0.01, 0.008, 0.02, -0.0545, 0.027, 0.02, pcMats.chipBlack);
+    addPcBox(gpuGroup, 0.01, 0.008, 0.02, -0.0545, 0.027, 0.045, pcMats.chipBlack);
+
+    // 7. Hub RGB azul + Cables mallados (Catmull-Rom)
+    addPcBox(pcRig, 0.005, 0.05, 0.06, 0.094, 0.17, 0.155, pcMats.hubBlue);
+
+    const addPcCable = (pts, radius, mat) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, radius, 8, false), mat);
+      pcRig.add(tube);
+    };
+
+    // Cables PCIe 8 pines mallados hacia la cubierta de la fuente
+    addPcCable([[-0.025, 0.0, 0.02], [-0.042, -0.01, 0.025], [-0.049, -0.06, 0.035], [-0.042, -0.095, 0.06], [-0.007, -0.1, 0.075]], 0.0052, pcMats.sleeveBlack);
+    addPcCable([[-0.025, 0.0, 0.045], [-0.041, -0.01, 0.05], [-0.047, -0.06, 0.062], [-0.039, -0.094, 0.085], [-0.007, -0.099, 0.09]], 0.0052, pcMats.sleeveBlack);
+    // Cable ATX 24 pines
+    addPcCable([[0.08, 0.07, 0.048], [0.07, 0.06, 0.06], [0.075, 0.04, 0.075], [0.09, 0.02, 0.08]], 0.0085, pcMats.sleeveBlack);
+    // Cable CPU 8 pines amarillo
+    addPcCable([[0.08, 0.16, -0.16], [0.07, 0.185, -0.15], [0.08, 0.195, -0.12], [0.09, 0.19, -0.1]], 0.0038, pcMats.wireYellow);
+    // Cable USB en bucle
+    addPcCable([[0.09, 0.19, 0.07], [0.07, 0.18, 0.13], [0.07, 0.08, 0.15], [0.075, -0.01, 0.12], [0.08, 0.02, 0.075], [0.088, 0.08, 0.08]], 0.0028, pcMats.sleeveBlack);
+
+    enableShadows(pcGroup);
+    scene.add(pcGroup);
+
+    registerInteractive({
+      appId: 'mi-pc-3d',
+      group: pcGroup,
+      hoverOffset: new THREE.Vector3(0, 0.035, 0.03),
+      hoverScale: 1.045,
+      camPos: new THREE.Vector3(-0.35, 1.58, -0.25),
+      camTarget: new THREE.Vector3(0.62, 1.50, -1.32)
+    });
+
+    // -------------------------------------------------------------------------
+    // G. ARCHIVADOR / CAJONERA ROSA-FUCSIA (Bajo el escritorio derecha) -> FORMAT EXPLORER
+    // -------------------------------------------------------------------------
+    const drawerGroup = new THREE.Group();
+    drawerGroup.position.set(0.32, 0.44, -1.22);
+
+    const pinkMetalMat = new THREE.MeshStandardMaterial({ color: '#db2777', roughness: 0.38, metalness: 0.25 });
+    const pinkFrontMat = new THREE.MeshStandardMaterial({ color: '#ec4899', roughness: 0.32, metalness: 0.2 });
+    const handleMat = new THREE.MeshStandardMaterial({ color: '#fce7f3', metalness: 0.7, roughness: 0.25 });
+
+    // Carcasa principal
+    const cabinetBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.84, 0.72), pinkMetalMat);
+    drawerGroup.add(cabinetBody);
+
+    // Cajón superior (cerrado)
+    const topDrawer = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.04), pinkFrontMat);
+    topDrawer.position.set(0, 0.2, 0.37);
+    drawerGroup.add(topDrawer);
+
+    const topHandle = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.012, 8, 16, Math.PI), handleMat);
+    topHandle.rotation.z = Math.PI;
+    topHandle.position.set(0, 0.23, 0.4);
+    drawerGroup.add(topHandle);
+
+    // Cajón inferior (semiabierto mostrando carpetas de colores)
+    const openDrawer = new THREE.Group();
+    openDrawer.position.set(0, -0.2, 0.32);
+
+    const bottomFront = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.36, 0.04), pinkFrontMat);
+    bottomFront.position.z = 0.28;
+    openDrawer.add(bottomFront);
+
+    const bottomHandle = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.012, 8, 16, Math.PI), handleMat);
+    bottomHandle.rotation.z = Math.PI;
+    bottomHandle.position.set(0, 0.03, 0.31);
+    openDrawer.add(bottomHandle);
+
+    const drawerSideL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.28, 0.5), pinkMetalMat);
+    drawerSideL.position.set(-0.29, -0.03, 0.02);
+    openDrawer.add(drawerSideL);
+
+    const drawerSideR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.28, 0.5), pinkMetalMat);
+    drawerSideR.position.set(0.29, -0.03, 0.02);
+    openDrawer.add(drawerSideR);
+
+    const drawerBottom = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.03, 0.5), pinkMetalMat);
+    drawerBottom.position.set(0, -0.16, 0.02);
+    openDrawer.add(drawerBottom);
+
+    // Carpetas de colores dentro del cajón abierto
+    const folderColors = ['#facc15', '#38bdf8', '#4ade80', '#f472b6', '#fb923c'];
+    folderColors.forEach((fc, idx) => {
+      const folder = new THREE.Mesh(
+        new THREE.BoxGeometry(0.52, 0.24, 0.022),
+        new THREE.MeshStandardMaterial({ color: fc, roughness: 0.6 })
+      );
+      folder.position.set(0, -0.02, -0.12 + idx * 0.085);
+      folder.rotation.x = 0.06;
+      openDrawer.add(folder);
+    });
+
+    drawerGroup.add(openDrawer);
+    enableShadows(drawerGroup);
+    scene.add(drawerGroup);
+
+    registerInteractive({
+      appId: 'format-explorer',
+      group: drawerGroup,
+      hoverOffset: new THREE.Vector3(0, 0.02, 0.06),
+      hoverScale: 1.045,
+      camPos: new THREE.Vector3(0.55, 0.85, 0.65),
+      camTarget: new THREE.Vector3(0.32, 0.42, -1.05)
+    });
+
+    // -------------------------------------------------------------------------
+    // H. ESTANTERÍA METÁLICA NEGRA (Derecha del escritorio, 4 baldas + parte superior)
+    // -------------------------------------------------------------------------
+    const shelfUnitX = 1.92;
+    const shelfUnitZ = -1.42;
+    const shelfW = 1.18;
+    const shelfD = 0.66;
+    const shelfH = 2.48;
+    const shelfLevels = [0.22, 0.78, 1.34, 1.90, 2.46]; // 4 baldas + parte superior
+
+    const rackGroup = new THREE.Group();
+    rackGroup.position.set(shelfUnitX, 0, shelfUnitZ);
+
+    const blackSteelMat = new THREE.MeshStandardMaterial({ color: '#111318', metalness: 0.72, roughness: 0.35 });
+    const shelfPlateMat = new THREE.MeshStandardMaterial({ color: '#191c24', metalness: 0.5, roughness: 0.45 });
+
+    // 4 postes verticales
+    [
+      [-shelfW / 2, -shelfD / 2],
+      [shelfW / 2, -shelfD / 2],
+      [-shelfW / 2, shelfD / 2],
+      [shelfW / 2, shelfD / 2]
+    ].forEach(([px, pz]) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.045, shelfH, 0.045), blackSteelMat);
+      post.position.set(px, shelfH / 2, pz);
+      rackGroup.add(post);
+    });
+
+    // Baldas
+    shelfLevels.forEach((ly) => {
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(shelfW, 0.036, shelfD), shelfPlateMat);
+      plate.position.y = ly;
+      rackGroup.add(plate);
+    });
+
+    enableShadows(rackGroup);
+    scene.add(rackGroup);
+
+    // 1. Parte superior: GLOBO TERRÁQUEO -> APP CABANILLAS
+    const globeGroup = new THREE.Group();
+    globeGroup.position.set(shelfUnitX, shelfLevels[4] + 0.02, shelfUnitZ);
+
+    const redBaseMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.35, metalness: 0.25 });
+    const globeStandBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 0.05, 24), redBaseMat);
+    globeStandBase.position.y = 0.025;
+    globeGroup.add(globeStandBase);
+
+    const globeNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.1, 14), redBaseMat);
+    globeNeck.position.y = 0.09;
+    globeGroup.add(globeNeck);
+
+    // Arco meridiano rojo
+    const meridianArc = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.016, 12, 32, Math.PI * 1.15), redBaseMat);
+    meridianArc.position.y = 0.36;
+    meridianArc.rotation.z = -Math.PI / 2 - 0.35;
+    globeGroup.add(meridianArc);
+
+    // Esfera giratoria con continentes
+    const globeSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 32, 24),
+      new THREE.MeshStandardMaterial({ map: createGlobeTexture(), roughness: 0.45, metalness: 0.08 })
+    );
+    globeSphere.position.y = 0.36;
+    globeSphere.rotation.z = 0.28; // Inclinación axial
+    globeGroup.add(globeSphere);
+
+    enableShadows(globeGroup);
+    scene.add(globeGroup);
+
+    registerInteractive({
+      appId: 'app-cabanillas',
+      group: globeGroup,
+      hoverOffset: new THREE.Vector3(0, 0.045, 0.03),
+      hoverScale: 1.09,
+      camPos: new THREE.Vector3(1.65, 2.95, 0.25),
+      camTarget: new THREE.Vector3(shelfUnitX, shelfLevels[4] + 0.34, shelfUnitZ)
+    });
+
+    // 2. Balda 1 (arriba): FILA DE LIBROS VERDES -> APP BIBLIOTECA
+    const booksGroup = new THREE.Group();
+    booksGroup.position.set(shelfUnitX, shelfLevels[3] + 0.02, shelfUnitZ);
+
+    const bookSpecs = [
+      { w: 0.09, h: 0.42, d: 0.32, c: '#15803d', a: '#86efac' },
+      { w: 0.07, h: 0.37, d: 0.30, c: '#16a34a', a: '#bbf7d0' },
+      { w: 0.11, h: 0.44, d: 0.33, c: '#166534', a: '#fde047' },
+      { w: 0.08, h: 0.39, d: 0.31, c: '#22c55e', a: '#dcfce7' },
+      { w: 0.095, h: 0.41, d: 0.32, c: '#14532d', a: '#86efac' },
+      { w: 0.075, h: 0.36, d: 0.29, c: '#15803d', a: '#fef08a' },
+      { w: 0.10, h: 0.43, d: 0.33, c: '#16a34a', a: '#bbf7d0' },
+      { w: 0.085, h: 0.38, d: 0.30, c: '#059669', a: '#a7f3d0' },
+      { w: 0.09, h: 0.40, d: 0.31, c: '#15803d', a: '#fde047', tilt: -0.14 }
+    ];
+
+    let curX = -0.44;
+    bookSpecs.forEach((b) => {
+      const spineTex = createBookSpineTexture(b.c, b.a);
+      const coverMat = new THREE.MeshStandardMaterial({ color: b.c, roughness: 0.65 });
+      const pagesMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.85 });
+      const spineMat = new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.55 });
+
+      const mats = [coverMat, coverMat, pagesMat, pagesMat, spineMat, pagesMat];
+      const book = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mats);
+      book.position.set(curX + b.w / 2, b.h / 2, 0.04);
+      if (b.tilt) {
+        book.rotation.z = b.tilt;
+        book.position.x += 0.03;
+      }
+      booksGroup.add(book);
+      curX += b.w + 0.012;
+    });
+
+    enableShadows(booksGroup);
+    scene.add(booksGroup);
+
+    registerInteractive({
+      appId: 'app-biblioteca',
+      group: booksGroup,
+      hoverOffset: new THREE.Vector3(0, 0.025, 0.05),
+      hoverScale: 1.055,
+      camPos: new THREE.Vector3(1.65, 2.25, 0.25),
+      camTarget: new THREE.Vector3(shelfUnitX, shelfLevels[3] + 0.22, shelfUnitZ)
+    });
+
+    // 3. Balda 2: PORTÁTIL ABIERTO -> VER-INSTA
+    const laptopGroup = new THREE.Group();
+    laptopGroup.position.set(shelfUnitX, shelfLevels[2] + 0.02, shelfUnitZ + 0.02);
+
+    const laptopMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.65, roughness: 0.3 });
+    const laptopBase = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.026, 0.44), laptopMat);
+    laptopBase.position.y = 0.013;
+    laptopGroup.add(laptopBase);
+
+    // Teclado del portátil
+    const laptopKeys = new THREE.Mesh(
+      new THREE.BoxGeometry(0.58, 0.008, 0.24),
+      new THREE.MeshStandardMaterial({ color: '#0f172a', emissive: '#d946ef', emissiveIntensity: 0.15 })
+    );
+    laptopKeys.position.set(0, 0.028, -0.02);
+    laptopGroup.add(laptopKeys);
+
+    // Tapa y pantalla abierta
+    const laptopLid = new THREE.Group();
+    laptopLid.position.set(0, 0.026, -0.21);
+    laptopLid.rotation.x = -0.22;
+
+    const lidBack = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.022), laptopMat);
+    lidBack.position.set(0, 0.21, 0);
+    laptopLid.add(lidBack);
+
+    const instaTex = createInstaScreenTexture();
+    const lidScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.63, 0.37),
+      new THREE.MeshStandardMaterial({
+        map: instaTex,
+        emissiveMap: instaTex,
+        emissive: '#ffffff',
+        emissiveIntensity: 0.62,
+        roughness: 0.2
+      })
+    );
+    lidScreen.position.set(0, 0.21, 0.013);
+    laptopLid.add(lidScreen);
+
+    laptopGroup.add(laptopLid);
+    enableShadows(laptopGroup);
+    scene.add(laptopGroup);
+
+    registerInteractive({
+      appId: 'ver-insta',
+      group: laptopGroup,
+      hoverOffset: new THREE.Vector3(0, 0.025, 0.06),
+      hoverScale: 1.06,
+      camPos: new THREE.Vector3(1.65, 1.68, 0.2),
+      camTarget: new THREE.Vector3(shelfUnitX, shelfLevels[2] + 0.2, shelfUnitZ)
+    });
+
+    // 4. Balda 3: ALTAVOZ MARSHALL -> AUDIO / MARSHALL
+    const marshallGroup = new THREE.Group();
+    marshallGroup.position.set(shelfUnitX, shelfLevels[1] + 0.02, shelfUnitZ + 0.02);
+
+    const tolexMat = new THREE.MeshStandardMaterial({ map: createTolexTexture(), roughness: 0.72, metalness: 0.08 });
+    const marshallBox = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.42, 0.38), tolexMat);
+    marshallBox.position.y = 0.21;
+    marshallGroup.add(marshallBox);
+
+    const marshallGrille = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.70, 0.36),
+      new THREE.MeshStandardMaterial({ map: createMarshallGrilleTexture(), roughness: 0.65 })
+    );
+    marshallGrille.position.set(0, 0.21, 0.192);
+    marshallGroup.add(marshallGrille);
+
+    // Panel superior metálico dorado + perillas doradas
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#eab308', metalness: 0.85, roughness: 0.22 });
+    const topPlate = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.012, 0.12), goldMat);
+    topPlate.position.set(0, 0.425, 0.08);
+    marshallGroup.add(topPlate);
+
+    for (let k = 0; k < 4; k++) {
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.036, 16), goldMat);
+      knob.position.set(-0.2 + k * 0.11, 0.445, 0.08);
+      marshallGroup.add(knob);
+    }
+
+    enableShadows(marshallGroup);
+    scene.add(marshallGroup);
+
+    registerInteractive({
+      appId: 'marshall',
+      group: marshallGroup,
+      hoverOffset: new THREE.Vector3(0, 0.025, 0.06),
+      hoverScale: 1.06,
+      camPos: new THREE.Vector3(1.65, 1.15, 0.25),
+      camTarget: new THREE.Vector3(shelfUnitX, shelfLevels[1] + 0.22, shelfUnitZ)
+    });
+
+    // 5. Balda 4 (abajo): CUADRO ELÉCTRICO -> Próximamente
+    const electricGroup = new THREE.Group();
+    electricGroup.position.set(shelfUnitX, shelfLevels[0] + 0.02, shelfUnitZ + 0.02);
+
+    const panelBoxMat = new THREE.MeshStandardMaterial({ color: '#1e3a5f', roughness: 0.45, metalness: 0.35 });
+    const panelBox = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.40, 0.34), panelBoxMat);
+    panelBox.position.y = 0.20;
+    electricGroup.add(panelBox);
+
+    // Interior oscuro con carril DIN y magnetotérmicos
+    const panelBack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.68, 0.32, 0.02),
+      new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.6 })
+    );
+    panelBack.position.set(0, 0.20, 0.165);
+    electricGroup.add(panelBack);
+
+    const dinRail = new THREE.Mesh(
+      new THREE.BoxGeometry(0.62, 0.035, 0.02),
+      new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.8, roughness: 0.25 })
+    );
+    dinRail.position.set(0, 0.20, 0.175);
+    electricGroup.add(dinRail);
+
+    // 7 magnetotérmicos con palancas
+    const breakerMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.4 });
+    const switchBlueMat = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.35 });
+    for (let i = 0; i < 7; i++) {
+      const bx = -0.24 + i * 0.08;
+      const breaker = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.17, 0.04), breakerMat);
+      breaker.position.set(bx, 0.20, 0.185);
+      electricGroup.add(breaker);
+
+      const toggle = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.024, 0.032), switchBlueMat);
+      toggle.position.set(bx, 0.21, 0.215);
+      toggle.rotation.x = i % 3 === 0 ? 0.35 : -0.35;
+      electricGroup.add(toggle);
+    }
+
+    // LEDs de estado (animados)
+    const electricLeds = [];
+    ['#3b82f6', '#22c55e', '#38bdf8'].forEach((c, idx) => {
+      const led = new THREE.Mesh(
+        new THREE.SphereGeometry(0.015, 10, 10),
+        new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.8 })
+      );
+      led.position.set(-0.22 + idx * 0.07, 0.33, 0.18);
+      electricGroup.add(led);
+      electricLeds.push(led);
+    });
+
+    enableShadows(electricGroup);
+    scene.add(electricGroup);
+
+    registerInteractive({
+      appId: 'cuadro-electrico',
+      group: electricGroup,
+      hoverOffset: new THREE.Vector3(0, 0.025, 0.06),
+      hoverScale: 1.06,
+      camPos: new THREE.Vector3(1.65, 0.65, 0.25),
+      camTarget: new THREE.Vector3(shelfUnitX, shelfLevels[0] + 0.22, shelfUnitZ)
+    });
+
+    /* =========================================================================
+       7. UI, TOOLTIP, MODAL, ÍNDICE RÁPIDO Y TRANSICIONES DE CÁMARA
+       ========================================================================= */
+    const tooltipEl = document.getElementById('hover-tooltip');
+    const tooltipDot = document.getElementById('tooltip-dot');
+    const tooltipName = document.getElementById('tooltip-name');
+    const tooltipSub = document.getElementById('tooltip-sub');
+    const tooltipBadge = document.getElementById('tooltip-badge');
+
+    const modalBackdrop = document.getElementById('app-modal-backdrop');
+    const modalGlow = document.getElementById('modal-glow');
+    const modalDot = document.getElementById('modal-dot');
+    const modalTitle = document.getElementById('modal-title');
+    const modalSubtitle = document.getElementById('modal-subtitle');
+    const modalInfoBox = document.getElementById('modal-info-box');
+    const modalUrl = document.getElementById('modal-url');
+    const modalComingSoon = document.getElementById('modal-coming-soon');
+    const modalBtnOpen = document.getElementById('modal-btn-open');
+    const modalBtnBack = document.getElementById('modal-btn-back');
+    const modalCloseX = document.getElementById('modal-close-x');
+
+    const btnResetView = document.getElementById('btn-reset-view');
+    const btnQuickIndex = document.getElementById('btn-quick-index');
+    const quickIndexMenu = document.getElementById('quick-index-menu');
+    const quickIndexList = document.getElementById('quick-index-list');
+
+    let hoveredEntry = null;
+    let indexHoveredAppId = null;
+    let isModalOpen = false;
+    let camTransition = null;
+
+    function animateCameraTo(endPos, endTarget, adapt = true) {
+      if (adapt && camera.aspect < 1) {
+        // En vertical el campo horizontal es estrecho: se aleja el punto de vista.
+        const k = Math.min(1.9, Math.pow(1 / camera.aspect, 0.75));
+        endPos = endTarget.clone().add(endPos.clone().sub(endTarget).multiplyScalar(k));
+      }
+      if (adapt) userMovedCamera = true;
+      camTransition = {
+        startPos: camera.position.clone(),
+        startTarget: controls.target.clone(),
+        endPos: endPos.clone(),
+        endTarget: endTarget.clone(),
+        progress: 0
+      };
+    }
+
+    function showTooltip(entry, clientX, clientY) {
+      if (!entry) return;
+      const { app, subLabel } = entry;
+      tooltipDot.style.backgroundColor = app.color;
+      tooltipName.textContent = app.name;
+      tooltipSub.textContent = subLabel || app.subtitle;
+      tooltipBadge.classList.toggle('hidden', !app.comingSoon);
+
+      const pad = 16;
+      const maxX = window.innerWidth - 280;
+      const maxY = window.innerHeight - 90;
+      const tx = Math.min(Math.max(clientX + pad, 12), Math.max(12, maxX));
+      const ty = Math.min(Math.max(clientY + pad, 12), Math.max(12, maxY));
+
+      tooltipEl.style.left = `${tx}px`;
+      tooltipEl.style.top = `${ty}px`;
+      tooltipEl.classList.add('visible');
+    }
+
+    function hideTooltip() {
+      tooltipEl.classList.remove('visible');
+    }
+
+    function openApp(entry) {
+      if (!entry) return;
+      const app = entry.app;
+      hideTooltip();
+
+      if (DIRECT_NAVIGATION && !app.comingSoon) {
+        const destino = new URL(app.url, location.href).href;
+        try { (window.top || window).location.href = destino; } catch (_) { location.href = destino; }
+        return;
+      }
+
+      isModalOpen = true;
+      modalGlow.style.backgroundColor = app.color;
+      modalDot.style.backgroundColor = app.color;
+      modalTitle.textContent = app.name;
+      modalSubtitle.textContent = entry.subLabel ? `${app.subtitle} · ${entry.subLabel}` : app.subtitle;
+      modalUrl.textContent = app.url;
+
+      if (app.comingSoon) {
+        modalInfoBox.classList.add('hidden');
+        modalComingSoon.classList.remove('hidden');
+        modalBtnOpen.classList.add('hidden');
+      } else {
+        modalInfoBox.classList.remove('hidden');
+        modalComingSoon.classList.add('hidden');
+        modalBtnOpen.classList.remove('hidden');
+        modalBtnOpen.href = app.url;
+        modalBtnOpen.style.backgroundColor = app.color;
+      }
+
+      modalBackdrop.classList.add('open');
+    }
+
+    function closeModal() {
+      isModalOpen = false;
+      modalBackdrop.classList.remove('open');
+    }
+
+    modalBtnBack.addEventListener('click', closeModal);
+    modalCloseX.addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isModalOpen) closeModal();
+    });
+
+    btnResetView.addEventListener('click', () => {
+      animateCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, false);
+      userMovedCamera = false;
+    });
+
+    // Construir índice rápido sin duplicados por appId
+    const uniqueAppEntries = [];
+    const seenAppIds = new Set();
+    interactables.forEach((entry) => {
+      if (!seenAppIds.has(entry.appId)) {
+        seenAppIds.add(entry.appId);
+        uniqueAppEntries.push(entry);
+      }
+    });
+
+    // API para la página que integra el Hub (índice en el botón «Aplicaciones»)
+    const entryById = (id) => uniqueAppEntries.find((e) => e.appId === id);
+    window.hub3d = {
+      apps: uniqueAppEntries.map((e) => ({
+        id: e.appId, name: e.app.name, subtitle: e.app.subtitle, color: e.app.color, comingSoon: !!e.app.comingSoon
+      })),
+      focus(id) { const e = entryById(id); if (e) animateCameraTo(e.camPos, e.camTarget); },
+      open(id) { const e = entryById(id); if (e) openApp(e); },
+      highlight(id) { indexHoveredAppId = id || null; },
+      reset() { animateCameraTo(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, false); userMovedCamera = false; }
+    };
+    try { window.parent.postMessage({ tipo: 'hub3d-listo' }, location.origin); } catch (_) { /* sin página contenedora */ }
+
+    uniqueAppEntries.forEach((entry) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'w-full text-left px-2.5 py-2 rounded-xl hover:bg-white/10 transition flex items-center gap-2.5 cursor-pointer';
+      btn.innerHTML = `
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${entry.app.color}"></span>
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-semibold text-white truncate">${entry.app.name}</div>
+          <div class="text-[11px] text-slate-400 truncate">${entry.app.subtitle}</div>
+        </div>
+      `;
+
+      btn.addEventListener('mouseenter', () => {
+        indexHoveredAppId = entry.appId;
+      });
+      btn.addEventListener('mouseleave', () => {
+        indexHoveredAppId = null;
+      });
+      btn.addEventListener('click', () => {
+        quickIndexMenu.classList.remove('open');
+        btnQuickIndex.setAttribute('aria-expanded', 'false');
+        animateCameraTo(entry.camPos, entry.camTarget);
+      });
+      btn.addEventListener('dblclick', () => {
+        quickIndexMenu.classList.remove('open');
+        btnQuickIndex.setAttribute('aria-expanded', 'false');
+        openApp(entry);
+      });
+
+      quickIndexList.appendChild(btn);
+    });
+
+    btnQuickIndex.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !quickIndexMenu.classList.contains('open');
+      quickIndexMenu.classList.toggle('open', willOpen);
+      btnQuickIndex.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!quickIndexMenu.contains(e.target) && e.target !== btnQuickIndex) {
+        quickIndexMenu.classList.remove('open');
+        btnQuickIndex.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    /* =========================================================================
+       8. RAYCASTING (HOVER, ENFOQUE EN 1 CLIC Y APERTURA EN DOBLE CLIC)
+       ========================================================================= */
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+    let isPointerDown = false;
+    let lastClickTime = 0;
+    let lastClickEntry = null;
+    let lastClickPos = { x: -999, y: -999 };
+    const DOUBLE_CLICK_DELAY = 380; // ms
+
+    function updateRaycaster(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(raycastTargets, false);
+      return hits.length > 0 ? hits[0].object.userData.interactiveEntry : null;
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (isModalOpen) return;
+
+      // Si está arrastrando la cámara, ocultar tooltip
+      if (isPointerDown) {
+        const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (dist > 6) {
+          hoveredEntry = null;
+          hideTooltip();
+          renderer.domElement.style.cursor = 'grabbing';
+          return;
+        }
+      }
+
+      const hit = updateRaycaster(e.clientX, e.clientY);
+      hoveredEntry = hit;
+
+      if (hit) {
+        renderer.domElement.style.cursor = 'pointer';
+        showTooltip(hit, e.clientX, e.clientY);
+      } else {
+        renderer.domElement.style.cursor = 'grab';
+        hideTooltip();
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      isPointerDown = true;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      isPointerDown = false;
+
+      const isTouch = e.pointerType === 'touch';
+      if (isModalOpen || dist > (isTouch ? 14 : 7)) return;
+
+      const now = performance.now();
+      // El segundo toque cuenta sobre el mismo objeto aunque la cámara ya se esté
+      // acercando y el objeto se haya desplazado bajo el dedo.
+      const nearFirst = Math.hypot(e.clientX - lastClickPos.x, e.clientY - lastClickPos.y) <= (isTouch ? 40 : 14);
+      if (lastClickEntry && nearFirst && (now - lastClickTime) <= (isTouch ? 480 : DOUBLE_CLICK_DELAY)) {
+        const entry = lastClickEntry;
+        lastClickEntry = null;
+        lastClickTime = 0;
+        openApp(entry);
+        return;
+      }
+
+      const hit = updateRaycaster(e.clientX, e.clientY);
+      if (!hit) {
+        lastClickEntry = null;
+        lastClickTime = 0;
+        if (isTouch) { hoveredEntry = null; hideTooltip(); }
+        return;
+      }
+
+      // Primer clic: acerca la cámara al elemento para inspeccionarlo
+      lastClickEntry = hit;
+      lastClickTime = now;
+      lastClickPos = { x: e.clientX, y: e.clientY };
+      animateCameraTo(hit.camPos, hit.camTarget);
+      if (isTouch) {
+        hoveredEntry = hit;
+        showTooltip(hit, e.clientX, e.clientY);
+      }
+    });
+
+    renderer.domElement.addEventListener('pointercancel', () => {
+      isPointerDown = false;
+    });
+
+    renderer.domElement.addEventListener('pointerleave', () => {
+      hoveredEntry = null;
+      hideTooltip();
+    });
+
+    /* =========================================================================
+       9. BUCLE DE ANIMACIÓN Y RESPONSIVE
+       ========================================================================= */
+    const clock = new THREE.Clock();
+    const tmpColor = new THREE.Color();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Animación suave de ventiladores de la torre PC (frontales, trasero y Wraith Prism)
+      pcFans.forEach((rotor, idx) => {
+        rotor.rotation.z -= dt * (5.2 + idx * 0.4);
+      });
+      prismRotor.rotation.x -= dt * 6.8;
+
+      // Ciclo arcoíris RGB del aro y aspas del AMD Wraith Prism
+      const prismBaseHue = (elapsed * 0.18) % 1;
+      prismLedMeshes.forEach((seg, idx) => {
+        const h = (prismBaseHue + idx / prismLedMeshes.length) % 1;
+        seg.material.color.setHSL(h, 0.9, 0.68);
+        if (seg.userData.origEmissives && seg.userData.origEmissives[0]) {
+          seg.userData.origEmissives[0].setHSL(h, 0.95, 0.56);
+        }
+        if (!hoveredEntry || hoveredEntry.appId !== 'mi-pc-3d') {
+          seg.material.emissive.setHSL(h, 0.95, 0.56);
+        }
+      });
+      prismRotor.children.forEach((blade) => {
+        blade.material.color.setHSL(prismBaseHue, 0.65, 0.78);
+        if (blade.userData.origEmissives && blade.userData.origEmissives[0]) {
+          blade.userData.origEmissives[0].setHSL(prismBaseHue, 0.85, 0.55);
+        }
+        if (!hoveredEntry || hoveredEntry.appId !== 'mi-pc-3d') {
+          blade.material.emissive.setHSL(prismBaseHue, 0.85, 0.55);
+        }
+      });
+
+      // Rotación suave del globo terráqueo
+      globeSphere.rotation.y += dt * 0.38;
+
+      // Oscilación sutil de la cámara domo Mercusys MC210
+      domeHead.rotation.y = Math.sin(elapsed * 0.7) * 0.35;
+
+      // Parpadeo sutil en los LEDs del cuadro eléctrico
+      electricLeds.forEach((led, idx) => {
+        led.material.emissiveIntensity = 1.2 + Math.sin(elapsed * 3.2 + idx * 1.8) * 0.65;
+      });
+
+      // Interpolación suave de hover (zoom/elevación + resplandor emisivo)
+      // Si se hace hover sobre cualquier dispositivo de LAB-STUDIO, se ilumina todo el conjunto
+      const activeAppId = hoveredEntry ? hoveredEntry.appId : indexHoveredAppId;
+
+      interactables.forEach((entry) => {
+        const isHighlighted = activeAppId !== null && (
+          entry === hoveredEntry ||
+          entry.appId === activeAppId
+        );
+
+        const targetHover = isHighlighted ? 1 : 0;
+        entry.currentHover += (targetHover - entry.currentHover) * Math.min(1, dt * 11);
+
+        if (entry.currentHover > 0.001 || targetHover === 1) {
+          const h = entry.currentHover;
+
+          // Posición (elevación/acercamiento suave)
+          entry.group.position.set(
+            entry.basePos.x + entry.hoverOffset.x * h,
+            entry.basePos.y + entry.hoverOffset.y * h,
+            entry.basePos.z + entry.hoverOffset.z * h
+          );
+
+          // Escala suave
+          const s = 1 + (entry.hoverScale - 1) * h;
+          entry.group.scale.set(
+            entry.baseScale.x * s,
+            entry.baseScale.y * s,
+            entry.baseScale.z * s
+          );
+
+          // Resplandor emisivo sutil del color temático
+          tmpColor.set(entry.app.color);
+          entry.meshes.forEach((m) => {
+            const mats = m.userData.materialList || [];
+            mats.forEach((mat, idx) => {
+              if (mat && mat.emissive && m.userData.origEmissives[idx]) {
+                mat.emissive.copy(m.userData.origEmissives[idx]).lerp(tmpColor, h * 0.55);
+                mat.emissiveIntensity = m.userData.origEmissiveIntensities[idx] + h * 0.38;
+              }
+            });
+          });
+        }
+      });
+
+      // Transición suave de cámara (ease-out cúbico)
+      if (camTransition) {
+        camTransition.progress = Math.min(1, camTransition.progress + dt * 1.65);
+        const t = 1 - Math.pow(1 - camTransition.progress, 3);
+        camera.position.lerpVectors(camTransition.startPos, camTransition.endPos, t);
+        controls.target.lerpVectors(camTransition.startTarget, camTransition.endTarget, t);
+        if (camTransition.progress >= 1) {
+          camTransition = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Vista por defecto: misma dirección de cámara que el diseño original, a la
+    // distancia justa para que la maqueta entera quepa en el marco (vertical u horizontal).
+    const DEFAULT_DIR = DEFAULT_CAM_POS.clone().sub(DEFAULT_CAM_TARGET).normalize();
+    const fitCam = new THREE.PerspectiveCamera();
+    function fitDefaultView() {
+      const box = new THREE.Box3();
+      // En horizontal cabe la maqueta entera; en vertical se encuadran solo los muebles
+      // (los bordes de suelo y paredes pueden quedar recortados) para que se vean grandes.
+      const wholeRoom = camera.aspect >= 1;
+      scene.children.forEach((c) => { if (!c.isLight && (wholeRoom || c !== roomGroup)) box.expandByObject(c); });
+      if (box.isEmpty()) return;
+      const center = box.getCenter(new THREE.Vector3());
+      center.y = Math.min(center.y, 1.25);
+      const corners = [];
+      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
+      fitCam.copy(camera);
+      const margin = wholeRoom ? 0.9 : 0.98;
+      const fits = (d) => {
+        fitCam.position.copy(center).addScaledVector(DEFAULT_DIR, d);
+        fitCam.lookAt(center);
+        fitCam.updateMatrixWorld();
+        return corners.every((p) => {
+          const v = p.clone().project(fitCam);
+          return Math.abs(v.x) <= margin && Math.abs(v.y) <= margin && v.z < 1;
+        });
+      };
+      let lo = 2, hi = 40;
+      for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+      DEFAULT_CAM_TARGET.copy(center);
+      DEFAULT_CAM_POS.copy(center).addScaledVector(DEFAULT_DIR, hi);
+      controls.maxDistance = Math.max(8.2, hi * 1.2);
+    }
+
+    function handleResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      // En vertical un FOV algo mayor reduce la distancia necesaria para encuadrar
+      camera.fov = camera.aspect < 1 ? 50 : 42;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      fitDefaultView();
+      if (!userMovedCamera && !camTransition) {
+        camera.position.copy(DEFAULT_CAM_POS);
+        controls.target.copy(DEFAULT_CAM_TARGET);
+      }
+    }
+
+    window.addEventListener('resize', handleResize);
+
+    // Maqueta recortada: suelo y paredes se ajustan a lo que ocupan los muebles,
+    // para que alrededor se vea el fondo de la página que integra el Hub.
+    function fitRoomToContent() {
+      const box = new THREE.Box3();
+      scene.children.forEach((c) => {
+        if (c !== roomGroup && !c.isLight) box.expandByObject(c);
+      });
+      if (box.isEmpty()) return;
+      const x0 = -3.5, z0 = -2.2;
+      const x1 = Math.max(box.max.x + 0.45, 1);
+      const z1 = Math.max(box.max.z + 0.55, 1);
+      const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      const T = 0.14; // grosor del corte (suelo y paredes)
+      const H = Math.max(box.max.y + 0.3, 2.4); // altura de pared justa sobre el mobiliario
+
+      floor.geometry.dispose();
+      floor.geometry = new THREE.BoxGeometry(w + T, T, d + T);
+      floor.rotation.x = 0;
+      floor.position.set(cx - T / 2, -T / 2, cz - T / 2);
+      [floorTex.map, floorTex.roughnessMap].forEach((t) => t.repeat.set(w / 3.1, d / 3.1));
+
+      backWall.geometry.dispose();
+      backWall.geometry = new THREE.BoxGeometry(w + T, H, T);
+      backWall.position.set(cx - T / 2, H / 2, z0 - T / 2);
+      leftWall.geometry.dispose();
+      leftWall.geometry = new THREE.BoxGeometry(T, H, d);
+      leftWall.position.set(x0 - T / 2, H / 2, cz);
+
+      backBaseboard.geometry.dispose();
+      backBaseboard.geometry = new THREE.BoxGeometry(w, 0.14, 0.04);
+      backBaseboard.position.set(cx, 0.07, z0 + 0.02);
+      leftBaseboard.geometry.dispose();
+      leftBaseboard.geometry = new THREE.BoxGeometry(0.04, 0.14, d);
+      leftBaseboard.position.set(x0 + 0.02, 0.07, cz);
+    }
+
+    window.onload = () => {
+      fitRoomToContent();
+      handleResize();
+      animate();
+      const loader = document.getElementById('loader-overlay');
+      if (loader) {
+        setTimeout(() => loader.classList.add('hidden-loader'), 220);
+      }
+    };
+  </script>
+</body>
+</html>
