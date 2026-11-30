@@ -7,7 +7,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Pantxiko Notes · bloc de notas con dictado</title>
-  <meta name="description" content="Bloc de notas con dictado por voz, formato y paso a PDF. Las notas se guardan solo en tu dispositivo; puedes descargar una copia cuando quieras.">
+  <meta name="description" content="Bloc de notas con dictado por voz, formato, paso a PDF y máquina de escribir que guarda en .txt. Las notas se guardan solo en tu dispositivo; puedes descargar una copia cuando quieras.">
   <link rel="canonical" href="https://rubenpantxo.com/apps/pantxiko-notes.html">
   <meta name="theme-color" content="#b84000">
   <link rel="manifest" href="pantxiko-notes.webmanifest">
@@ -369,6 +369,426 @@
       white-space: nowrap;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .header-btns { display: flex; gap: 8px; flex-shrink: 0; }
+
+    /* ===== MÁQUINA DE ESCRIBIR ===== */
+    /* Capa a pantalla completa. Su alto sigue al visualViewport (JS pone --tw-h y
+       --tw-top) para que el rodillo quede por encima del teclado del móvil. */
+    .tw {
+      --tw-bg: radial-gradient(120% 80% at 50% 30%, #f3e7d3 0%, #e4d2b6 60%, #cdb592 100%);
+      --tw-ink: #1f1b17;
+      --tw-paper: #fbf7ee;
+      --tw-ui: rgba(255,250,240,0.78);
+      --tw-ui-text: #2a1800;
+      --tw-ui-border: rgba(120,80,30,0.3);
+      --tw-cw: 10px;   /* ancho de cada letra (lo mide el JS) */
+      --tw-lh: 26px;   /* alto de cada renglón */
+      --tw-fs: 17px;
+      position: fixed; left: 0; right: 0;
+      top: var(--tw-top, 0px);
+      height: var(--tw-h, 100dvh);
+      z-index: 150;
+      display: none;
+      flex-direction: column;
+      background: var(--tw-bg);
+      color: var(--tw-ui-text);
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tw.open { display: flex; }
+    .tw.lampara {
+      --tw-bg: radial-gradient(120% 80% at 50% 35%, #2a1d14 0%, #120c08 55%, #070504 100%);
+      --tw-ui: rgba(60,44,32,0.72);
+      --tw-ui-text: #f6e6cf;
+      --tw-ui-border: rgba(255,210,150,0.18);
+    }
+
+    .tw-top {
+      display: flex; align-items: center; gap: 8px;
+      padding: max(10px, env(safe-area-inset-top)) 12px 6px;
+      flex-shrink: 0; position: relative; z-index: 6;
+    }
+    .tw-ico {
+      width: 40px; height: 40px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 12px; border: 1.5px solid var(--tw-ui-border);
+      background: var(--tw-ui); color: var(--tw-ui-text);
+      font-size: 18px; cursor: pointer; backdrop-filter: blur(8px);
+    }
+    .tw-ico[aria-pressed="true"] { background: #ffd27a; color: #2a1800; border-color: #c98a20; }
+    .tw-count {
+      margin-left: auto; font: 500 12.5px 'Inter', sans-serif; letter-spacing: .02em;
+      font-variant-numeric: tabular-nums; opacity: .8; white-space: nowrap;
+    }
+    .tw-count.lleno { color: #c0392b; opacity: 1; font-weight: 700; }
+    .tw.lampara .tw-count.lleno { color: #ff8a7a; }
+
+    .tw-stage { flex: 1; position: relative; overflow: hidden; cursor: text; touch-action: manipulation; }
+
+    /* El folio: sube un renglón cada vez que se pasa de línea */
+    .tw-paper {
+      position: absolute; top: 0; left: 50%;
+      width: calc(var(--tw-cols, 30) * var(--tw-cw) + 2 * var(--tw-padx, 22px));
+      padding: 46px var(--tw-padx, 22px) 0;
+      background:
+        repeating-linear-gradient(0deg, rgba(120,90,50,0.018) 0 2px, transparent 2px 4px),
+        radial-gradient(140% 90% at 50% 0%, #fffdf7 0%, var(--tw-paper) 55%, #f1e9d8 100%);
+      border-radius: 4px 4px 0 0;
+      box-shadow: 0 10px 30px rgba(60,35,10,0.22), 0 1px 3px rgba(60,35,10,0.18);
+      transform: translate(-50%, var(--tw-py, 0px));
+      transition: transform .18s cubic-bezier(.3,.7,.3,1);
+      will-change: transform;
+      z-index: 1;
+    }
+    .tw-paper.fuera { transition: transform .5s cubic-bezier(.6,0,.8,.4); transform: translate(-50%, -120%); }
+    .tw-paper.sin-anim { transition: none; }
+    .tw-fecha {
+      position: absolute; top: 16px; left: 0; right: 0; text-align: center;
+      font: 11px 'Special Elite', 'Courier New', monospace; letter-spacing: .14em;
+      color: rgba(60,40,20,0.42); text-transform: uppercase; pointer-events: none;
+    }
+    .tw-texto {
+      font-family: 'Special Elite', 'Courier New', Courier, monospace;
+      font-size: var(--tw-fs); line-height: var(--tw-lh);
+      color: var(--tw-ink);
+      white-space: pre; min-height: var(--tw-lh);
+      padding-bottom: 60vh; /* papel que queda por debajo del rodillo */
+    }
+    .tw-l { height: var(--tw-lh); display: block; }
+    /* Cada letra en su casilla, como en una máquina de verdad, con un pelín de
+       baile e irregularidad de tinta (la clase la elige un hash fijo). */
+    .tw-c {
+      display: inline-block; width: var(--tw-cw); text-align: center;
+      text-shadow: 0 0 .6px rgba(20,15,10,0.55);
+    }
+    .tw-c.j1 { transform: translateY(.6px) rotate(-1.2deg); opacity: .9; }
+    .tw-c.j2 { transform: translateY(-.5px) rotate(.8deg); }
+    .tw-c.j3 { transform: translateY(.3px); opacity: .78; }
+    .tw-c.j4 { transform: rotate(1.6deg); opacity: .95; }
+    .tw-c.j5 { transform: translateY(-.7px) rotate(-.6deg); opacity: .86; }
+    .tw-c.j6 { transform: translateX(.4px); }
+    .tw-c.j7 { transform: translateY(.8px) rotate(.5deg); opacity: .82; }
+    .tw-c.nuevo { animation: tw-golpe .12s ease-out; }
+    @keyframes tw-golpe { from { opacity: 0; transform: translateY(-3px) scale(1.25); filter: blur(.6px); } }
+    .tw-vacio { color: rgba(70,50,30,0.32); }
+
+    /* Rodillo, cabezal y cuerpo de la máquina */
+    .tw-maquina {
+      position: absolute; left: 0; right: 0; top: var(--tw-platen, 60%); bottom: 0;
+      z-index: 3; pointer-events: none;
+    }
+    .tw-rodillo {
+      position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%);
+      width: min(calc(100% - 40px), calc(var(--tw-cols, 30) * var(--tw-cw) + 90px)); height: 24px;
+      border-radius: 12px; z-index: 3;
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 3px),
+        linear-gradient(180deg, #57504a 0%, #1d1a18 28%, #0b0908 58%, #2e2926 84%, #625a53 100%);
+      box-shadow: 0 7px 14px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    /* Pomos del rodillo, estriados y cromados */
+    .tw-pomo {
+      position: absolute; top: 50%; width: 20px; height: 40px; margin-top: -20px; border-radius: 7px;
+      background:
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0 1.5px, transparent 1.5px 4px),
+        linear-gradient(90deg, #6e655d, #f4eee5 40%, #b9b0a5 60%, #6e655d);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(0,0,0,0.25);
+    }
+    .tw-pomo.i { left: -18px; } .tw-pomo.d { right: -18px; }
+    .tw-pomo::after { /* eje */
+      content: ''; position: absolute; top: 50%; width: 6px; height: 10px; margin-top: -5px;
+      background: linear-gradient(90deg, #888, #ddd, #888);
+    }
+    .tw-pomo.i::after { right: -5px; } .tw-pomo.d::after { left: -5px; }
+    /* Palanca de retorno de carro: cromo, a la izquierda; se mueve al cambiar de línea */
+    .tw-palanca {
+      position: absolute; top: -8px; left: calc(50% - min(calc(50% - 20px), calc(var(--tw-cols, 30) * var(--tw-cw) / 2 + 45px)) + 8px);
+      width: 46px; height: 7px; border-radius: 4px; z-index: 4;
+      background: linear-gradient(180deg, #fbf7f0, #a69c90 60%, #6f675e);
+      box-shadow: 0 3px 5px rgba(0,0,0,0.4);
+      transform-origin: 100% 50%; transform: rotate(-24deg);
+      transition: transform .12s ease-out;
+    }
+    .tw-palanca::before { /* bola del extremo */
+      content: ''; position: absolute; left: -7px; top: -4px; width: 14px; height: 14px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fff, #bdb3a7 45%, #5d554d);
+    }
+    .tw.retornando .tw-palanca { transform: rotate(-4deg) translateX(10px); }
+    /* Sujetapapeles: varilla cromada con dos rodillos de goma, por delante del folio */
+    .tw-sujeta {
+      position: absolute; left: 50%; top: calc(-1 * var(--tw-lh) - 9px); transform: translateX(-50%); z-index: 2;
+      width: calc(var(--tw-cols, 30) * var(--tw-cw) + 2 * var(--tw-padx, 22px) + 16px); max-width: calc(100% - 30px);
+      height: 3px; border-radius: 2px;
+      background: linear-gradient(180deg, #fff, #9a9086);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+    }
+    .tw-sujeta::before, .tw-sujeta::after {
+      content: ''; position: absolute; top: -2px; width: 12px; height: 7px; border-radius: 3px;
+      background: linear-gradient(180deg, #3a3330, #141110);
+    }
+    .tw-sujeta::before { left: 6px; } .tw-sujeta::after { right: 6px; }
+    .tw-cuerpo {
+      position: absolute; left: 50%; top: 10px; bottom: -24px; transform: translateX(-50%);
+      width: var(--tw-body-w, 90%);
+      border-radius: 18px 18px 30px 30px;
+      background:
+        radial-gradient(80% 40% at 50% 0%, rgba(255,255,255,0.09), transparent 70%),
+        linear-gradient(180deg, #2f2722 0%, #1c1613 55%, #120e0c 100%);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.06), inset 0 0 0 1px rgba(201,168,106,0.12), 0 -2px 18px rgba(0,0,0,0.25);
+    }
+    /* Filete dorado alrededor del cuerpo */
+    .tw-cuerpo::before {
+      content: ''; position: absolute; inset: 7px; border-radius: 13px 13px 24px 24px;
+      border: 1px solid rgba(201,168,106,0.28); pointer-events: none;
+    }
+    /* Tornillos en las esquinas */
+    .tw-tornillo {
+      position: absolute; width: 8px; height: 8px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f1e7d4, #8d8173 60%, #3c352f);
+    }
+    .tw-tornillo::after { content: ''; position: absolute; left: 1px; right: 1px; top: 3.5px; height: 1px; background: rgba(0,0,0,0.5); transform: rotate(35deg); }
+    .tw-tornillo.a { left: 14px; top: 14px; } .tw-tornillo.b { right: 14px; top: 14px; }
+    .tw-tornillo.c { left: 14px; bottom: 34px; } .tw-tornillo.d { right: 14px; bottom: 34px; }
+    /* Regla de margen bajo el rodillo */
+    .tw-regla {
+      position: absolute; left: 50%; top: 18px; transform: translateX(-50%); z-index: 2;
+      width: calc(var(--tw-cols, 30) * var(--tw-cw)); max-width: calc(100% - 60px); height: 11px;
+      border-radius: 2px;
+      background:
+        repeating-linear-gradient(90deg, rgba(40,30,20,0.75) 0 1px, transparent 1px calc(var(--tw-cw) * 5)),
+        repeating-linear-gradient(90deg, rgba(40,30,20,0.45) 0 1px, transparent 1px var(--tw-cw)),
+        linear-gradient(180deg, #efe6d3, #cdbfa4);
+      background-size: auto 100%, auto 45%, auto;
+      background-repeat: repeat-x;
+      background-color: #e6dac2;
+      box-shadow: inset 0 -1px 0 rgba(0,0,0,0.25), 0 1px 2px rgba(0,0,0,0.4);
+    }
+    .tw-regla::after { /* indicador de posición, sigue al cabezal */
+      content: ''; position: absolute; top: -4px; left: calc(var(--tw-col, 0) * var(--tw-cw) + var(--tw-cw) / 2 - 4px);
+      border: 4px solid transparent; border-top: 5px solid #b3261e; border-bottom: 0;
+      transition: left .07s linear;
+    }
+    /* Bobinas de cinta a izquierda y derecha; giran un poco con cada letra */
+    .tw-bobina {
+      position: absolute; top: 36px; width: 40px; height: 40px; border-radius: 50%; z-index: 2;
+      background:
+        radial-gradient(circle, #d9cfc2 0 4px, #3b3431 4.5px 7px, transparent 7.5px),
+        repeating-conic-gradient(from var(--tw-giro, 0deg), #1a1414 0 20deg, #2a201e 20deg 40deg),
+        radial-gradient(circle, #b3261e 0 60%, #1a1414 61%);
+      box-shadow: 0 0 0 3px #8f857a, 0 0 0 4px #3d3631, 0 4px 8px rgba(0,0,0,0.5);
+    }
+    .tw-bobina.i { left: calc(50% - var(--tw-body-w, 90%) / 2 + 20px); } .tw-bobina.d { right: calc(50% - var(--tw-body-w, 90%) / 2 + 20px); }
+    .tw-bobina::after { /* aspas del carrete */
+      content: ''; position: absolute; inset: 6px; border-radius: 50%;
+      background: conic-gradient(from var(--tw-giro, 0deg), rgba(220,210,195,0.85) 0 8deg, transparent 8deg 120deg, rgba(220,210,195,0.85) 120deg 128deg, transparent 128deg 240deg, rgba(220,210,195,0.85) 240deg 248deg, transparent 248deg);
+      -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px);
+    }
+    /* Cesta de tipos: abanico de varillas en el centro */
+    .tw-cesta {
+      position: absolute; left: 50%; top: 32px; transform: translateX(-50%); z-index: 1;
+      height: var(--tw-cesta-h, 68px); width: calc(var(--tw-cesta-h, 68px) * 2); border-radius: 200px 200px 0 0;
+      background:
+        radial-gradient(circle at 50% 100%, #120e0c 0 26%, transparent 26.5%),
+        repeating-conic-gradient(from -90deg at 50% 100%, rgba(214,204,190,0.55) 0 1.2deg, transparent 1.2deg 4.5deg);
+      -webkit-mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+      mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+      opacity: .75;
+    }
+    .tw-placa {
+      position: absolute; left: 50%; transform: translateX(-50%); z-index: 2;
+      top: calc(32px + var(--tw-cesta-h, 68px) - 9px);
+      font: 10px 'Special Elite', monospace; letter-spacing: .32em; color: #e2c88d; white-space: nowrap;
+      padding: 3px 10px 3px 13px; border-radius: 4px;
+      background: linear-gradient(180deg, #3b2f22, #241c15);
+      border: 1px solid rgba(226,200,141,0.5);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 4px rgba(0,0,0,0.45);
+    }
+    .tw.sin-teclas .tw-cesta, .tw.sin-teclas .tw-bobina, .tw.sin-teclas .tw-placa { top: 34px; }
+    .tw.bajo .tw-cesta, .tw.bajo .tw-placa, .tw.bajo .tw-bobina { display: none; }
+
+    /* ===== Teclado de la máquina ===== */
+    .tw-teclado {
+      --k: 30px;            /* diámetro de la tecla (lo calcula el JS) */
+      --g: 4px;
+      position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: calc(var(--g) + 3px);
+      z-index: 6; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none;
+      padding: 8px 10px 4px;
+    }
+    .tw.sin-teclas .tw-teclado { display: none; }
+    .tw-fila { display: flex; gap: var(--g); }
+    .tw-fila:nth-child(2) { margin-left: calc(var(--k) * .35); }
+    .tw-fila:nth-child(3) { margin-left: calc(var(--k) * .7); }
+    .tw-fila:nth-child(4) { margin-left: calc(var(--k) * .35); }
+    .tw-k {
+      position: relative; width: var(--k); height: calc(var(--k) + 5px); padding: 0; border: 0;
+      background: none; cursor: pointer; flex-shrink: 0; -webkit-tap-highlight-color: transparent;
+    }
+    .tw-k::before { /* varilla de la tecla, se ve al hundirse */
+      content: ''; position: absolute; left: 50%; top: 40%; width: 4px; margin-left: -2px; height: 60%;
+      background: linear-gradient(90deg, #4b433d, #a59a8e, #4b433d); border-radius: 2px;
+    }
+    .tw-cap {
+      position: absolute; left: 0; top: 0; width: var(--k); height: var(--k); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font: calc(var(--k) * .46) / 1 'Special Elite', 'Courier New', monospace; color: #f5eee2;
+      background: radial-gradient(circle at 38% 30%, #5a5450 0%, #1b1817 55%, #0b0a09 100%);
+      box-shadow:
+        inset 0 0 0 calc(var(--k) * .08) #d8d1c6,
+        inset 0 0 0 calc(var(--k) * .11) #6c645c,
+        inset 0 2px 3px calc(var(--k) * .11) rgba(255,255,255,0.12),
+        0 4px 0 #050404, 0 6px 8px rgba(0,0,0,0.55);
+      transition: transform .06s ease-out, box-shadow .06s ease-out;
+      text-transform: lowercase;
+    }
+    .tw-teclado.mayus .tw-k[data-l] .tw-cap { text-transform: uppercase; }
+    .tw-k small { position: absolute; top: 15%; right: 22%; font-size: .55em; opacity: .65; }
+    .tw-k.esp .tw-cap { /* teclas de función: crema */
+      color: #2a1d12; font-family: 'Inter', sans-serif; font-weight: 700; font-size: calc(var(--k) * .36);
+      background: radial-gradient(circle at 38% 30%, #fffaf0 0%, #e8dcc4 55%, #bfae90 100%);
+    }
+    .tw-k.roja .tw-cap { color: #fff; background: radial-gradient(circle at 38% 30%, #e46a5e 0%, #a5241b 60%, #6e140e 100%); }
+    .tw-k.activa .tw-cap { box-shadow:
+        inset 0 0 0 calc(var(--k) * .08) #ffd27a, inset 0 0 0 calc(var(--k) * .11) #8a5a10,
+        0 4px 0 #050404, 0 6px 8px rgba(0,0,0,0.55), 0 0 10px rgba(255,200,110,0.6); }
+    .tw-k.fija .tw-cap::after { content: ''; position: absolute; bottom: 18%; width: 5px; height: 5px; border-radius: 50%; background: #ffd27a; }
+    /* Al pulsar, la tecla se hunde y la varilla se acorta */
+    .tw-k.abajo .tw-cap {
+      transform: translateY(4px);
+      box-shadow:
+        inset 0 0 0 calc(var(--k) * .08) #d8d1c6, inset 0 0 0 calc(var(--k) * .11) #6c645c,
+        inset 0 2px 5px calc(var(--k) * .11) rgba(0,0,0,0.25),
+        0 0 0 #050404, 0 1px 2px rgba(0,0,0,0.6);
+    }
+    .tw-k.esp.abajo .tw-cap, .tw-k.roja.abajo .tw-cap { filter: brightness(.88); }
+    /* Barra espaciadora cromada */
+    .tw-k.espacio { width: calc(var(--k) * 5.6); }
+    .tw-k.espacio::before { left: 20%; box-shadow: calc(var(--k) * 3.36) 0 0 #7d736a; }
+    .tw-k.espacio .tw-cap {
+      width: 100%; height: calc(var(--k) * .5); top: calc(var(--k) * .25); border-radius: 999px;
+      background: linear-gradient(180deg, #fffdf8, #c8beb1 50%, #8a8075);
+      box-shadow: 0 4px 0 #050404, 0 6px 8px rgba(0,0,0,0.55), inset 0 1px 0 #fff;
+    }
+    .tw-k.espacio.abajo .tw-cap { transform: translateY(4px); box-shadow: 0 0 0 #050404, 0 1px 2px rgba(0,0,0,0.6), inset 0 1px 0 #fff; }
+    .tw-k:focus-visible { outline: none; }
+    .tw-k:focus-visible .tw-cap { outline: 3px solid #ffd27a; outline-offset: 2px; }
+    .tw-cabezal {
+      position: absolute; top: -9px; left: var(--tw-hx, 50%);
+      width: 34px; height: 30px; margin-left: -17px;
+      transition: left .07s linear;
+      z-index: 4;
+    }
+    .tw-cabezal.retorno { transition: left .32s cubic-bezier(.5,0,.2,1); }
+    .tw-cabezal::before { /* guía de letra (latón) */
+      content: ''; position: absolute; left: 50%; top: -14px; transform: translateX(-50%);
+      width: 16px; height: 16px;
+      background: linear-gradient(180deg, #f3d898, #b88a3a);
+      clip-path: polygon(0 0, 100% 0, 100% 35%, 62% 35%, 62% 100%, 38% 100%, 38% 35%, 0 35%);
+      filter: drop-shadow(0 1px 1px rgba(0,0,0,0.4));
+    }
+    .tw-cabezal::after { /* cinta de tinta */
+      content: ''; position: absolute; left: 0; right: 0; top: 4px; height: 13px; border-radius: 7px;
+      background: linear-gradient(180deg, #3a3532, #1d1a18);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+    .tw-cinta {
+      position: absolute; left: 7px; right: 7px; top: 8px; height: 5px; z-index: 1; border-radius: 3px;
+      background: linear-gradient(180deg, #1a1a1a 0 50%, #b3261e 50% 100%);
+    }
+    .tw-tipo { /* el martillo que golpea */
+      position: absolute; left: 50%; top: 14px; width: 2px; height: 14px; margin-left: -1px;
+      background: #c9c1b6; border-radius: 1px; transform-origin: 50% 100%;
+      opacity: 0; z-index: 2;
+    }
+    .tw-cabezal.golpe .tw-tipo { animation: tw-martillo .1s ease-out; }
+    @keyframes tw-martillo { 0% { opacity: 1; transform: translateY(-12px) scaleY(1.4); } 100% { opacity: 0; transform: none; } }
+
+    /* Modo lámpara: la habitación a oscuras y un foco cálido que sale del cabezal */
+    .tw-luz { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: none; }
+    .tw.lampara .tw-luz {
+      display: block;
+      background:
+        radial-gradient(ellipse 150px 190px at var(--tw-hx, 50%) var(--tw-platen-px, 60%),
+          rgba(255,196,130,0.10) 0%, rgba(255,170,100,0.06) 35%, rgba(12,8,5,0.80) 100%);
+    }
+    .tw.lampara .tw-luz::after { /* resplandor junto al cabezal */
+      content: ''; position: absolute; left: var(--tw-hx, 50%); top: var(--tw-platen-px, 60%);
+      width: 90px; height: 50px; transform: translate(-50%, -85%);
+      background: radial-gradient(closest-side, rgba(255,210,150,0.35), transparent);
+      transition: left .07s linear;
+    }
+    .tw.lampara .tw-fecha { color: rgba(60,40,20,0.55); }
+
+    /* Barra de botones (encima del teclado) */
+    .tw-barra {
+      flex-shrink: 0; position: relative; z-index: 6;
+      display: flex; gap: 6px; justify-content: center;
+      padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+    }
+    .tw-btn {
+      flex: 1 1 0; max-width: 110px; min-height: 50px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      border-radius: 14px; border: 1.5px solid var(--tw-ui-border);
+      background: var(--tw-ui); color: var(--tw-ui-text); backdrop-filter: blur(8px);
+      font: 500 11px 'Inter', sans-serif; cursor: pointer; padding: 4px 2px;
+    }
+    .tw-btn span { font-size: 18px; line-height: 1; }
+    .tw-ico:focus-visible, .tw-btn:focus-visible { outline: 3px solid #ffd27a; outline-offset: 2px; }
+    @media (max-height: 430px) { .tw-btn { min-height: 38px; flex-direction: row; } .tw-btn span { font-size: 15px; } }
+
+    /* Entrada real: invisible sobre el folio, para que el teclado del móvil salga al tocar */
+    .tw-entrada {
+      position: absolute; left: 0; top: 0; width: 100%; height: var(--tw-platen, 60%); z-index: 5;
+      opacity: 0; color: transparent; caret-color: transparent; background: transparent;
+      border: 0; outline: 0; resize: none; font-size: 16px; padding: 0;
+    }
+
+    /* Panel de hojas guardadas */
+    .tw-hojas {
+      position: absolute; inset: 0; z-index: 20; display: none;
+      align-items: flex-end; justify-content: center;
+      background: rgba(0,0,0,0.45); backdrop-filter: blur(4px);
+    }
+    .tw-hojas.open { display: flex; }
+    .tw-hojas-box {
+      width: 100%; max-width: 480px; max-height: 85%; overflow: auto;
+      background: linear-gradient(135deg, #fdf8e8, #f0e8d0); color: #2a1800;
+      border-radius: 18px 18px 0 0; padding: 18px 16px max(16px, env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 40px rgba(0,0,0,0.4);
+    }
+    .tw-hojas-box h2 { font-family: 'Kalam', cursive; font-size: 20px; margin-bottom: 10px; }
+    .tw-guardar { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .tw-guardar label { display: flex; flex: 1; align-items: center; min-width: 0;
+      border: 1.5px solid rgba(120,80,30,0.45); border-radius: 10px; background: #fffaf0; padding: 0 10px; }
+    .tw-guardar input { flex: 1; min-width: 0; border: 0; background: transparent; height: 42px;
+      font: 15px 'Special Elite', 'Courier New', monospace; color: #2a1800; outline: none; }
+    .tw-guardar label:focus-within { outline: 3px solid #b84000; outline-offset: 1px; }
+    .tw-ext { font: 14px 'Special Elite', monospace; color: #7a5b38; }
+    .tw-mini {
+      min-height: 42px; padding: 0 14px; border-radius: 10px; cursor: pointer;
+      border: 1.5px solid #8a3000; background: #b84000; color: #fff; font: 600 13px 'Inter', sans-serif;
+    }
+    .tw-lista { list-style: none; margin: 12px 0 4px; display: flex; flex-direction: column; gap: 8px; }
+    .tw-lista li {
+      display: flex; align-items: center; gap: 8px; padding: 10px;
+      background: #fffaf0; border: 1px solid rgba(120,80,30,0.25); border-radius: 12px;
+    }
+    .tw-doc { flex: 1; min-width: 0; }
+    .tw-doc b { display: block; font: 15px 'Special Elite', monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tw-doc small { font-size: 11.5px; color: #6a4b2a; }
+    .tw-lista button {
+      width: 38px; height: 38px; flex-shrink: 0; border-radius: 9px; cursor: pointer; font-size: 16px;
+      border: 1.5px solid rgba(120,80,30,0.35); background: #fff; color: #2a1800;
+    }
+    .tw-nada { font-size: 13px; color: #6a4b2a; padding: 8px 2px; }
+    .tw-cerrar { margin-top: 12px; width: 100%; }
+    .tw-hojas button:focus-visible { outline: 3px solid #b84000; outline-offset: 2px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tw-paper, .tw-cabezal, .tw-cabezal.retorno, .tw.lampara .tw-luz::after { transition: none; }
+      .tw-c.nuevo, .tw-cabezal.golpe .tw-tipo { animation: none; }
+    }
   </style>
 </head>
 <body>
@@ -378,7 +798,10 @@
   <div class="header-title-wrap">
     <h1>🎙️ Pantxiko Notes 📝</h1>
   </div>
-  <button class="btn-settings" id="btnSettings" title="Configuración y copia de seguridad" aria-label="Configuración y copia de seguridad" aria-haspopup="dialog">⚙️</button>
+  <div class="header-btns">
+    <button class="btn-settings" id="btnMaquina" title="Máquina de escribir" aria-label="Abrir la máquina de escribir">⌨️</button>
+    <button class="btn-settings" id="btnSettings" title="Configuración y copia de seguridad" aria-label="Configuración y copia de seguridad" aria-haspopup="dialog">⚙️</button>
+  </div>
 </header>
 
 <!-- NOTE CONTAINER -->
@@ -471,6 +894,59 @@
     <button class="settings-close" id="settingsClose">Cerrar</button>
   </div>
 </div>
+
+<!-- MÁQUINA DE ESCRIBIR -->
+<section class="tw" id="tw" role="dialog" aria-modal="true" aria-label="Máquina de escribir">
+  <div class="tw-top">
+    <button class="tw-ico" id="twVolver" title="Volver a la nota" aria-label="Volver a la nota">←</button>
+    <span class="tw-count" id="twCount" aria-hidden="true">0 / 3.000</span>
+    <button class="tw-ico" id="twTeclas" title="Usar el teclado del dispositivo" aria-label="Usar el teclado del dispositivo" aria-pressed="false">Aa</button>
+    <button class="tw-ico" id="twLampara" title="Modo lámpara" aria-label="Modo lámpara" aria-pressed="false">💡</button>
+    <button class="tw-ico" id="twSonido" title="Sonido de teclas" aria-label="Sonido de teclas" aria-pressed="true">🔊</button>
+  </div>
+
+  <div class="tw-stage" id="twStage">
+    <div class="tw-paper" id="twPaper" aria-hidden="true">
+      <div class="tw-fecha" id="twFecha"></div>
+      <div class="tw-texto" id="twTexto"></div>
+    </div>
+    <div class="tw-luz" aria-hidden="true"></div>
+    <div class="tw-maquina">
+      <div class="tw-cuerpo" aria-hidden="true"><i class="tw-tornillo a"></i><i class="tw-tornillo b"></i><i class="tw-tornillo c"></i><i class="tw-tornillo d"></i></div>
+      <div class="tw-bobina i" aria-hidden="true"></div><div class="tw-bobina d" aria-hidden="true"></div>
+      <div class="tw-cesta" aria-hidden="true"></div>
+      <div class="tw-placa" aria-hidden="true">PANTXIKO · 3000</div>
+      <div class="tw-regla" aria-hidden="true"></div>
+      <div class="tw-sujeta" aria-hidden="true"></div>
+      <div class="tw-palanca" aria-hidden="true"></div>
+      <div class="tw-rodillo" aria-hidden="true"><i class="tw-pomo i"></i><i class="tw-pomo d"></i></div>
+      <div class="tw-teclado" id="twTeclado" role="group" aria-label="Teclado de la máquina"></div>
+      <div class="tw-cabezal" id="twCabezal" aria-hidden="true"><div class="tw-cinta"></div><div class="tw-tipo"></div></div>
+    </div>
+    <textarea class="tw-entrada" id="twEntrada" maxlength="3000" aria-label="Hoja de la máquina de escribir (máximo 3.000 caracteres)"
+      autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="enter"></textarea>
+  </div>
+
+  <div class="tw-barra">
+    <button class="tw-btn" id="twNueva"><span>📄</span>Hoja nueva</button>
+    <button class="tw-btn" id="twAbrirHojas" aria-haspopup="dialog"><span>🗂️</span>Hojas .txt</button>
+    <button class="tw-btn" id="twDescargar"><span>⬇️</span>Descargar</button>
+    <button class="tw-btn" id="twANota"><span>📝</span>A la nota</button>
+  </div>
+
+  <div class="tw-hojas" id="twHojas">
+    <div class="tw-hojas-box" role="dialog" aria-modal="true" aria-labelledby="twHojasTitulo">
+      <h2 id="twHojasTitulo">🗂️ Hojas guardadas</h2>
+      <form class="tw-guardar" id="twFormGuardar">
+        <label><input id="twNombre" maxlength="60" aria-label="Nombre del archivo" placeholder="mi-nota"><span class="tw-ext">.txt</span></label>
+        <button class="tw-mini" type="submit">Guardar</button>
+      </form>
+      <p class="settings-note">Se guardan como archivos .txt en este navegador. Descárgalos para tenerlos en tu dispositivo.</p>
+      <ul class="tw-lista" id="twLista"></ul>
+      <button class="settings-close tw-cerrar" id="twCerrarHojas" type="button">Cerrar</button>
+    </div>
+  </div>
+</section>
 
 <!-- TOAST -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -862,6 +1338,575 @@
     btnDictate.title = 'Tu navegador no permite dictar por voz (prueba con Chrome, Edge o Safari)';
     btnDictate.querySelector('.dictate-label').textContent = 'Dictado no disponible';
   }
+
+  // =====================================================================
+  // ---- Máquina de escribir ----
+  // El texto vive en un <textarea> invisible (así sale el teclado del móvil y
+  // funcionan el pegado y el autocorrector); lo que se ve es un folio que se
+  // repinta letra a letra y sube un renglón al cambiar de línea.
+  // =====================================================================
+  (function maquina() {
+    const MAX = 3000;
+    const CLAVE_HOJA = 'pantxiko-notes-maquina';
+    const CLAVE_HOJAS = 'pantxiko-notes-hojas';
+    const CLAVE_PREFS = 'pantxiko-notes-maquina-ajustes';
+    const $ = id => document.getElementById(id);
+    const tw = $('tw'), stage = $('twStage'), paper = $('twPaper'), texto = $('twTexto');
+    const entrada = $('twEntrada'), cabezal = $('twCabezal'), contador = $('twCount');
+    const btnLampara = $('twLampara'), btnSonido = $('twSonido');
+    const panelHojas = $('twHojas'), lista = $('twLista'), inpNombre = $('twNombre');
+    const numero = n => n.toLocaleString('es-ES');
+
+    let cols = 30, cw = 10, lh = 26, padx = 22, platenY = 300;
+    let anterior = '';          // texto pintado la última vez (para saber qué ha cambiado)
+    let campanaLinea = -1;      // renglón en el que ya sonó la campana
+    let abierta = false;
+
+    // ---- Preferencias (lámpara y sonido) ----
+    // «sistema»: escribir con el teclado del dispositivo en vez del de la máquina
+    let prefs = { lampara: false, sonido: true, sistema: false };
+    const tactil = matchMedia('(pointer: coarse)').matches;
+    const btnTeclas = $('twTeclas');
+    try { Object.assign(prefs, JSON.parse(leer(CLAVE_PREFS)) || {}); } catch (e) { /* de serie */ }
+    function aplicarPrefs() {
+      tw.classList.toggle('lampara', !!prefs.lampara);
+      btnLampara.setAttribute('aria-pressed', String(!!prefs.lampara));
+      btnSonido.setAttribute('aria-pressed', String(!!prefs.sonido));
+      btnSonido.textContent = prefs.sonido ? '🔊' : '🔇';
+      tw.classList.toggle('sin-teclas', !!prefs.sistema);
+      btnTeclas.setAttribute('aria-pressed', String(!!prefs.sistema));
+      const t = tactil ? 'Usar el teclado del dispositivo' : 'Ocultar el teclado de la máquina';
+      btnTeclas.title = t; btnTeclas.setAttribute('aria-label', t);
+      // En el móvil, con el teclado de la máquina a la vista no sale el del sistema
+      entrada.setAttribute('inputmode', tactil && !prefs.sistema ? 'none' : 'text');
+    }
+    aplicarPrefs();
+    btnLampara.addEventListener('click', () => { prefs.lampara = !prefs.lampara; aplicarPrefs(); escribir(CLAVE_PREFS, JSON.stringify(prefs)); entrada.focus(); });
+    btnSonido.addEventListener('click', () => { prefs.sonido = !prefs.sonido; aplicarPrefs(); escribir(CLAVE_PREFS, JSON.stringify(prefs)); entrada.focus(); });
+    btnTeclas.addEventListener('click', () => {
+      prefs.sistema = !prefs.sistema; aplicarPrefs(); escribir(CLAVE_PREFS, JSON.stringify(prefs));
+      entrada.blur(); medir();
+      setTimeout(() => entrada.focus({ preventScroll: true }), 30); // el cambio de inputmode se aplica al volver a enfocar
+    });
+
+    // ---- Sonido: se sintetiza con Web Audio, sin archivos ----
+    let ac = null, ruido = null;
+    function audio() {
+      if (!prefs.sonido) return null;
+      try {
+        if (!ac) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ac = new AC();
+          ruido = ac.createBuffer(1, ac.sampleRate * 0.4, ac.sampleRate);
+          const d = ruido.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        if (ac.state === 'suspended') ac.resume();
+        return ac;
+      } catch (e) { return null; }
+    }
+    function chasquido(t0, frec, vol, dur) {
+      const src = ac.createBufferSource(); src.buffer = ruido;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = frec; f.Q.value = 1.4;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      src.connect(f).connect(g).connect(ac.destination);
+      src.start(t0, Math.random() * 0.3, dur + 0.02);
+    }
+    function golpe(f0, vol, t0) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f0 * 0.5, t0 + 0.05);
+      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.06);
+      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 0.07);
+    }
+    function sonarTecla(espacio) {
+      if (!audio()) return;
+      const t = ac.currentTime;
+      if (espacio) { chasquido(t, 900, 0.18, 0.05); golpe(90, 0.25, t); return; }
+      chasquido(t, 2400 + Math.random() * 1400, 0.42, 0.035);
+      chasquido(t + 0.012, 5200, 0.12, 0.02);
+      golpe(140 + Math.random() * 40, 0.32, t);
+    }
+    function sonarCampana() {
+      if (!audio()) return;
+      const t = ac.currentTime;
+      [[2093, 0.16], [4186, 0.05], [3136, 0.04]].forEach(([fr, v]) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine'; o.frequency.value = fr;
+        g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 1.4);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.5);
+      });
+    }
+    function sonarRetorno() {
+      if (!audio()) return;
+      const t = ac.currentTime;
+      for (let i = 0; i < 7; i++) chasquido(t + i * 0.028, 1800 + i * 220, 0.08, 0.02); // trinquete
+      chasquido(t + 0.22, 700, 0.35, 0.08); golpe(110, 0.35, t + 0.22);           // tope del carro
+    }
+    function vibrar() { if (prefs.sonido && navigator.vibrate) try { navigator.vibrate(4); } catch (e) {} }
+
+    // ---- Partir el texto en renglones de «cols» letras (corte por palabras) ----
+    function renglones(t) {
+      const out = [];
+      for (const parrafo of t.split('\n')) {
+        let linea = '';
+        for (const ch of parrafo) {
+          if (linea.length < cols) { linea += ch; continue; }
+          if (ch === ' ') { out.push(linea); linea = ''; continue; }
+          const corte = linea.lastIndexOf(' ');
+          if (corte > 0) { out.push(linea.slice(0, corte)); linea = linea.slice(corte + 1) + ch; }
+          else { out.push(linea); linea = ch; }
+        }
+        out.push(linea);
+      }
+      return out;
+    }
+    const jitter = (l, c, code) => ((l * 131 + c * 31 + code * 17) * 2654435761 >>> 0) % 11;
+
+    function pintar(animar) {
+      const t = entrada.value;
+      const lineas = renglones(t);
+      const nueva = animar && t.length === anterior.length + 1 && t.startsWith(anterior) && t.slice(-1) !== '\n';
+      let html = '';
+      if (!t) {
+        html = '<span class="tw-l tw-vacio">' + escaparTexto('Escribe aquí…'.slice(0, cols)) + '</span>';
+      } else {
+        lineas.forEach((ln, li) => {
+          let fila = '';
+          const ultima = li === lineas.length - 1;
+          [...ln].forEach((ch, ci) => {
+            const j = jitter(li, ci, ch.charCodeAt(0));
+            const cls = 'tw-c' + (j < 8 && j ? ' j' + j : '') + (nueva && ultima && ci === ln.length - 1 ? ' nuevo' : '');
+            fila += '<span class="' + cls + '">' + (ch === ' ' ? ' ' : escaparTexto(ch)) + '</span>';
+          });
+          html += '<span class="tw-l">' + fila + '</span>';
+        });
+      }
+      texto.innerHTML = html;
+
+      // Posición: el renglón actual queda justo encima del rodillo
+      const fila = lineas.length - 1;
+      const col = t ? lineas[fila].length : 0;
+      const py = platenY - 46 - (fila + 1) * lh - 6;
+      paper.style.setProperty('--tw-py', py + 'px');
+      const paperLeft = stage.clientWidth / 2 - (cols * cw + 2 * padx) / 2;
+      const hx = paperLeft + padx + Math.min(col, cols - 0.5) * cw + cw / 2;
+      tw.style.setProperty('--tw-hx', hx + 'px');
+      tw.style.setProperty('--tw-col', Math.min(col, cols - 1));
+
+      contador.textContent = numero(t.length) + ' / ' + numero(MAX);
+      contador.classList.toggle('lleno', t.length >= MAX);
+      return { fila, col, lineas };
+    }
+
+    // ---- Medidas: casilla de letra, columnas que caben y altura del rodillo ----
+    function medir() {
+      const ancho = stage.clientWidth, alto = stage.clientHeight;
+      const fs = ancho < 380 ? 16 : ancho < 700 ? 17 : 19;
+      tw.style.setProperty('--tw-fs', fs + 'px');
+      lh = Math.round(fs * 1.55);
+      tw.style.setProperty('--tw-lh', lh + 'px');
+      const m = document.createElement('span');
+      m.className = 'tw-texto';
+      m.style.cssText = 'position:absolute;visibility:hidden;padding:0;min-height:0;font-size:' + fs + 'px';
+      m.textContent = 'MWmwOQ@#'.repeat(4);
+      tw.appendChild(m);
+      cw = Math.ceil(m.getBoundingClientRect().width / 32 * 10) / 10 || fs * 0.6;
+      m.remove();
+      padx = ancho < 380 ? 16 : 24;
+      cols = Math.max(18, Math.min(52, Math.floor((ancho - 24 - 2 * padx) / cw)));
+      tw.style.setProperty('--tw-cw', cw + 'px');
+      tw.style.setProperty('--tw-cols', cols);
+      tw.style.setProperty('--tw-padx', padx + 'px');
+      // Teclado de la máquina: tecla tan grande como quepa (11 teclas y media por fila)
+      const conTeclas = !prefs.sistema && alto >= 330;
+      tw.classList.toggle('sin-teclas', !conTeclas);
+      let alturaTeclado = 0, anchoTeclado = 0;
+      if (conTeclas) {
+        const g = ancho < 400 ? 3 : 6;
+        let k = Math.floor((Math.min(ancho, 760) - 34 - 10 * g) / 11.7);
+        k = Math.max(22, Math.min(k, 50, Math.floor((alto * 0.42 - 30) / 5.7)));
+        teclado.style.setProperty('--k', k + 'px');
+        teclado.style.setProperty('--g', g + 'px');
+        alturaTeclado = 5 * (k + 5) + 4 * (g + 3) + 22;
+        anchoTeclado = 11.7 * k + 10 * g + 20;
+      }
+      // Hueco bajo el rodillo para la regla, las bobinas y la cesta de tipos
+      const adornos = conTeclas ? (alto - alturaTeclado > 330 ? 112 : 40) : 0;
+      tw.classList.toggle('bajo', conTeclas && adornos < 100);
+      tw.style.setProperty('--tw-cesta-h', (conTeclas ? adornos - 46 : 60) + 'px');
+      if (conTeclas) platenY = Math.round(alto - alturaTeclado - adornos);
+      // Sin teclado de la máquina (o con el del móvil abierto) el rodillo baja para ver más renglones
+      else platenY = Math.round(alto * (alto < 360 ? 0.78 : 0.64));
+      tw.style.setProperty('--tw-body-w', Math.min(ancho - 16, Math.max(cols * cw + 2 * padx + 40, anchoTeclado + 16)) + 'px');
+      tw.style.setProperty('--tw-platen', platenY + 'px');
+      tw.style.setProperty('--tw-platen-px', platenY + 'px');
+      pintar(false);
+    }
+
+    // La capa sigue al área visible (con el teclado del móvil abierto, encoge)
+    function ajustarViewport() {
+      const vv = window.visualViewport;
+      tw.style.setProperty('--tw-h', (vv ? vv.height : innerHeight) + 'px');
+      tw.style.setProperty('--tw-top', (vv ? vv.offsetTop : 0) + 'px');
+      if (abierta) medir();
+    }
+    if (window.visualViewport) {
+      visualViewport.addEventListener('resize', ajustarViewport);
+      visualViewport.addEventListener('scroll', ajustarViewport);
+    }
+    addEventListener('resize', ajustarViewport);
+
+    // ---- Escribir ----
+    let guardarTimer;
+    function guardarHoja() { clearTimeout(guardarTimer); escribir(CLAVE_HOJA, entrada.value); }
+    const alFinal = () => { const n = entrada.value.length; if (entrada.selectionStart !== n || entrada.selectionEnd !== n) entrada.setSelectionRange(n, n); };
+
+    entrada.addEventListener('input', e => {
+      const antes = anterior;
+      const r = pintar(true);
+      const t = entrada.value;
+      if (t.length > antes.length) {
+        const ult = t.slice(-1);
+        girarBobinas();
+        if (!origenTeclado) destellar(ult);
+        if (ult === '\n') { cabezal.classList.add('retorno'); sonarRetorno(); palanca(); }
+        else {
+          const saltoLinea = renglones(antes).length < r.lineas.length;
+          if (saltoLinea) { cabezal.classList.add('retorno'); sonarRetorno(); palanca(); }
+          else { cabezal.classList.remove('retorno'); sonarTecla(ult === ' '); }
+          cabezal.classList.remove('golpe'); void cabezal.offsetWidth; cabezal.classList.add('golpe');
+          if (r.col === cols - 6 && campanaLinea !== r.fila) { campanaLinea = r.fila; sonarCampana(); }
+        }
+        vibrar();
+        if (t.length >= MAX && antes.length < MAX) showToast('📄 Hoja llena: 3.000 caracteres');
+      } else {
+        cabezal.classList.toggle('retorno', renglones(antes).length !== r.lineas.length);
+        if (t.length < antes.length) { sonarTecla(true); if (!origenTeclado) destellar('\b'); }
+      }
+      origenTeclado = false;
+      anterior = t;
+      clearTimeout(guardarTimer);
+      guardarTimer = setTimeout(guardarHoja, 600);
+    });
+    // Como en una máquina de verdad, se escribe siempre al final del folio
+    ['select', 'click', 'keyup', 'focus'].forEach(ev => entrada.addEventListener(ev, alFinal));
+    entrada.addEventListener('keydown', e => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) e.preventDefault();
+      if (e.key === 'Escape') { e.preventDefault(); cerrar(); }
+    });
+    // Si el foco se ha ido a un botón de la máquina, las letras vuelven al folio
+    tw.addEventListener('keydown', e => {
+      if (e.target === entrada || panelHojas.contains(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+      if (e.key.length === 1 || e.key === 'Backspace') entrada.focus({ preventScroll: true });
+    });
+
+    // =====================================================================
+    // ---- Teclado de la máquina ----
+    // Distribución española. Cada tecla: [valor, etiqueta, valor con mayúsculas, clase]
+    // =====================================================================
+    const teclado = $('twTeclado');
+    const FILAS = [
+      [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['0'], ['\b', '⌫', null, 'esp roja']],
+      ['qwertyuiop', [['´', '´', '¨', 'esp']]],
+      ['asdfghjklñ', [['\n', '⏎', null, 'esp roja']]],
+      [[['⇧', '⇧', null, 'esp']], 'zxcvbnm', [[',', ',', ';'], ['.', '.', ':'], ['-', '-', '_']]],
+      [[['¿', '¿', '?']], [['¡', '¡', '!']], [[' ', '', null, 'espacio']], [['?', '?', '"']], [['!', '!', "'"]]]
+    ];
+    const SHIFT_NUM = { '1': '!', '2': '"', '3': '·', '4': '$', '5': '%', '6': '&', '7': '/', '8': '(', '9': ')', '0': '=' };
+    const porValor = new Map(); // carácter (o tecla) → botón, para animar lo tecleado con el teclado físico
+    FILAS.forEach(fila => {
+      const div = document.createElement('div'); div.className = 'tw-fila';
+      const teclas = [];
+      fila.forEach(trozo => {
+        if (typeof trozo === 'string') [...trozo].forEach(l => teclas.push([l, l, l.toUpperCase(), '', true]));
+        else if (Array.isArray(trozo[0])) trozo.forEach(t => teclas.push(t));
+        else teclas.push(trozo);
+      });
+      teclas.forEach(([v, etiqueta = v, conMayus = SHIFT_NUM[v] || null, clase = '', letra = false]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'tw-k' + (clase ? ' ' + clase : '');
+        b.dataset.v = v; if (letra) b.dataset.l = '1';
+        if (conMayus && conMayus !== v.toUpperCase()) b.dataset.s = conMayus;
+        const cap = document.createElement('span'); cap.className = 'tw-cap'; cap.textContent = etiqueta;
+        if (b.dataset.s && !letra) { const sm = document.createElement('small'); sm.textContent = conMayus; cap.appendChild(sm); }
+        b.appendChild(cap);
+        b.setAttribute('aria-label', { '\b': 'Borrar', '\n': 'Retorno de carro', '⇧': 'Mayúsculas', ' ': 'Espacio', '´': 'Tilde' }[v] || etiqueta);
+        b.tabIndex = -1;
+        div.appendChild(b);
+        porValor.set(v, b);
+        if (b.dataset.s) porValor.set(b.dataset.s, b);
+        if (letra) porValor.set(v.toUpperCase(), b);
+      });
+      teclado.appendChild(div);
+    });
+    const teclaShift = porValor.get('⇧'), teclaTilde = porValor.get('´');
+
+    // Mayúsculas: un toque = la siguiente letra; doble toque = fijas. Al empezar frase se ponen solas.
+    let mayus = 'auto', tilde = null, origenTeclado = false;
+    const mayusActiva = () => mayus === 'una' || mayus === 'fija' || (mayus === 'auto' && /(^|[.!?]\s+|[¡¿]|\n)$/.test(entrada.value));
+    function pintarMayus() {
+      const on = mayusActiva();
+      teclado.classList.toggle('mayus', on);
+      teclaShift.classList.toggle('activa', on);
+      teclaShift.classList.toggle('fija', mayus === 'fija');
+      teclaTilde.classList.toggle('activa', !!tilde);
+    }
+    const ACENTOS = { '´': { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' }, '¨': { u: 'ü', i: 'ï', e: 'ë' } };
+
+    function teclear(v) {
+      if (v === '⇧') {
+        const ahora = Date.now();
+        mayus = mayus === 'fija' ? 'no' : (ahora - (teclear.ultShift || 0) < 350 ? 'fija' : (mayusActiva() ? 'no' : 'una'));
+        teclear.ultShift = ahora;
+        if (audio()) chasquido(ac.currentTime, 1200, 0.2, 0.04);
+        pintarMayus(); return;
+      }
+      if (v === '´') { tilde = tilde ? null : (mayusActiva() ? '¨' : '´'); if (audio()) chasquido(ac.currentTime, 1600, 0.2, 0.03); pintarMayus(); return; }
+      const t = entrada.value;
+      let nuevo;
+      if (v === '\b') nuevo = [...t].slice(0, -1).join('');
+      else {
+        const b = porValor.get(v);
+        let ch = mayusActiva() ? (b && b.dataset.l ? v.toUpperCase() : (b && b.dataset.s) || v) : v;
+        if (tilde) {
+          const base = ch.toLowerCase(), acc = ACENTOS[tilde][base];
+          ch = acc ? (ch === base ? acc : acc.toUpperCase()) : tilde + ch;
+          tilde = null;
+        }
+        if (t.length + ch.length > MAX) { showToast('📄 Hoja llena: 3.000 caracteres'); return; }
+        nuevo = t + ch;
+        if (mayus === 'una') mayus = 'auto';
+        if (mayus === 'no' && b && b.dataset.l) mayus = 'auto';
+      }
+      if (nuevo === t) return;
+      entrada.value = nuevo;
+      origenTeclado = true;
+      entrada.dispatchEvent(new Event('input'));
+      pintarMayus();
+    }
+
+    // Pulsar con el dedo o el ratón; el foco se queda en el folio (y en el móvil no sale el teclado del sistema)
+    let repetir = null;
+    const soltar = b => { b.classList.remove('abajo'); clearTimeout(repetir); clearInterval(repetir); repetir = null; };
+    teclado.addEventListener('pointerdown', e => {
+      const b = e.target.closest('.tw-k'); if (!b) return;
+      e.preventDefault();
+      audio();
+      b.classList.add('abajo');
+      try { b.setPointerCapture(e.pointerId); } catch (err) {}
+      teclear(b.dataset.v);
+      if (b.dataset.v === '\b') repetir = setTimeout(() => { repetir = setInterval(() => teclear('\b'), 70); }, 420);
+      if (document.activeElement !== entrada && !tactil) entrada.focus({ preventScroll: true });
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => teclado.addEventListener(ev, e => {
+      const b = e.target.closest && e.target.closest('.tw-k'); if (b) soltar(b);
+    }));
+    teclado.addEventListener('contextmenu', e => e.preventDefault());
+
+    // Teclado físico: la tecla de la máquina se hunde mientras la tienes pulsada
+    const teclaDe = e => {
+      if (e.key === 'Backspace') return porValor.get('\b');
+      if (e.key === 'Enter') return porValor.get('\n');
+      if (e.key === 'Shift') return teclaShift;
+      if (e.key === 'Dead' || e.key === '´' || e.key === '¨') return teclaTilde;
+      if (e.key.length !== 1) return null;
+      const base = e.key.normalize('NFD')[0];
+      return porValor.get(e.key) || porValor.get(base) || porValor.get(base.toLowerCase()) || null;
+    };
+    const fisicas = new Map();
+    entrada.addEventListener('keydown', e => {
+      const b = teclaDe(e); if (!b) return;
+      b.classList.add('abajo'); fisicas.set(e.code || e.key, b);
+      if (b === teclaShift) teclado.classList.add('mayus');
+    });
+    addEventListener('keyup', e => {
+      const b = fisicas.get(e.code || e.key); if (b) { b.classList.remove('abajo'); fisicas.delete(e.code || e.key); }
+      if (e.key === 'Shift') pintarMayus();
+    });
+    addEventListener('blur', () => { fisicas.forEach(b => b.classList.remove('abajo')); fisicas.clear(); });
+    // Lo que llega sin tecla conocida (teclado del móvil, dictado, autocorrector): destello breve
+    function destellar(ch) {
+      const b = ch === '\b' ? porValor.get('\b') : porValor.get(ch) || porValor.get(ch.normalize('NFD')[0]) || porValor.get(ch.normalize('NFD')[0].toLowerCase());
+      if (!b || [...fisicas.values()].includes(b)) return;
+      b.classList.add('abajo');
+      setTimeout(() => b.classList.remove('abajo'), 110);
+    }
+    entrada.addEventListener('input', () => { if (mayus === 'una' && !origenTeclado) mayus = 'auto'; pintarMayus(); });
+
+    // Bobinas de cinta y palanca de retorno
+    let giro = 0;
+    function girarBobinas() { giro = (giro + 7) % 360; tw.style.setProperty('--tw-giro', giro + 'deg'); }
+    let palancaTimer;
+    function palanca() {
+      tw.classList.add('retornando');
+      clearTimeout(palancaTimer);
+      palancaTimer = setTimeout(() => tw.classList.remove('retornando'), 260);
+    }
+    stage.addEventListener('pointerdown', () => { audio(); }); // desbloquea el audio en iOS
+
+    // ---- Abrir / cerrar (el botón Atrás del móvil también cierra) ----
+    function fechaBonita() {
+      return new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    function abrir(desdeHistorial) {
+      if (abierta) return;
+      abierta = true;
+      tw.classList.add('open');
+      document.getElementById('twFecha').textContent = fechaBonita();
+      entrada.value = (leer(CLAVE_HOJA) || '').slice(0, MAX);
+      anterior = entrada.value;
+      if (!desdeHistorial && location.hash !== '#maquina') history.pushState({ maquina: 1 }, '', '#maquina');
+      paper.classList.add('sin-anim');
+      ajustarViewport(); medir();
+      requestAnimationFrame(() => paper.classList.remove('sin-anim'));
+      entrada.focus({ preventScroll: true });
+      alFinal();
+      evento('maquina_abierta');
+    }
+    function cerrar(desdeHistorial) {
+      if (!abierta) return;
+      guardarHoja();
+      abierta = false;
+      cerrarHojas(true);
+      tw.classList.remove('open');
+      entrada.blur();
+      if (!desdeHistorial && history.state && history.state.maquina) history.back();
+      else if (!desdeHistorial && location.hash === '#maquina') history.replaceState(null, '', location.pathname + location.search);
+      document.getElementById('btnMaquina').focus({ preventScroll: true });
+    }
+    document.getElementById('btnMaquina').addEventListener('click', () => abrir());
+    $('twVolver').addEventListener('click', () => cerrar());
+    addEventListener('popstate', () => { if (location.hash === '#maquina') abrir(true); else cerrar(true); });
+    addEventListener('pagehide', guardarHoja);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) guardarHoja(); });
+    if (location.hash === '#maquina') abrir(true);
+    if (document.fonts && document.fonts.load) document.fonts.load('17px "Special Elite"').then(() => { if (abierta) medir(); });
+
+    // ---- Archivos .txt ----
+    const sello = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); };
+    function nombreSugerido(t) {
+      const base = (t || '').trim().split(/\s+/).slice(0, 4).join(' ')
+        .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+        .replace(/[^a-z0-9ñ]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+      return base || 'maquina-' + sello();
+    }
+    const limpiarNombre = n => String(n || '').replace(/\.txt$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').trim().slice(0, 60);
+    // Saltos de línea de Windows: así el .txt se ve bien también en el Bloc de notas antiguo
+    const comoTxt = t => t.replace(/\r?\n/g, '\r\n');
+    function bajarTxt(nombre, t) {
+      descargar(nombre + '.txt', '﻿' + comoTxt(t), 'text/plain;charset=utf-8');
+    }
+
+    $('twDescargar').addEventListener('click', () => {
+      const t = entrada.value;
+      if (!t.trim()) { showToast('La hoja está en blanco'); entrada.focus(); return; }
+      bajarTxt(nombreSugerido(t), t);
+      showToast('⬇️ Archivo .txt descargado');
+      evento('maquina_txt');
+      entrada.focus({ preventScroll: true });
+    });
+
+    $('twANota').addEventListener('click', () => {
+      const t = entrada.value.trim();
+      if (!t) { showToast('La hoja está en blanco'); entrada.focus(); return; }
+      const html = escaparTexto(t).replace(/\r?\n/g, '<br>');
+      editor.innerHTML += (editor.textContent.trim() ? '<br><br>' : '') + html;
+      saveNote(true);
+      showToast('📝 Añadido al final de tu nota');
+      evento('maquina_a_nota');
+      entrada.focus({ preventScroll: true });
+    });
+
+    $('twNueva').addEventListener('click', () => {
+      if (entrada.value.trim() && !confirm('¿Sacar esta hoja y empezar una nueva? Si no la has guardado o descargado, se perderá.')) { entrada.focus(); return; }
+      paper.classList.add('fuera');
+      sonarRetorno();
+      setTimeout(() => {
+        entrada.value = ''; anterior = ''; campanaLinea = -1;
+        paper.classList.add('sin-anim'); paper.classList.remove('fuera');
+        pintar(false); guardarHoja();
+        requestAnimationFrame(() => requestAnimationFrame(() => paper.classList.remove('sin-anim')));
+      }, 480);
+      entrada.focus({ preventScroll: true });
+    });
+
+    // ---- Hojas guardadas (en este navegador) ----
+    function leerHojas() { try { const a = JSON.parse(leer(CLAVE_HOJAS)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function pintarHojas() {
+      const hojas = leerHojas();
+      lista.textContent = '';
+      if (!hojas.length) {
+        const li = document.createElement('li');
+        li.className = 'tw-nada'; li.style.background = 'none'; li.style.border = '0';
+        li.textContent = 'Todavía no hay hojas guardadas.';
+        lista.appendChild(li);
+        return;
+      }
+      hojas.forEach(h => {
+        const li = document.createElement('li');
+        const doc = document.createElement('div'); doc.className = 'tw-doc';
+        const b = document.createElement('b'); b.textContent = h.nombre + '.txt';
+        const sm = document.createElement('small');
+        sm.textContent = new Date(h.fecha).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) + ' · ' + numero(h.texto.length) + ' car.';
+        doc.append(b, sm);
+        const boton = (ico, titulo, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = ico; x.title = titulo; x.setAttribute('aria-label', titulo + ' ' + h.nombre + '.txt'); x.addEventListener('click', fn); return x; };
+        li.append(doc,
+          boton('✏️', 'Abrir en la máquina', () => {
+            if (entrada.value.trim() && entrada.value !== h.texto && !confirm('¿Cambiar la hoja de la máquina por «' + h.nombre + '.txt»? Lo que hay ahora se perderá si no lo has guardado.')) return;
+            entrada.value = h.texto.slice(0, MAX); anterior = entrada.value; guardarHoja();
+            cerrarHojas(); pintar(false);
+          }),
+          boton('⬇️', 'Descargar', () => { bajarTxt(h.nombre, h.texto); evento('maquina_txt'); }),
+          boton('🗑️', 'Borrar', () => {
+            if (!confirm('¿Borrar «' + h.nombre + '.txt»?')) return;
+            escribir(CLAVE_HOJAS, JSON.stringify(leerHojas().filter(x => x.id !== h.id)));
+            pintarHojas();
+          }));
+        lista.appendChild(li);
+      });
+    }
+    function abrirHojas() {
+      pintarHojas();
+      inpNombre.value = entrada.value.trim() ? nombreSugerido(entrada.value) : '';
+      panelHojas.classList.add('open');
+      (entrada.value.trim() ? inpNombre : $('twCerrarHojas')).focus();
+    }
+    function cerrarHojas(sinFoco) {
+      if (!panelHojas.classList.contains('open')) return;
+      panelHojas.classList.remove('open');
+      if (!sinFoco) entrada.focus({ preventScroll: true });
+    }
+    $('twAbrirHojas').addEventListener('click', abrirHojas);
+    $('twCerrarHojas').addEventListener('click', () => cerrarHojas());
+    panelHojas.addEventListener('click', e => { if (e.target === panelHojas) cerrarHojas(); });
+    panelHojas.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.stopPropagation(); cerrarHojas(); }
+      if (e.key !== 'Tab') return;
+      const f = [...panelHojas.querySelectorAll('input, button')];
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+    $('twFormGuardar').addEventListener('submit', e => {
+      e.preventDefault();
+      const t = entrada.value;
+      if (!t.trim()) { showToast('La hoja está en blanco'); return; }
+      const nombre = limpiarNombre(inpNombre.value) || nombreSugerido(t);
+      const hojas = leerHojas();
+      const ya = hojas.find(h => h.nombre.toLowerCase() === nombre.toLowerCase());
+      if (ya && !confirm('Ya hay una hoja «' + nombre + '.txt». ¿Sustituirla?')) return;
+      const nueva = { id: ya ? ya.id : Date.now().toString(36), nombre, texto: t, fecha: Date.now() };
+      const resto = hojas.filter(h => h !== ya);
+      if (!escribir(CLAVE_HOJAS, JSON.stringify([nueva, ...resto]))) {
+        showToast('⚠️ No se pudo guardar aquí (modo privado o sin espacio). Usa Descargar', 5000); return;
+      }
+      pintarHojas();
+      showToast('💾 Guardada como ' + nombre + '.txt');
+      evento('maquina_guardada');
+    });
+  })();
 </script>
 </body>
 </html>
