@@ -802,7 +802,7 @@ ${BASE_CYD}
 
 const char *WIFI_SSID = "TU_WIFI";
 const char *WIFI_CLAVE = "TU_CLAVE";
-const char *SHELLY = "http://192.168.1.50";  // lámpara de la habitación (Shelly 1PM Mini)
+const char *SHELLY = "http://IP_DEL_SHELLY";  // lámpara de la habitación (Shelly 1PM Mini)
 
 constexpr int NUM_LEDS = 60;
 constexpr long AMANECER_S = 20L * 60;             // la luz sube durante 20 minutos
@@ -963,7 +963,7 @@ ${BASE_CYD}
 
 const char *WIFI_SSID = "TU_WIFI";
 const char *WIFI_CLAVE = "TU_CLAVE";
-const char *PIHOLE = "http://192.168.1.20";   // la Raspberry Pi con Pi-hole 6
+const char *PIHOLE = "http://IP_DE_LA_PI";    // la Raspberry Pi con Pi-hole 6
 const char *PIHOLE_CLAVE = "TU_CLAVE_PIHOLE";  // contraseña de aplicación de Pi-hole; vacía si no tiene
 const IPAddress INTERNET(1, 1, 1, 1);
 constexpr float LATENCIA_ALTA = 80;  // ms hasta internet: por encima, semáforo en ámbar
@@ -1133,8 +1133,8 @@ struct Carga {
 };
 // Un Shelly por fila, hasta cuatro (dales reserva DHCP en el router).
 Carga CARGAS[] = {
-  {"Escritorio", "192.168.1.51"},
-  {"Lampara", "192.168.1.50"},
+  {"Escritorio", "IP_SHELLY_ESCRITORIO"},
+  {"Lampara", "IP_SHELLY_LAMPARA"},
 };
 constexpr int N = sizeof CARGAS / sizeof CARGAS[0];
 constexpr int ALTO_FILA = 44;
