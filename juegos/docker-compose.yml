@@ -1,0 +1,26 @@
+services:
+  games:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: games-server
+    ports:
+      - "80:80"
+    volumes:
+      - ./circle.html:/usr/share/nginx/html/circle.html:ro
+      - ./tetris:/usr/share/nginx/html/tetris:ro
+      - ./Chess3D:/usr/share/nginx/html/Chess3D:ro
+      - ./cesta-punta:/usr/share/nginx/html/cesta-punta:ro
+      - ./cabanillas-drive:/usr/share/nginx/html/cabanillas-drive:ro
+      - ./pantxo-madness:/usr/share/nginx/html/pantxo-madness:ro
+      - ./sm64coopdx:/usr/share/nginx/html/sm64coopdx:ro
+      - ./tekken-barrio-ps1:/usr/share/nginx/html/tekken-barrio-ps1:ro
+    environment:
+      - TZ=UTC
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
