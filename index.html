@@ -132,6 +132,12 @@
             color: #003366;
         }
 
+        /* Los textos de la página no se seleccionan (sin marcado azul al hacer
+           clic o doble clic); los campos de los formularios sí. */
+        body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+        input, textarea, select, [contenteditable="true"], [contenteditable=""] { -webkit-user-select: text; user-select: text; }
+        #site-logo { -webkit-user-drag: none; cursor: default; }
+
         #main-nav { transition: transform 0.5s ease-in-out; }
 
         .nav-item {
@@ -319,7 +325,7 @@
     <div class="max-w-7xl mx-auto">
         <header class="relative text-center pt-[4.5rem] pb-6 sm:py-6">
             <div class="flex justify-center items-center gap-4">
-                <img id="site-logo" src="img/logo.svg" alt="" width="37" height="64" class="h-16 w-auto">
+                <img id="site-logo" src="img/logo.svg" alt="" width="37" height="64" class="h-16 w-auto" draggable="false" title="Doble clic: volver a la portada">
                 <h1 class="titulo-principal text-[2.1rem] leading-tight sm:text-5xl md:text-7xl font-bold">Rubenpantxo.com</h1>
             </div>
             
@@ -1906,13 +1912,33 @@
                 });
             })();
 
-            // Al abrir o cerrar una sección, el foco va a lo que acaba de aparecer
+            // Al abrir o cerrar una sección con el TECLADO, el foco va a lo que acaba de
+            // aparecer. Con ratón o dedo no se mueve el foco y se suelta el del botón
+            // pulsado: si no, quedaba marcado y un Intro posterior lo volvía a activar.
+            let usaTeclado = false;
+            document.addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') usaTeclado = true; }, true);
+            document.addEventListener('pointerdown', () => { usaTeclado = false; }, true);
+            const soltarFoco = () => {
+                const a = document.activeElement;
+                if (a && a.matches && a.matches('.nav-item, .corner-icon')) a.blur();
+            };
             navItems.forEach(item => item.addEventListener('click', () => {
+                if (!usaTeclado) { soltarFoco(); return; }
                 setTimeout(() => { if (body.classList.contains('section-open')) backArrow.focus({ preventScroll: true }); }, 120);
             }));
             backArrow.addEventListener('click', () => {
+                if (!usaTeclado) { soltarFoco(); return; }
                 const activo = document.querySelector('.nav-item.active') || navItems[0];
                 setTimeout(() => activo.focus({ preventScroll: true }), 120);
+            });
+            contactToggle.addEventListener('click', () => { if (!usaTeclado) soltarFoco(); });
+
+            // Doble clic en el logo o el título dentro de una sección: vuelve a la portada
+            const marca = document.getElementById('site-logo').parentElement;
+            marca.addEventListener('dblclick', e => {
+                e.preventDefault();
+                window.getSelection()?.removeAllRanges();
+                if (body.classList.contains('section-open')) { usaTeclado = false; backArrow.click(); }
             });
 
             // Manejo de categorías de enlaces
