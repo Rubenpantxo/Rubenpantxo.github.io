@@ -520,6 +520,14 @@ body::before{
 /* Al arrastrar o redimensionar una ventana el puntero puede caer dentro del
    iframe y dejar de llegar aqui; se apagan mientras dura el gesto. */
 body.win-drag iframe{pointer-events:none}
+
+/* ---------- Modo aplicación: una sola app a pantalla completa ---------- */
+body.solo #taskbar,body.solo #startmenu{display:none}
+body.solo #desktop{inset:0}
+body.solo .win.principal{border-radius:0;animation:none}
+body.solo .win.principal .tbtn[data-act=min],body.solo .win.principal .tbtn[data-act=max]{display:none}
+/* Sin barra de tareas no habría forma de recuperar una ventana minimizada */
+body.solo .tbtn[data-act=min]{display:none}
 </style>
 </head>
 <body>
@@ -1337,7 +1345,7 @@ function mkWin(id,title,icon,w,h,contentHTML,opts={}){
     const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};
     addEventListener('pointermove',mv);addEventListener('pointerup',up);
   });
-  tb.addEventListener('dblclick',e=>{if(!e.target.closest('.tbtn'))toggleMax(id)});
+  tb.addEventListener('dblclick',e=>{if(!e.target.closest('.tbtn')&&!el.classList.contains('principal'))toggleMax(id)});
   makeResizable(el,id);
   focusWin(id);
   if(opts.onOpen)opts.onOpen(el);
@@ -1756,10 +1764,31 @@ document.addEventListener('pointerdown',e=>{
 ['pointerup','pointercancel'].forEach(ev=>
   document.addEventListener(ev,()=>document.body.classList.remove('win-drag'),true));
 
-renderDesktop();
-initShell();
-// Con ?escritorio (como lo incrusta la seccion Aplicaciones) arranca con el escritorio despejado.
-if(!new URLSearchParams(location.search).has('escritorio'))openExplorer();
+// Modo aplicación (por defecto): Format Explorer —o el Ecosistema IA con ?app=eco—
+// ocupa toda la pantalla, sin escritorio, iconos ni barra de tareas detrás.
+// Las fichas, estadísticas y ayuda siguen abriéndose como ventanas encima.
+// Con ?escritorio se conserva el escritorio clásico con todas las apps.
+const PARAMS=new URLSearchParams(location.search);
+const SOLO=!PARAMS.has('escritorio');
+function asMain(id){
+  const w=wins[id];if(!w)return;
+  w.max=true;w.el.classList.add('max','principal');
+  Object.assign(w.el.style,{left:'0',top:'0',width:'100%',height:'100%'});
+  // Cerrar la app principal vuelve a la sección Aplicaciones de la portada
+  w.el.querySelector('[data-act=close]').onclick=e=>{e.stopPropagation();
+    const dest=new URL('../index.html#apps',location.href).href;
+    try{(window.top||window).location.href=dest}catch(_){location.href=dest}};
+  w.el.querySelector('[data-act=close]').title='Volver a rubenpantxo.com';
+}
+if(SOLO){
+  document.body.classList.add('solo');
+  window.ICON_COL=0; // sin columna de iconos: las ventanas secundarias se centran
+  if(PARAMS.get('app')==='eco'){openEco();asMain('eco');document.title='Ecosistema IA · rubenpantxo.com'}
+  else{openExplorer();asMain('explorer')}
+}else{
+  renderDesktop();
+  initShell();
+}
 </script>
 </body>
 </html>
