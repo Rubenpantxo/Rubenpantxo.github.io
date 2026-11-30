@@ -86,14 +86,21 @@
       pointer-events: none;
       z-index: 40;
       opacity: 0;
+      visibility: hidden;
       transform: translate3d(0, 6px, 0) scale(0.96);
-      transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: left, top, opacity, transform;
+      transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.16s;
+      /* Sin backdrop-filter: sobre el lienzo WebGL transparente Chrome dejaba
+         un recuadro fantasma donde había estado la etiqueta. */
+      background: rgba(17, 20, 30, 0.86);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
 
     #hover-tooltip.visible {
       opacity: 1;
+      visibility: visible;
       transform: translate3d(0, 0, 0) scale(1);
+      transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
     }
 
     /* Modal glassmorphism */
@@ -143,6 +150,13 @@
       border-radius: 999px;
     }
 
+    /* Integrado en la portada (iframe): sin botones propios ni cartel de carga.
+       La clase se pone en <head> antes de pintar, así no se ven ni un instante. */
+    .embebido #hub-controls,
+    .embebido #loader-overlay {
+      display: none !important;
+    }
+
     /* Pantalla de carga breve */
     #loader-overlay {
       transition: opacity 0.45s ease;
@@ -152,6 +166,9 @@
       pointer-events: none;
     }
   </style>
+  <script>
+    try { if (window.top !== window) document.documentElement.classList.add('embebido'); } catch (_) { document.documentElement.classList.add('embebido'); }
+  </script>
 </head>
 <body>
   <!-- Contenedor WebGL -->
@@ -3716,6 +3733,8 @@
     function handleResize() {
       const w = window.innerWidth;
       const h = window.innerHeight;
+      // Precargado con la sección oculta: el iframe mide 0 hasta que se muestra
+      if (!w || !h) return;
       camera.aspect = w / h;
       // En vertical un FOV algo mayor reduce la distancia necesaria para encuadrar
       camera.fov = camera.aspect < 1 ? 50 : 42;
