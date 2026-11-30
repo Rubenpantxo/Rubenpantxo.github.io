@@ -131,6 +131,12 @@
             font-family: 'Kalam', cursive;
             color: #003366;
         }
+        /* De 640 px en adelante los iconos de las esquinas (? y ↩) comparten fila con
+           el título: este encoge lo justo para no quedar tapado (antes la «m» de
+           «.com» quedaba bajo la flecha de volver entre ~640 y ~900 px). */
+        @media (min-width: 640px) {
+            h1.titulo-principal { font-size: min(4.5rem, calc((100vw - 320px) / 7.7)); }
+        }
 
         /* Los textos de la página no se seleccionan (sin marcado azul al hacer
            clic o doble clic); los campos de los formularios sí. */
