@@ -291,13 +291,40 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     document.exitPointerLock?.();
   }
 
-  // Ir a un lugar (menú de pausa): el coche aparece en la calle más cercana, a lo largo de la
-  // calle y en el sentido que más se acerca al sitio
+  // Ir a un lugar (menú de pausa): solo a pie; el vehículo se queda donde estaba.
   function irA(nombre) {
     const lugar = lugares.find((l) => l.nombre === nombre);
     if (!lugar) return;
     if (enFiestas()) { avisa('Estás en las fiestas: en la pausa, «Volver al pueblo»', 4); return; }
-    llevaA(lugar.x, lugar.z, Boolean(lugar.entrada));
+    if (!aPie) {
+      entradaAqui = entradaCerca();
+      if (botonEntrar) botonEntrar.hidden = !entradaAqui;
+      avisa(`Bájate antes de ir a un lugar: ${tactil ? 'pulsa 🚶' : 'pulsa F (o E fuera de una entrada)'} y vuelve a elegirlo`, 5);
+      return;
+    }
+    const n = nodoMasCercano(nodos, lugar.x, lugar.z, { excluirServicio: true });
+    if (!n) { avisa('No se encontró una calle cercana a ese lugar', 4); return; }
+    const signo = n.dx * (lugar.x - n.x) + n.dz * (lugar.z - n.z) >= 0 ? 1 : -1;
+    const fx = n.dx * signo;
+    const fz = n.dz * signo;
+    const x = lugar.entrada ? lugar.x : n.x;
+    const z = lugar.entrada ? lugar.z : n.z;
+    const lx = -fz;
+    const lz = fx;
+    const posiciones = [
+      [x, z], [x + lx * 1.2, z + lz * 1.2], [x - lx * 1.2, z - lz * 1.2],
+      [x + fx * 1.5, z + fz * 1.5], [x - fx * 1.5, z - fz * 1.5],
+      [x + lx * 2.4, z + lz * 2.4], [x - lx * 2.4, z - lz * 2.4],
+    ];
+    const sitio = posiciones.find(([px, pz]) => peaton.libre(px, pz));
+    if (!sitio) { avisa(`No hay sitio libre para aparecer a pie en ${lugar.nombre}`, 4); return; }
+    peaton.activa(sitio[0], sitio[1], Math.atan2(-fx, -fz));
+    peaton.llevaA(sitio[0], mundo.terreno.alturaEn(sitio[0], sitio[1]), sitio[1]);
+    colisiones.fuerza({ x: sitio[0], z: sitio[1] });
+    entradaAqui = null;
+    document.exitPointerLock?.();
+    camara.fov = PEATON.fov;
+    camara.updateProjectionMatrix();
     avisa(`${lugar.icono} ${lugar.nombre}`, 3);
   }
   function subirseYa() {
@@ -308,7 +335,8 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
 
   // Con ratón: clic sobre la escena para capturar el puntero y mirar alrededor andando
   renderer.domElement.addEventListener('click', (ev) => {
-    if ((aPie || enSalto()) && !pausado && ev.pointerType !== 'touch' && document.pointerLockElement !== renderer.domElement) {
+    if ((aPie || enSalto() || agricultura?.llevaTractor) && !pausado && ev.pointerType !== 'touch'
+      && document.pointerLockElement !== renderer.domElement) {
       renderer.domElement.requestPointerLock?.();
     }
   });
@@ -635,7 +663,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       peaton.mira(mirada.dx, mirada.dy, mandos.giro, dt);
       peaton.colocaCamara(camara);
     } else {
-      camaraCoche.actualiza(dt);
+      camaraCoche.actualiza(dt, mirada.dx, Boolean(agricultura?.llevaTractor && e.velocidadKmh < -0.5));
     }
     arboles.avanza(dt);
     hierba.avanza(dt);

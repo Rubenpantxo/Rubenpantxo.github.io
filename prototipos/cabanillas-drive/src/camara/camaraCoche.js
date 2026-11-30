@@ -16,6 +16,9 @@ export function creaCamaraCoche(camara, fisica, terreno, cocheInicial) {
   const objetivo = new THREE.Vector3();
   const plano = new THREE.Vector3();
   const desde = new THREE.Vector3();
+  const izquierda = new THREE.Vector3();
+  const adelanteCamara = new THREE.Vector3();
+  let giroMarchaAtras = 0;
 
   function aplicaFov(fov) {
     if (camara.fov !== fov) {
@@ -38,9 +41,10 @@ export function creaCamaraCoche(camara, fisica, terreno, cocheInicial) {
     return origen.clone().addScaledVector(dir, util);
   }
 
-  function actualiza(dt) {
+  function actualiza(dt, miradaX = 0, puedeOrbitar = false) {
     const e = coche.estado();
     if (modo === 'capo') {
+      giroMarchaAtras = 0;
       const c = ajustes.capo;
       aplicaFov(c.fov);
       camara.position.set(...c.posicion).applyQuaternion(e.cuaternion).add(e.posicion);
@@ -56,11 +60,16 @@ export function creaCamaraCoche(camara, fisica, terreno, cocheInicial) {
     plano.copy(e.adelante).setY(0);
     if (plano.lengthSq() < 1e-4) plano.set(0, 0, 1);
     plano.normalize();
-    deseada.copy(e.posicion).addScaledVector(plano, -c.detras);
+    if (puedeOrbitar) giroMarchaAtras = THREE.MathUtils.clamp(giroMarchaAtras - miradaX * 0.0045, -Math.PI, Math.PI);
+    else giroMarchaAtras *= Math.exp(-3.2 * dt);
+    izquierda.set(plano.z, 0, -plano.x);
+    adelanteCamara.copy(plano).multiplyScalar(Math.cos(giroMarchaAtras))
+      .addScaledVector(izquierda, Math.sin(giroMarchaAtras));
+    deseada.copy(e.posicion).addScaledVector(adelanteCamara, -c.detras);
     deseada.y += c.altura;
     desde.copy(e.posicion).setY(e.posicion.y + 1.2);
     const libre = sinObstaculos(desde, deseada);
-    objetivo.copy(e.posicion).addScaledVector(plano, c.mirarAdelante);
+    objetivo.copy(e.posicion).addScaledVector(adelanteCamara, c.mirarAdelante);
     objetivo.y += c.alturaMirada;
 
     if (!iniciada) {
@@ -86,6 +95,7 @@ export function creaCamaraCoche(camara, fisica, terreno, cocheInicial) {
     coche = nuevo;
     ajustes = coche.config?.camara ?? CAMARA;
     iniciada = false;
+    giroMarchaAtras = 0;
   }
 
   return { actualiza, cambia, ponVehiculo, get modo() { return modo; } };
