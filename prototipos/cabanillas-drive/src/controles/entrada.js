@@ -1,4 +1,4 @@
-// Entrada unificada: teclado (WASD/flechas, Espacio, R, C, E, Mayús) y táctil (joystick
+// Entrada unificada: teclado (WASD/flechas, Espacio, R, C, E, Mayús, Ctrl) y táctil (joystick
 // izquierdo y botones a la derecha). El juego lee siempre el mismo objeto.
 // A pie: avance/lateral (W/S, A/D o joystick), giro con las flechas y mirada con el ratón
 // (clic para capturar el puntero) o arrastrando el dedo fuera del joystick.
@@ -6,30 +6,39 @@ import { CONTROLES } from '../config/camara.js';
 
 export function creaEntrada(raizTactil) {
   const estado = { acelerador: 0, freno: 0, direccion: 0, frenoMano: false, analogica: false,
-    avance: 0, lateral: 0, giro: 0, correr: false };
+    avance: 0, lateral: 0, giro: 0, correr: false, esprintar: false };
   const pendientes = { reiniciar: false, camara: false, bajar: false, hora: false };
   // Mapa de teclas por modo: en «fiestas» valen las de CONTROLES.teclasFiestas en vez de bajar,
   // reiniciar, cámara y freno de mano
   let modo = 'pueblo';
   const teclasFiestas = CONTROLES.teclasFiestas;
+  const teclasSalto = CONTROLES.teclasSalto;
   const mirada = { dx: 0, dy: 0 };
   const pulsadas = new Set();
   const teclas = CONTROLES.teclas;
   const algunaDe = (lista) => lista.some((c) => pulsadas.has(c));
-  const todasLasTeclas = new Set([...Object.values(teclas).flat(), ...Object.values(teclasFiestas).flat()]);
+  const todasLasTeclas = new Set([...Object.values(teclas).flat(), ...Object.values(teclasFiestas).flat(),
+    ...Object.values(teclasSalto).flat()]);
 
   // --- Teclado
   window.addEventListener('keydown', (e) => {
     if (!todasLasTeclas.has(e.code)) return;
+    // Escribiendo en un campo (el reporte de fallos), las teclas son letras, no mandos
+    if (e.target?.closest?.('input, textarea, [contenteditable]')) return;
     e.preventDefault();
     if (!e.repeat) {
       if (modo === 'fiestas') {
         for (const [accion, codigos] of Object.entries(teclasFiestas)) if (codigos.includes(e.code)) pendientes[accion] = true;
+      } else if (modo === 'salto') {
+        for (const [accion, codigos] of Object.entries(teclasSalto)) if (codigos.includes(e.code)) pendientes[accion] = true;
       } else {
         if (teclas.reiniciar.includes(e.code)) pendientes.reiniciar = true;
         if (teclas.camara.includes(e.code)) pendientes.camara = true;
         if (teclas.bajar.includes(e.code)) pendientes.bajar = true;
         if (teclas.entrar?.includes(e.code)) pendientes.entrar = true;
+        if (teclas.apero?.includes(e.code)) pendientes.apero = true;
+        if (teclas.tajadera?.includes(e.code)) pendientes.tajadera = true;
+        if (teclas.descargar?.includes(e.code)) pendientes.descargar = true;
       }
       if (teclas.hora.includes(e.code)) pendientes.hora = true;
     }
@@ -186,6 +195,7 @@ export function creaEntrada(raizTactil) {
     estado.lateral = (pulsada('KeyD') ? 1 : 0) - (pulsada('KeyA') ? 1 : 0) || (tactil.activo ? tactil.direccion : 0);
     estado.giro = (pulsada('ArrowRight') ? 1 : 0) - (pulsada('ArrowLeft') ? 1 : 0);
     estado.correr = algunaDe(teclas.correr) || tactil.acelerador;
+    estado.esprintar = algunaDe(teclas.esprintar);
     // Para el modo fiestas: con el joystick, cuánto se inclina (0…1); con teclado, siempre 1
     estado.conJoystick = tactil.activo && (tactil.direccion !== 0 || tactil.avance !== 0);
     return estado;
@@ -197,11 +207,12 @@ export function creaEntrada(raizTactil) {
     return valor;
   }
 
-  // Cambia el mapa de teclas y los botones táctiles («pueblo» o «fiestas»); descarta lo pendiente
+  // Cambia el mapa de teclas y los botones táctiles («pueblo», «fiestas» o «salto»); descarta lo pendiente
   function ponModo(nuevo) {
     modo = nuevo;
     for (const k of Object.keys(pendientes)) pendientes[k] = false;
     raizTactil.classList.toggle('fiestas', nuevo === 'fiestas');
+    raizTactil.classList.toggle('salto', nuevo === 'salto');
   }
 
   return { estado, actualiza, consume, consumeMirada, ponModo, get modo() { return modo; } };

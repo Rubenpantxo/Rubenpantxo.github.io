@@ -9,7 +9,7 @@ const { chromium } = requiere('playwright');
 const S = process.argv[2];
 const calidad = process.argv[3] ?? 'bajo';
 const movil = process.argv[4] === 'movil';
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ channel: process.env.CANAL, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const contexto = await b.newContext(movil ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 1100, height: 620 } });
 const p = await contexto.newPage();
 const errores = [];
@@ -48,7 +48,7 @@ const menu = () => p.evaluate(() => {
     cifras: m ? [...m.querySelectorAll('.cifras div')].map((x) => `${x.querySelector('span').textContent} ${x.querySelector('b').textContent}`) : [],
     record: m?.querySelector('.record')?.textContent ?? null };
 });
-await p.goto(`http://localhost:5173/?calidad=${calidad}&debug=1`);
+await p.goto(`http://localhost:${process.env.PUERTO ?? '5173'}/?salto=0&personaje=0&calidad=${calidad}&debug=1`);
 await p.waitForFunction(() => window.__juego, null, { timeout: 240000 });
 await p.evaluate(() => { try { localStorage.removeItem('cabanillas.fiestas.marcas'); } catch { /* nada */ } document.getElementById('jugar').click(); });
 await p.waitForTimeout(1000);
@@ -77,8 +77,26 @@ await p.evaluate(() => {
       }
       return n;
     },
-    // Sube al jugador a la valla más cercana (para que no lo cojan)
-    aSalvo() { j.fiestas.personaje.cogida(0, 1); this.pasos(150); },
+    // Usa un refugio real, en vez de simularlo como una cogida
+    aSalvo() {
+      const f = j.fiestas;
+      const personaje = f.personaje;
+      const tramos = f.recinto.tramos.filter((t) => t.tipo === 'tablones' && t.clase !== 'gradas' && t.largo > 1.2);
+      for (const t of tramos) {
+        const dx = t.b[0] - t.a[0]; const dz = t.b[1] - t.a[1]; const largo = Math.hypot(dx, dz);
+        const mx = (t.a[0] + t.b[0]) / 2; const mz = (t.a[1] + t.b[1]) / 2;
+        for (const lado of [-1, 1]) {
+          j.peaton.activa(mx - dz / largo * 0.8 * lado, mz + dx / largo * 0.8 * lado, 0);
+          personaje.reinicia(0);
+          this.pasos(5);
+          if (!personaje.pista) continue;
+          personaje.pide('refugio');
+          this.pasos(60);
+          if (personaje.seguro) return true;
+        }
+      }
+      throw new Error('No se encontró un refugio accesible para la prueba');
+    },
   };
 });
 
@@ -127,6 +145,11 @@ e = await p.evaluate(() => { const f = window.__juego.fiestas; return { entrada:
 comprueba(e.entrada === 'calle' && e.turnos === 3 && e.puerta, `calle: ${JSON.stringify(e)}`);
 await p.evaluate(() => window.__juego.fiestas.abandona());
 await pulsa('Menú de fiestas');
+await p.waitForFunction(() => {
+  const m = document.getElementById('menu-fiestas');
+  return m && getComputedStyle(m).display !== 'none'
+    && m.querySelector('h2')?.firstChild?.textContent === 'Fiestas de Cabanillas';
+}, null, { timeout: 10000 });
 await pulsa('Encierro');
 const enc = await p.evaluate(() => {
   const j = window.__juego; const t = window.__t; const f = j.fiestas;

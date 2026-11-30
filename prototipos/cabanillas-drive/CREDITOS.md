@@ -3,6 +3,7 @@
 ## Datos geográficos
 - LiDAR (MDT y MDS 2024) y Catastro: © Gobierno de Navarra.
 - Ortofoto: PNOA cedido por © Instituto Geográfico Nacional.
+- Horizonte de 8 × 8 km (`tools/40_horizonte.py`): relieve MDT05 y ortofoto PNOA cedidos por © Instituto Geográfico Nacional.
 - Calles, caminos, agua y usos del suelo: © colaboradores de OpenStreetMap (ODbL).
 
 ## Modelos de coche (`data/raw/coches/`, aportados por Rubén)
@@ -38,6 +39,24 @@ condiciones de cada web antes de publicar el juego.
   giros de huesos encima de las animaciones de andar y de quieto (`src/fiestas/pose.js`).
 - Sonido (murmullo, olé, aplausos, «¡uy!», cencerros, pezuñas, pisadas, golpe en la valla y cohete):
   sintetizado en el navegador por `src/fiestas/sonido.js` (Web Audio). No hay grabaciones de terceros.
+
+## Modo agricultura
+- Parcelas (contornos, superficie y referencia catastral): Catastro de Navarra, © Gobierno de Navarra
+  (WFS público). Uso del suelo, tipo de cultivo y regadío: SIGPAC y mapa de regadíos, © Gobierno de Navarra.
+  Relieve de las acequias y del riego a manta: MDT LiDAR 2024, © Gobierno de Navarra.
+- Precios de venta (trigo, cebada): Lonja del Ebro, noviembre de 2026. Los de cebolla, brócoli, alcachofa
+  y espárrago llevan su fuente en `src/config/economia.js` (`ECONOMIA.fuente`). Los precios de compra
+  (semilla, abono, plantel), los rendimientos y las dosis son orientativos, sin fuente oficial.
+- Tractor, aperos (arado, cultivador, abonadora, sembradora, plantadora, arrancadora, remolque) y
+  cosechadora: modelos hechos con primitivas por el código del proyecto (`src/agricultura/`). Iconos del
+  menú: SVG propios dibujados a mano (`src/hud/iconos.js`). Sonido del motor: sintetizado (Web Audio).
+  No hay modelos ni grabaciones de terceros.
+
+## Salto en paracaídas
+- Avión de carga y mochila-paracaídas (`modelos/salto/`): modelos propios de Rubén, sin texturas.
+  `tools/build_activos_salto.py` (script CAD paramétrico de Rubén para Blender) genera una versión
+  más sencilla de los dos.
+- Figuras provisionales (si no cargan los modelos): hechas por `src/salto/figuras.js`.
 
 ## Render
 - Cielo: HDRI «Kloofendal 48d Partly Cloudy (Pure Sky)», de Poly Haven (CC0), en `data/raw/externos/cielo/`.

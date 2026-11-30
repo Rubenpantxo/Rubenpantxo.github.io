@@ -1,5 +1,5 @@
 // Cabanillas Drive — arranque. Por defecto el juego; con ?visor, el visor de comprobación;
-// con ?arboles, la galería de modelos de árbol.
+// con ?arboles, la galería de modelos de árbol; con ?personaje, solo el editor de personaje.
 // Convención: 1 unidad = 1 m, Y arriba, norte = −Z.
 import * as THREE from 'three';
 import { CALIDAD } from './config/calidad.js';
@@ -9,6 +9,7 @@ import { cargaCielo, creaEntorno } from './escena/entorno.js';
 import { configuraSombras, creaRender } from './escena/render.js';
 import { creaCicloDia } from './escena/cicloDia.js';
 import { creaPantallas } from './hud/pantallas.js';
+import { creaReportes } from './hud/reportes.js';
 import { vigilaDescargas } from './hud/progresoCarga.js';
 import { iniciaJuego } from './juego/juego.js';
 import { iniciaVisor } from './visor/visor.js';
@@ -17,7 +18,9 @@ import { iniciaVisorArboles } from './visor/visorArboles.js';
 vigilaDescargas();   // antes de la primera descarga: la barra de inicio cuenta todos los bytes
 const parametros = new URLSearchParams(location.search);
 if (parametros.has('debug')) console.info(`[calidad] nivel ${CALIDAD.nivel}`, CALIDAD);
-const esJuego = !parametros.has('visor') && !parametros.has('arboles');
+// ?personaje: solo el editor de personaje (?personaje=0, en cambio, se lo salta y carga el juego)
+const soloPersonaje = parametros.has('personaje') && parametros.get('personaje') !== '0';
+const esJuego = !parametros.has('visor') && !parametros.has('arboles') && !soloPersonaje;
 const ui = {
   panel: document.getElementById('panel'),
   estado: document.getElementById('estado'),
@@ -43,6 +46,8 @@ const pantallas = creaPantallas({
     }
   },
 });
+// «Enviar fallo o idea» (desde la pausa): con el contexto del juego si ya ha cargado
+creaReportes({ leeContexto: () => api?.contextoReporte?.() ?? { Modo: 'cargando' } });
 // Al empezar a jugar, un recordatorio de dónde están los controles
 function muestraPista() {
   if (!api) return;
@@ -122,7 +127,11 @@ renderer.domElement.addEventListener('webglcontextlost', (ev) => {
 const sol = await fetch(ESCENA.rutaSol).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const escena = new THREE.Scene();
 const { luzSol, direccion } = creaEntorno(escena, ESCENA, sol);
-if (CALIDAD.niebla) Object.assign(escena.fog, CALIDAD.niebla);   // móvil: recorta lo lejano
+// Móvil: niebla más cerca para recortar lo lejano (THREE.Fog usa near y far, no cerca y lejos)
+if (CALIDAD.niebla && escena.fog) {
+  escena.fog.near = CALIDAD.niebla.cerca;
+  escena.fog.far = CALIDAD.niebla.lejos;
+}
 const camara = new THREE.PerspectiveCamera(
   CAMARA.persecucion.fov, window.innerWidth / window.innerHeight, CALIDAD.camaraCerca, CALIDAD.camaraLejos,
 );
@@ -149,7 +158,43 @@ function ajustaTamano() {
 window.addEventListener('resize', ajustaTamano);
 ajustaTamano();
 
-const modo = parametros.has('visor') ? iniciaVisor : parametros.has('arboles') ? iniciaVisorArboles : iniciaJuego;
+// --- Editor de personaje (PLAN_PERSONAJE.md). Ya no sale al empezar ni en la portada: solo se abre
+// desde los tres sitios del mapa marcados «Tu personaje» (src/config/entradas.js), en mitad de la
+// partida. Sin personaje guardado se juega con el de por defecto; con el último guardado, ese.
+// ?personaje (sin más) abre solo el editor, como herramienta; ?personaje=0 se mantiene por las
+// pruebas. Comparte el renderer: mientras está abierto, el juego espera.
+let editor = null;
+async function abrePersonaje() {
+  if (editor) return;
+  document.body.classList.add('editando-personaje');
+  document.exitPointerLock?.();
+  const { abreEditor } = await import('./personaje/editor.js');
+  try {
+    editor = await abreEditor({
+      renderer,
+      volverAlJuego: esJuego,
+      calidad: { sombras: CALIDAD.sombras, texturaMax: CALIDAD.texturaMax ?? 2048 },
+    });
+  } catch (error) {
+    console.error('[personaje] no se pudo abrir el editor', error);
+    document.body.classList.remove('editando-personaje');
+    document.getElementById('editor-personaje')?.remove();
+    editor = null;
+    return;
+  }
+  const apariencia = await editor.terminado;
+  if (!esJuego) return;
+  editor = null;
+  document.body.classList.remove('editando-personaje');
+  if (apariencia) {
+    window.__aparienciaJugador = apariencia;
+    await api?.ponJugador(apariencia);
+  }
+}
+if (esJuego) window.addEventListener('cabanillas:editaPersonaje', () => abrePersonaje());
+
+const modo = parametros.has('visor') ? iniciaVisor : parametros.has('arboles') ? iniciaVisorArboles
+  : soloPersonaje ? async () => { abrePersonaje(); return { actualiza() {} }; } : iniciaJuego;
 const reloj = new THREE.Clock();
 let actualiza = () => {};
 
@@ -186,15 +231,21 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(dtReal, 0.1);
   ajustaTamano();
   if (!tamanoAplicado) return;          // aún sin tamaño (panel oculto): no se dibuja
+  renderer.info.reset();
+  // Editor de personaje abierto: se dibuja su estudio (el juego espera en la pantalla de inicio)
+  if (editor?.abierto) {
+    editor.actualiza(dt);
+    editor.render();
+    return;
+  }
   gobiernaResolucion(dtReal);
   actualiza(dt);
   ciclo.actualiza(dt);
-  renderer.info.reset();
   render.render();
 });
 
-modo({ renderer, escena, camara, ui, ciclo })
-  .then((m) => {
+modo({ renderer, escena, camara, ui, ciclo, render })
+  .then(async (m) => {
     configuraSombras(escena);
     fase = 'jugando';
     actualiza = m.actualiza;
@@ -207,11 +258,39 @@ modo({ renderer, escena, camara, ui, ciclo })
         ui.tactil.hidden = true;
       }
       pantallas.ponLugares(api.lugares ?? [], (nombre) => api.irA(nombre));
+      pantallas.ponVehiculos(api.vehiculosConducibles, () => api.vehiculoSeleccionado,
+        (id) => api.seleccionaVehiculo(id), () => api.puedeCambiarVehiculo);
       pantallas.ponFiestas((valor) => {
         if (valor === 'salir') return api.saleFiestas();
         if (valor === 'dejar') return api.fiestas.abandona();
         return api.entraFiestas(valor);
       }, (que) => (que === 'partida' ? Boolean(api.fiestas?.partida) : api.modoFiestas !== null));
+      // El último personaje guardado (si lo hay), montado antes del salto para que caiga él y no la
+      // persona por defecto
+      const jugadorGuardado = () => import('./personaje/estado.js').then(({ cargaGuardada }) => {
+        const guardada = cargaGuardada();
+        return guardada ? api.ponJugador(guardada) : false;
+      });
+      jugadorGuardado();
+      // Se empieza saltando del avión (PLAN_SALTO.md), salvo con ?salto=0, al entrar directo a las
+      // fiestas o al volver de otro juego. ?salto=semilla repite la misma ruta. Desde la pantalla de
+      // inicio, «Conducir» lo omite; en la pausa, «Saltarse el salto»
+      // ?agricultura: modo agricultura (PLAN_AGRICULTURA.md): se empieza en la COPE, donde se cambia
+      // el coche por el tractor. ?agricultura=pincel: pincel de pruebas de la fase A2 (&parcela=…).
+      // ?agricultura=riego: con el tractor junto a la primera tajadera de la acequia (A7).
+      // ?agricultura=cosecha: con la cosechadora en la 2-700 sembrada de trigo maduro y el remolque al lado (A8).
+      // Su código se descarga solo entonces; sin el parámetro, el juego no cambia
+      const agricultura = parametros.has('agricultura');
+      const pincelAgricultura = parametros.get('agricultura') === 'pincel';
+      if (parametros.get('salto') !== '0' && !parametros.get('fiestas') && !parametros.get('aparece') && !agricultura) {
+        const semilla = Number.parseInt(parametros.get('salto'), 10);
+        const arranca = () => api.empiezaSalto(Number.isFinite(semilla) ? semilla : undefined);
+        await jugadorGuardado();
+        arranca();
+      }
+      pantallas.ponSalto(() => api.puedeOmitirSalto, () => api.omiteSalto());
+
+      window.addEventListener('cabanillas:inicioCalle', () => api.omiteSalto());
       // ?fiestas=plaza|calle|encierro entra directamente al modo
       if (parametros.get('fiestas')) api.entraFiestas(parametros.get('fiestas'));
       // Desde la pantalla de inicio, «Ir a las fiestas»
@@ -222,6 +301,24 @@ modo({ renderer, escena, camara, ui, ciclo })
         const p = new URLSearchParams(location.search);
         p.delete('aparece');
         history.replaceState(null, '', `${location.pathname}${p.toString() ? `?${p}` : ''}`);
+      }
+      if (agricultura && !pincelAgricultura) {
+        if (!parametros.get('aparece')) api.aparece('cope');
+        const agri = await api.cargaAgricultura();        // el tractor espera aparcado en la COPE
+        if (parametros.get('agricultura') === 'riego') agri.empiezaEnRiego();
+        if (parametros.get('agricultura') === 'cosecha') agri.empiezaEnCosecha();
+        for (const hc of ['brocoli', 'alcachofa', 'esparrago']) {
+          if (parametros.get('agricultura') === hc) agri.empiezaEnCosecha('2-700', hc, parseFloat(parametros.get('edad')));
+        }
+        if (parametros.get('agricultura') === 'cebolla') agri.empiezaEnCosecha('2-700', 'cebolla', parseFloat(parametros.get('edad')));
+      }
+      if (pincelAgricultura) {
+        const { iniciaPincel } = await import('./agricultura/pincelPruebas.js');
+        const agri = await iniciaPincel({ api, escena, camara, renderer, refParcela: parametros.get('parcela') || null });
+        pantallas.omite();
+        const actualizaJuego = actualiza;
+        actualiza = (dt) => { actualizaJuego(dt); agri.actualiza(dt); };
+        return;
       }
       pantallas.listo();
     }

@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#1b2430" />
     <link rel="preload" as="image" href="ui/portada.webp" fetchpriority="high" />
     <title>Cabanillas Drive</title>
+    <link rel="icon" href="data:,">  <!-- sin icono: así el navegador no pide /favicon.ico (404) -->
     <style>
       :root { --tinta: #fff; --tenue: #c9d3de; --acento: #ffd54a; --fondo-ui: rgba(16, 22, 30, .78); }
       html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2430; overscroll-behavior: none; }
@@ -35,6 +36,17 @@
         width: 200px; height: 200px; cursor: pointer; }
       #velocimetro { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
         width: 190px; height: 190px; pointer-events: none; }
+      #aviso-salto { display: none; position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+        width: 190px; min-height: 190px; box-sizing: border-box; place-items: center; text-align: center;
+        border-radius: 50%; border: 2px solid rgba(255, 213, 74, .75); background: rgba(16, 22, 30, .78);
+        color: #fff; font: 800 20px/1.25 system-ui, sans-serif; pointer-events: none; }
+      #aviso-salto strong { display: block; color: var(--acento); font-size: 34px; }
+      #hud.salto-avion #aviso-salto { display: grid; }
+      #hud.salto-avion #velocimetro { display: none; }
+      #hud.salto-avion #minimapa { opacity: .75; }
+      @media (pointer: coarse) {
+        #aviso-salto { display: none !important; }
+      }
       #boton-menu { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top));
         width: 44px; height: 44px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .3); background: var(--fondo-ui);
         color: #fff; font-size: 20px; cursor: pointer; }
@@ -182,6 +194,14 @@
       .boton-tactil.accion { width: 76px; height: 76px; font-size: 13px; }
       .boton-tactil.listo { border-color: var(--acento); box-shadow: 0 0 10px var(--acento); }
       #hud.fiestas #velocimetro { display: none; }
+      /* Salto en paracaídas (PLAN_SALTO.md): un solo botón, saltar y luego abrir */
+      .botones-salto { display: none; position: fixed; right: max(16px, env(safe-area-inset-right));
+        bottom: max(24px, env(safe-area-inset-bottom)); }
+      #tactil.salto .botones, #tactil.salto .botones-superiores { display: none; }
+      /* A pie no hay freno de mano: el botón se esconde sin mover los demás */
+      #tactil.a-pie [data-mantener="frenoMano"] { visibility: hidden; pointer-events: none; }
+      #tactil.salto .botones-salto { display: block; }
+      .boton-tactil.paracaidas { width: 104px; height: 104px; font-size: 40px; border-color: var(--acento); }
       /* Joystick fijo (Ajustes): siempre visible en su sitio; solo responde al tocarlo */
       [data-joystick="fijo"] .zona-joystick { pointer-events: none; }
       [data-joystick="fijo"] .joystick-base, [data-joystick="fijo"] .joystick-base[hidden] { display: block; pointer-events: auto;
@@ -211,10 +231,17 @@
       .botones-superiores .boton-tactil[hidden] { display: none; }
       .boton-tactil.entrar { width: auto; padding: 0 14px; font-size: 15px; border-color: var(--acento); box-shadow: 0 0 10px var(--acento); }
       #inicio .acciones-inicio { display: grid; gap: 8px; }
+      /* Con el editor de personaje abierto, la portada se aparta y se ve el lienzo 3D */
+      body.editando-personaje #inicio { display: none; }
+      /* Editor abierto en mitad de la partida: sin HUD ni controles táctiles encima */
+      body.editando-personaje #hud, body.editando-personaje #tactil, body.editando-personaje .botones-superiores { visibility: hidden !important; }
     </style>
-    <script type="module" crossorigin src="./assets/index-DthY1FLa.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/librerias-UqkWfpv_.js">
-    <link rel="modulepreload" crossorigin href="./assets/rapier-DpxwuBBO.js">
+    <script type="module" crossorigin src="./assets/index-CWm7ejR7.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/librerias-CJXCBNRg.js">
+    <link rel="modulepreload" crossorigin href="./assets/agricultura-B9dh_AO6.js">
+    <link rel="modulepreload" crossorigin href="./assets/rapier-OnF19VgH.js">
+    <link rel="modulepreload" crossorigin href="./assets/personaje-0Dt6zHpz.js">
+    <link rel="modulepreload" crossorigin href="./assets/materiales-qtqZJvxB.js">
   </head>
   <body>
     <canvas id="escena"></canvas>
@@ -224,6 +251,7 @@
     <div id="hud" hidden>
       <canvas id="minimapa" title="Minimapa: clic para ampliarlo (M: girar con el coche o norte arriba)" aria-label="Minimapa"></canvas>
       <canvas id="velocimetro" aria-hidden="true"></canvas>
+      <div id="aviso-salto" aria-live="polite"><span><strong>ESPACIO</strong>Saltar</span></div>
       <button id="boton-menu" type="button" aria-label="Menú">☰</button>
     </div>
 
@@ -242,6 +270,13 @@
         <button class="boton-tactil pequeno" type="button" data-pulsar="camara" aria-label="Cambiar cámara">👁</button>
         <button class="boton-tactil pequeno" type="button" data-pulsar="reiniciar" aria-label="Recolocar el coche">↺</button>
         <button class="boton-tactil pequeno entrar" type="button" data-pulsar="entrar" hidden>Entrar</button>
+        <button class="boton-tactil pequeno apero" type="button" data-pulsar="apero" aria-label="Bajar el apero" hidden></button>
+        <button class="boton-tactil pequeno tajadera" type="button" data-pulsar="tajadera" aria-label="Abrir la tajadera" hidden></button>
+        <button class="boton-tactil pequeno descargar" type="button" data-pulsar="descargar" aria-label="Sacar el tubo de descarga" hidden></button>
+      </div>
+      <!-- Salto en paracaídas (PLAN_SALTO.md) -->
+      <div class="botones-salto">
+        <button class="boton-tactil paracaidas" type="button" data-pulsar="paracaidas" aria-label="Saltar del avión o abrir el paracaídas">🪂</button>
       </div>
       <!-- Modo fiestas (PLAN_FIESTAS.md §4b): cuatro acciones en abanico y, encima, subir y cámara -->
       <div class="botones-fiestas">
@@ -283,7 +318,8 @@
           </div>
         </div>
         <div class="acciones-inicio">
-          <button id="jugar" class="boton" type="button" hidden>Jugar</button>
+          <button id="jugar" class="boton" type="button" hidden>🪂 Saltar</button>
+          <button id="jugar-calle" class="boton secundario" type="button" hidden>🚗 Conducir</button>
           <button id="jugar-fiestas" class="boton secundario" type="button" hidden>🐂 Ir a las fiestas</button>
         </div>
         <div class="fila">
@@ -299,8 +335,10 @@
       <div class="tarjeta pila">
         <h2 id="titulo-pausa">Pausa</h2>
         <button class="boton" type="button" data-cierra="pausa">Continuar</button>
+        <button id="omitir-salto" class="boton secundario" type="button" hidden>⏭ Saltarse el salto</button>
         <button class="boton secundario" type="button" data-abre="controles">Controles y ajustes</button>
         <label class="calidad ir-a" hidden>Ir a <select id="ir-a"><option value="">Elige un lugar…</option></select></label>
+        <label class="calidad">Vehículo <select id="vehiculo"></select></label>
         <label class="calidad">Fiestas <select id="fiestas">
           <option value="">Elige…</option>
           <option value="menu">Menú de fiestas</option>
@@ -404,7 +442,7 @@
               <kbd>E</kbd> recorte · <kbd>Espacio</kbd> salto · <kbd>E</kbd>+<kbd>Espacio</kbd> salto al trascuerno</span></li>
             <li><span class="num">5</span><span><b>Minimapa</b></span></li>
           </ol>
-          <p class="extra"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> y ratón · <kbd>Mayús</kbd> esprint · <kbd>F</kbd> subir a la valla o al burladero
+          <p class="extra"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> y ratón · <kbd>Mayús</kbd> correr · <kbd>Ctrl</kbd> esprint · <kbd>F</kbd> subir a la valla o al burladero
             (y bajar) · <kbd>V</kbd> cámara · <kbd>M</kbd> sonido · <kbd>Esc</kbd> pausa (dejar la partida o volver al pueblo)</p>
           <figure class="captura" style="--proporcion: 2.164">
             <img src="ui/controles_fiestas_tactil.webp" alt="Las fiestas en el móvil" width="1266" height="585" loading="lazy" />
@@ -459,6 +497,7 @@
         <ul>
           <li>LiDAR (MDT y MDS 2024) y Catastro: © Gobierno de Navarra.</li>
           <li>Ortofoto: PNOA cedido por © Instituto Geográfico Nacional.</li>
+          <li>Relieve de alrededor (horizonte): MDT05 cedido por © Instituto Geográfico Nacional.</li>
           <li>Calles, caminos, agua, usos del suelo, muros, vallas, mobiliario, señales y números de portal: © colaboradores de OpenStreetMap (ODbL).</li>
           <li>Fachadas de referencia: fotos de Mapillary de avaldeon (CC-BY-SA 4.0).</li>
         </ul>
@@ -502,6 +541,6 @@
         <p id="fallo-detalle" class="extra"></p>
       </div>
     </section>
-
+
   </body>
 </html>

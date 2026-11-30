@@ -226,7 +226,8 @@ function archivosSanidad() {
 }
 
 function revisarScriptsInline(archivo, contenido) {
-    const re = /<script(?![^>]*\bsrc=)(?![^>]*\btype=["'][^"']*json)[^>]*>([\s\S]*?)<\/script>/gi;
+    // Se saltan los scripts de datos (JSON, ld+json e importmap): no son JavaScript.
+    const re = /<script(?![^>]*\bsrc=)(?![^>]*\btype=["'][^"']*(?:json|importmap))[^>]*>([\s\S]*?)<\/script>/gi;
     let m;
     while ((m = re.exec(contenido))) {
         const inner = m[1];
@@ -256,7 +257,7 @@ function revisarScriptsInline(archivo, contenido) {
 // enlace real. Se blanquea preservando saltos de línea para no desajustar
 // los números de línea de los avisos.
 function quitarScripts(contenido) {
-    return contenido.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, m => m.replace(/[^\n]/g, ' '));
+    return contenido.replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, m => m.replace(/[^\n]/g, ' '));
 }
 
 function revisarEnlaces(archivo, contenido) {

@@ -15,6 +15,7 @@ export function creaPantallas({ alCambiar }) {
   const pausa = $('pausa');
   const controles = $('controles');
   const creditos = $('creditos');
+  const reporte = $('reporte');
   const mapa = $('mapa');
   const jugar = $('jugar');
   const barra = $('barra-carga');
@@ -31,7 +32,7 @@ export function creaPantallas({ alCambiar }) {
     inicio.hidden = nuevo !== 'inicio';
     pausa.hidden = nuevo !== 'pausa';
     mapa.hidden = nuevo !== 'mapa';
-    if (nuevo !== 'pausa') controles.hidden = true;
+    if (nuevo !== 'pausa') controles.hidden = reporte.hidden = true;
     alCambiar(nuevo);
   };
 
@@ -65,6 +66,11 @@ export function creaPantallas({ alCambiar }) {
   }));
 
   jugar.addEventListener('click', () => cambia('jugando'));
+  // Empezar sin el salto en paracaídas, en el coche como siempre (main.js escucha el aviso)
+  $('jugar-calle').addEventListener('click', () => {
+    cambia('jugando');
+    window.dispatchEvent(new CustomEvent('cabanillas:inicioCalle'));
+  });
   // Ir directo al menú de las fiestas (main.js escucha el aviso)
   $('jugar-fiestas').addEventListener('click', () => {
     cambia('jugando');
@@ -111,6 +117,9 @@ export function creaPantallas({ alCambiar }) {
 
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Escape' && e.code !== 'KeyP') return;
+    // Escribiendo (p. ej. un reporte), la P es una letra; Esc sigue cerrando
+    if (e.code === 'KeyP' && esCampoDeTexto(e.target)) return;
+    if (!reporte.hidden) { reporte.hidden = true; return; }
     if (!creditos.hidden) { creditos.hidden = true; return; }
     if (!controles.hidden) { controles.hidden = true; return; }
     if (estado === 'mapa') { cambia('jugando'); return; }
@@ -165,6 +174,27 @@ export function creaPantallas({ alCambiar }) {
     });
   }
 
+  function ponVehiculos(lista, seleccionado, alElegir, disponible) {
+    const select = $('vehiculo');
+    const etiqueta = select.closest('label');
+    for (const vehiculo of lista) {
+      const opcion = document.createElement('option');
+      opcion.value = vehiculo.id;
+      opcion.textContent = vehiculo.nombre;
+      select.append(opcion);
+    }
+    const actualiza = () => {
+      etiqueta.hidden = lista.length < 2 || !disponible();
+      select.value = seleccionado();
+    };
+    select.addEventListener('change', () => {
+      if (!alElegir(select.value)) select.value = seleccionado();
+      actualiza();
+    });
+    new MutationObserver(actualiza).observe(pausa, { attributes: true, attributeFilter: ['hidden'] });
+    actualiza();
+  }
+
   // «Fiestas»: entrar a un modo o volver al pueblo; al elegir se cierra la pausa. «enFiestas»
   // dice si se está dentro, para ofrecer «Volver al pueblo»
   function ponFiestas(alElegir, enFiestas) {
@@ -181,17 +211,36 @@ export function creaPantallas({ alCambiar }) {
     });
   }
 
+  // «Saltarse el salto» en la pausa: solo mientras se puede (en el avión, cayendo o planeando)
+  function ponSalto(puedeOmitir, alOmitir) {
+    const boton = $('omitir-salto');
+    new MutationObserver(() => { boton.hidden = !puedeOmitir(); })
+      .observe(pausa, { attributes: true, attributeFilter: ['hidden'] });
+    boton.addEventListener('click', () => {
+      alOmitir();
+      cambia('jugando');
+    });
+  }
+
   return {
     ponLugares,
+    ponVehiculos,
     ponFiestas,
+    ponSalto,
     ponHoras,
     get estado() { return estado; },
     textoCarga: etapaCarga,
+    // Para el editor de personaje, que se puede abrir mientras carga el pueblo
+    progreso() {
+      const error = etapa.startsWith('Error') || etapa.startsWith('La gráfica');
+      return { fraccion: cargando ? fraccion : 1, texto: cargando ? textoCarga.textContent : '', listo: !cargando, error };
+    },
     listo() {
       cargando = false;
       clearInterval(reloj);
       inicio.querySelector('.carga').hidden = true;
       jugar.hidden = false;
+      $('jugar-calle').hidden = false;
       $('jugar-fiestas').hidden = false;
       jugar.focus();
     },
@@ -203,6 +252,10 @@ export function creaPantallas({ alCambiar }) {
       estado = 'jugando';
     },
   };
+}
+
+export function esCampoDeTexto(el) {
+  return Boolean(el?.closest?.('input, textarea, select, [contenteditable]'));
 }
 
 // Mismo criterio que cicloDia.js: ?hora= o lo último elegido
