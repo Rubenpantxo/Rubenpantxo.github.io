@@ -792,7 +792,449 @@ void loop() {
 }
 `;
 
+const DESPERTADOR = String.raw`// Despertador de amanecer: tira WS2812B (GPIO27 por el convertidor de nivel), zumbador (GPIO22) y lámpara del Shelly.
+${BASE_CYD}
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <Preferences.h>
+#include <FastLED.h>
+#include <time.h>
+
+const char *WIFI_SSID = "TU_WIFI";
+const char *WIFI_CLAVE = "TU_CLAVE";
+const char *SHELLY = "http://192.168.1.50";  // lámpara de la habitación (Shelly 1PM Mini)
+
+constexpr int NUM_LEDS = 60;
+constexpr long AMANECER_S = 20L * 60;             // la luz sube durante 20 minutos
+constexpr uint32_t SONAR_MS = 10UL * 60 * 1000;   // el zumbador se rinde a los 10 minutos
+
+CRGB leds[NUM_LEDS];
+Preferences memoria;
+
+enum Estado { REPOSO, AMANECIENDO, SONANDO };
+Estado estado = REPOSO;
+int alarmaH = 7, alarmaM = 30;
+bool activa = true;
+bool hecha = false;  // la alarma de hoy ya se atendió
+uint32_t inicioSonido = 0;
+
+const Boton H_MENOS = {8, 150, 46, 40, "H-"};
+const Boton H_MAS = {58, 150, 46, 40, "H+"};
+const Boton M_MENOS = {112, 150, 46, 40, "M-"};
+const Boton M_MAS = {162, 150, 46, 40, "M+"};
+const Boton ACTIVAR = {216, 150, 96, 40, ""};
+const Boton PARAR = {8, 196, 304, 40, "Ya estoy despierto"};
+
+void shelly(bool encender) {
+  HTTPClient http;
+  http.setTimeout(1500);
+  http.begin(String(SHELLY) + "/rpc/Switch.Set?id=0&on=" + (encender ? "true" : "false"));
+  http.GET();
+  http.end();
+}
+
+// De rojo oscuro a blanco cálido. p va de 0 a 1.
+void amanecer(float p) {
+  static uint32_t ultimo = 0;
+  if (p < 1 && millis() - ultimo < 100) return;
+  ultimo = millis();
+  uint8_t brillo = 255 * p * p;  // curva cuadrática: el ojo nota mucho los primeros pasos
+  fill_solid(leds, NUM_LEDS, blend(CRGB(255, 40, 0), CRGB(255, 180, 90), (uint8_t)(255 * p)));
+  FastLED.setBrightness(brillo < 2 ? 2 : brillo);
+  FastLED.show();
+}
+
+void pintarReloj() {
+  struct tm h;
+  if (!getLocalTime(&h, 0)) return;
+  char txt[8];
+  strftime(txt, sizeof txt, "%H:%M", &h);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.drawString(txt, 160, 50, 7);  // fuente de 7 segmentos, 48 px
+}
+
+void pintarTodo() {
+  tft.fillScreen(TFT_BLACK);
+  pintarReloj();
+  char txt[24];
+  snprintf(txt, sizeof txt, "Alarma %02d:%02d", alarmaH, alarmaM);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(activa ? TFT_ORANGE : TFT_DARKGREY, TFT_BLACK);
+  tft.drawString(txt, 160, 108, 4);
+  tft.setTextColor(TFT_SILVER, TFT_BLACK);
+  tft.drawString(estado == AMANECIENDO ? "Amaneciendo..." : estado == SONANDO ? "Arriba!" : "", 160, 134, 2);
+  pintarBoton(H_MENOS, 0x2104);
+  pintarBoton(H_MAS, 0x2104);
+  pintarBoton(M_MENOS, 0x2104);
+  pintarBoton(M_MAS, 0x2104);
+  pintarBoton({ACTIVAR.x, ACTIVAR.y, ACTIVAR.w, ACTIVAR.h, activa ? "Activa" : "Apagada"}, activa ? TFT_DARKGREEN : 0x2104);
+  if (estado != REPOSO) pintarBoton(PARAR, TFT_RED);
+}
+
+void sonar() {
+  estado = SONANDO;
+  inicioSonido = millis();
+  amanecer(1);
+  shelly(true);
+  pintarTodo();
+}
+
+void parar() {
+  estado = REPOSO;
+  hecha = true;
+  digitalWrite(PIN_BZ1_I_O, LOW);
+  FastLED.clear(true);  // la lámpara del techo se queda encendida
+  pintarTodo();
+}
+
+void actualizarAlarma() {
+  struct tm h;
+  if (!getLocalTime(&h, 0)) return;
+  long ahora = h.tm_hour * 3600L + h.tm_min * 60 + h.tm_sec;
+  long falta = (alarmaH * 3600L + alarmaM * 60 - ahora + 86400) % 86400;  // segundos hasta la alarma
+  if (estado == AMANECIENDO) {
+    if (falta == 0 || falta > AMANECER_S) sonar();  // en punto, o ya pasada si el bucle se retrasó
+    else amanecer(1.0f - (float)falta / AMANECER_S);
+  } else if (estado == SONANDO) {
+    digitalWrite(PIN_BZ1_I_O, (millis() / 500) % 2);  // pitido intermitente
+    if (millis() - inicioSonido > SONAR_MS) parar();
+  } else if (falta > AMANECER_S) {
+    hecha = false;
+  } else if (activa && !hecha) {
+    estado = AMANECIENDO;
+    pintarTodo();
+  }
+}
+
+void guardar() {
+  memoria.putUChar("h", alarmaH);
+  memoria.putUChar("m", alarmaM);
+  memoria.putBool("activa", activa);
+}
+
+void setup() {
+  pinMode(PIN_BZ1_I_O, OUTPUT);
+  digitalWrite(PIN_BZ1_I_O, LOW);
+  Serial.begin(115200);
+  iniciarPantalla();
+  FastLED.addLeds<WS2812B, PIN_LS1_LV1, GRB>(leds, NUM_LEDS);
+  FastLED.setMaxPowerInVoltsAndMilliamps(5, 2500);  // por debajo de los 3 A de la fuente, que también alimenta la CYD
+  FastLED.clear(true);
+  memoria.begin("despertador");
+  alarmaH = memoria.getUChar("h", 7);
+  alarmaM = memoria.getUChar("m", 30);
+  activa = memoria.getBool("activa", true);
+  WiFi.begin(WIFI_SSID, WIFI_CLAVE);
+  configTzTime("${ZONA_HORARIA}", "pool.ntp.org");
+  pintarTodo();
+}
+
+void loop() {
+  int x, y;
+  if (toque(x, y)) {
+    bool cambio = true;
+    if (estado != REPOSO && dentro(PARAR, x, y)) { parar(); cambio = false; }
+    else if (dentro(H_MENOS, x, y)) alarmaH = (alarmaH + 23) % 24;
+    else if (dentro(H_MAS, x, y)) alarmaH = (alarmaH + 1) % 24;
+    else if (dentro(M_MENOS, x, y)) alarmaM = (alarmaM + 55) % 60;
+    else if (dentro(M_MAS, x, y)) alarmaM = (alarmaM + 5) % 60;
+    else if (dentro(ACTIVAR, x, y)) { activa = !activa; if (!activa && estado != REPOSO) parar(); }
+    else cambio = false;
+    if (cambio) { guardar(); pintarTodo(); }
+  }
+  actualizarAlarma();
+  static int minuto = -1;
+  struct tm h;
+  if (getLocalTime(&h, 0) && h.tm_min != minuto) {  // el reloj se repinta una vez por minuto
+    minuto = h.tm_min;
+    pintarReloj();
+  }
+  delay(20);
+}
+`;
+
+const PANEL_RED = String.raw`// Panel de red: latencia al router y a internet, estadísticas de Pi-hole y semáforo con el LED RGB de la placa.
+${BASE_CYD}
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include <ESP32Ping.h>
+
+const char *WIFI_SSID = "TU_WIFI";
+const char *WIFI_CLAVE = "TU_CLAVE";
+const char *PIHOLE = "http://192.168.1.20";   // la Raspberry Pi con Pi-hole 6
+const char *PIHOLE_CLAVE = "TU_CLAVE_PIHOLE";  // contraseña de aplicación de Pi-hole; vacía si no tiene
+const IPAddress INTERNET(1, 1, 1, 1);
+constexpr float LATENCIA_ALTA = 80;  // ms hasta internet: por encima, semáforo en ámbar
+constexpr int HISTORIAL = 60;        // una muestra cada 10 s: los últimos 10 minutos
+
+struct Medida { bool ok; float ms; };
+Medida router = {false, 0}, internet = {false, 0};
+bool piholeOk = false;
+long consultas = 0, bloqueadas = 0, clientes = 0;
+float porcentaje = 0;
+String sid;                  // sesión de la API de Pi-hole
+int8_t historial[HISTORIAL];  // 0 caído, 1 lento, 2 bien, -1 sin dato
+int pos = 0;
+const uint16_t COLOR[] = {TFT_RED, TFT_ORANGE, TFT_GREEN};
+
+Medida medir(const IPAddress &ip) {
+  bool ok = Ping.ping(ip, 3);
+  return {ok, ok ? Ping.averageTime() : 0};
+}
+
+bool autenticar() {
+  HTTPClient http;
+  http.setTimeout(3000);
+  http.begin(String(PIHOLE) + "/api/auth");
+  http.addHeader("Content-Type", "application/json");
+  String cuerpo = String("{\"password\":\"") + PIHOLE_CLAVE + "\"}";
+  JsonDocument r;
+  bool ok = http.POST(cuerpo) == 200 && !deserializeJson(r, http.getString());
+  http.end();
+  sid = ok ? String((const char *)(r["session"]["sid"] | "")) : String();
+  return sid.length() > 0;
+}
+
+bool leerPihole() {
+  bool conClave = PIHOLE_CLAVE[0] != '\0';
+  if (conClave && !sid.length() && !autenticar()) return false;
+  for (int intento = 0; intento < 2; intento++) {
+    HTTPClient http;
+    http.setTimeout(3000);
+    http.begin(String(PIHOLE) + "/api/stats/summary");
+    if (sid.length()) http.addHeader("X-FTL-SID", sid);
+    int codigo = http.GET();
+    if (codigo == 401 && conClave && intento == 0) {  // la sesión caducó: se pide otra
+      http.end();
+      if (!autenticar()) return false;
+      continue;
+    }
+    JsonDocument r;
+    bool ok = codigo == 200 && !deserializeJson(r, http.getString());
+    http.end();
+    if (!ok) return false;
+    consultas = r["queries"]["total"] | 0L;
+    bloqueadas = r["queries"]["blocked"] | 0L;
+    porcentaje = r["queries"]["percent_blocked"] | 0.0f;
+    clientes = r["clients"]["active"] | 0L;
+    return true;
+  }
+  return false;
+}
+
+int8_t nivel() {
+  if (WiFi.status() != WL_CONNECTED || !internet.ok) return 0;
+  if (!router.ok || !piholeOk || internet.ms > LATENCIA_ALTA) return 1;
+  return 2;
+}
+
+// LED RGB activo a nivel bajo: rojo caído, ámbar (rojo + verde) lento, verde bien.
+void semaforo(int8_t n) {
+  digitalWrite(CYD_LED_R, n == 2 ? HIGH : LOW);
+  digitalWrite(CYD_LED_G, n == 0 ? HIGH : LOW);
+  digitalWrite(CYD_LED_B, HIGH);
+}
+
+void fila(int y, const char *nombre, const char *valor, uint16_t color) {
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextColor(TFT_SILVER, TFT_BLACK);
+  tft.drawString(nombre, 10, y + 6, 2);
+  tft.setTextColor(color, TFT_BLACK);
+  tft.drawString(valor, 110, y, 4);
+}
+
+void textoLatencia(char *txt, size_t n, const Medida &m) {
+  if (m.ok) snprintf(txt, n, "%.0f ms", m.ms);
+  else snprintf(txt, n, "sin respuesta");
+}
+
+void pintar() {
+  tft.fillScreen(TFT_BLACK);
+  char txt[48];
+  textoLatencia(txt, sizeof txt, router);
+  fila(8, "Router", txt, router.ok ? TFT_WHITE : TFT_RED);
+  textoLatencia(txt, sizeof txt, internet);
+  fila(44, "Internet", txt, !internet.ok ? TFT_RED : internet.ms > LATENCIA_ALTA ? TFT_ORANGE : TFT_WHITE);
+  if (piholeOk) snprintf(txt, sizeof txt, "%.1f %% bloqueado", porcentaje);
+  else snprintf(txt, sizeof txt, "no responde");
+  fila(80, "Pi-hole", txt, piholeOk ? TFT_WHITE : TFT_ORANGE);
+  if (piholeOk) {
+    snprintf(txt, sizeof txt, "%ld consultas - %ld bloqueadas - %ld clientes", consultas, bloqueadas, clientes);
+    tft.setTextColor(TFT_SILVER, TFT_BLACK);
+    tft.drawString(txt, 10, 116, 2);
+  }
+  tft.setTextColor(TFT_SILVER, TFT_BLACK);
+  tft.drawString("Ultimos 10 minutos", 10, 184, 2);
+  for (int i = 0; i < HISTORIAL; i++) {
+    int8_t n = historial[(pos + i) % HISTORIAL];  // de la más antigua a la más reciente
+    tft.fillRect(10 + i * 5, 204, 4, 28, n < 0 ? 0x2104 : COLOR[n]);
+  }
+}
+
+void medirTodo() {
+  bool conectado = WiFi.status() == WL_CONNECTED;
+  router = conectado ? medir(WiFi.gatewayIP()) : Medida{false, 0};
+  internet = conectado ? medir(INTERNET) : Medida{false, 0};
+  piholeOk = conectado && leerPihole();
+  int8_t n = nivel();
+  historial[pos] = n;
+  pos = (pos + 1) % HISTORIAL;
+  semaforo(n);
+  pintar();
+}
+
+void setup() {
+  const int LEDS[] = {CYD_LED_R, CYD_LED_G, CYD_LED_B};
+  for (int p : LEDS) {
+    pinMode(p, OUTPUT);
+    digitalWrite(p, HIGH);  // apagado
+  }
+  memset(historial, -1, sizeof historial);
+  Serial.begin(115200);
+  iniciarPantalla();
+  tft.setTextDatum(MC_DATUM);
+  tft.drawString("Conectando a la Wi-Fi...", 160, 120, 2);
+  WiFi.begin(WIFI_SSID, WIFI_CLAVE);
+  for (int i = 0; i < 50 && WiFi.status() != WL_CONNECTED; i++) delay(200);
+}
+
+void loop() {
+  static uint32_t ultima = 0;
+  int x, y;
+  bool forzar = toque(x, y);  // tocar la pantalla mide al momento
+  if (forzar || !ultima || millis() - ultima >= 10000) {
+    ultima = millis() | 1;
+    medirTodo();
+  }
+  delay(20);
+}
+`;
+
+const CONSUMO = String.raw`// Consumo de la habitación: potencia de cada Shelly, coste del mes y cargas que se quedan en espera.
+${BASE_CYD}
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+
+const char *WIFI_SSID = "TU_WIFI";
+const char *WIFI_CLAVE = "TU_CLAVE";
+constexpr float PRECIO_KWH = 0.15;                  // euros por kWh de tu tarifa
+constexpr float ESPERA_MIN = 0.5, ESPERA_MAX = 15;  // W: encendido pero sin hacer nada
+constexpr uint32_t ESPERA_MS = 30UL * 60 * 1000;    // media hora así cuenta como consumo fantasma
+
+struct Carga {
+  const char *nombre;
+  const char *ip;
+  bool enLinea, encendida;
+  float vatios;
+  uint32_t desdeEspera;  // millis() desde que está en espera, 0 si no lo está
+};
+// Un Shelly por fila, hasta cuatro (dales reserva DHCP en el router).
+Carga CARGAS[] = {
+  {"Escritorio", "192.168.1.51"},
+  {"Lampara", "192.168.1.50"},
+};
+constexpr int N = sizeof CARGAS / sizeof CARGAS[0];
+constexpr int ALTO_FILA = 44;
+
+bool rpc(const char *ip, const char *metodo, JsonDocument &resp) {
+  HTTPClient http;
+  http.setTimeout(1500);
+  http.begin(String("http://") + ip + "/rpc/" + metodo);
+  bool ok = http.GET() == 200 && !deserializeJson(resp, http.getString());
+  http.end();
+  return ok;
+}
+
+void leer(Carga &c) {
+  JsonDocument r;
+  c.enLinea = rpc(c.ip, "Switch.GetStatus?id=0", r);
+  if (!c.enLinea) return;
+  c.encendida = r["output"] | false;
+  c.vatios = r["apower"] | 0.0f;
+  bool espera = c.encendida && c.vatios >= ESPERA_MIN && c.vatios <= ESPERA_MAX;
+  if (!espera) c.desdeEspera = 0;
+  else if (!c.desdeEspera) c.desdeEspera = millis() | 1;
+}
+
+bool fantasma(const Carga &c) { return c.desdeEspera && millis() - c.desdeEspera >= ESPERA_MS; }
+
+void pintar() {
+  tft.fillScreen(TFT_BLACK);
+  float total = 0, maximo = 100;
+  for (const Carga &c : CARGAS) {
+    total += c.vatios;
+    if (c.vatios > maximo) maximo = c.vatios;
+  }
+  bool hayFantasma = false;
+  char txt[40];
+  for (int i = 0; i < N; i++) {
+    const Carga &c = CARGAS[i];
+    int y = 6 + i * ALTO_FILA;
+    bool f = fantasma(c);
+    hayFantasma |= f;
+    tft.setTextDatum(TL_DATUM);
+    tft.setTextColor(c.enLinea ? TFT_WHITE : TFT_DARKGREY, TFT_BLACK);
+    tft.drawString(c.nombre, 10, y, 2);
+    if (!c.enLinea) snprintf(txt, sizeof txt, "sin respuesta");
+    else if (!c.encendida) snprintf(txt, sizeof txt, "apagado");
+    else snprintf(txt, sizeof txt, f ? "%.1f W en espera" : "%.1f W", c.vatios);
+    tft.setTextDatum(TR_DATUM);
+    tft.setTextColor(f ? TFT_RED : TFT_SILVER, TFT_BLACK);
+    tft.drawString(txt, 310, y, 2);
+    int ancho = c.enLinea ? 300 * c.vatios / maximo : 0;
+    tft.fillRect(10, y + 20, 300, 14, 0x2104);
+    tft.fillRect(10, y + 20, ancho, 14, f ? TFT_RED : c.encendida ? TFT_GOLD : TFT_DARKGREY);
+  }
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  snprintf(txt, sizeof txt, "%.0f W ahora", total);
+  tft.drawString(txt, 160, 196, 4);
+  snprintf(txt, sizeof txt, "A este ritmo: %.2f EUR al mes", total * 24 * 30 / 1000 * PRECIO_KWH);
+  tft.setTextColor(TFT_SILVER, TFT_BLACK);
+  tft.drawString(txt, 160, 224, 2);
+  digitalWrite(CYD_LED_R, hayFantasma ? LOW : HIGH);  // LED activo a nivel bajo
+}
+
+void setup() {
+  const int LEDS[] = {CYD_LED_R, CYD_LED_G, CYD_LED_B};
+  for (int p : LEDS) {
+    pinMode(p, OUTPUT);
+    digitalWrite(p, HIGH);
+  }
+  Serial.begin(115200);
+  iniciarPantalla();
+  tft.setTextDatum(MC_DATUM);
+  tft.drawString("Conectando a la Wi-Fi...", 160, 120, 2);
+  WiFi.begin(WIFI_SSID, WIFI_CLAVE);
+}
+
+void loop() {
+  static uint32_t ultima = 0;
+  int x, y;
+  if (toque(x, y)) {
+    int i = (y - 6) / ALTO_FILA;  // tocar una fila enciende o apaga ese Shelly
+    if (y >= 6 && i < N && CARGAS[i].enLinea) {
+      JsonDocument r;
+      rpc(CARGAS[i].ip, "Switch.Toggle?id=0", r);
+      ultima = 0;
+    }
+  }
+  if (WiFi.status() == WL_CONNECTED && (!ultima || millis() - ultima >= 5000)) {
+    ultima = millis() | 1;
+    for (Carga &c : CARGAS) leer(c);
+    pintar();
+  }
+  delay(20);
+}
+`;
+
 export const EJEMPLOS = {
+    'hab-despertador': { libs: ['fastled/FastLED'], archivos: [['src/main.cpp', DESPERTADOR]] },
+    'hab-panel-red': { libs: ['bblanchon/ArduinoJson@^7', 'marian-craciunescu/ESP32Ping'], archivos: [['src/main.cpp', PANEL_RED]] },
+    'hab-consumo': { libs: ['bblanchon/ArduinoJson@^7'], archivos: [['src/main.cpp', CONSUMO]] },
     'cyd-meteo': {
         libs: ['adafruit/Adafruit BME280 Library', 'adafruit/Adafruit Unified Sensor', 'knolleary/PubSubClient'],
         archivos: [['src/main.cpp', METEO]]
