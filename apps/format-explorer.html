@@ -92,6 +92,14 @@ body{
              inset -2px -2px 0 var(--w95-shadow),inset 2px 2px 0 var(--w95-hilight),
              6px 8px 22px rgba(0,0,0,.38);
   padding:3px;animation:win-open .22s var(--ease) both}
+@media(max-width:819px){
+  .win.mobile-full{left:6px!important;top:6px!important;width:calc(100% - 12px)!important;height:calc(100% - 12px)!important;animation:none}
+  .win.mobile-full .win-rsz{display:none}
+  .win.mobile-full .tbar{height:40px}
+  .win.mobile-full .tbtn{width:32px;height:32px}
+  .win.mobile-full .tbtn svg{width:12px;height:12px}
+  #startmenu{animation:none}
+}
 @keyframes win-open{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
 .win.closing{animation:win-close .16s var(--ease) both}
 @keyframes win-close{to{opacity:0;transform:scale(.94) translateY(6px)}}
@@ -1302,6 +1310,7 @@ function mkWin(id,title,icon,w,h,contentHTML,opts={}){
   if(wins[id]){focusWin(id);return wins[id]}
   const el=document.createElement('div');
   el.className='win';el.id='win-'+id;
+  if(window.matchMedia('(max-width:819px)').matches)el.classList.add('mobile-full');
   const desk=document.getElementById('desktop');
   const dw=desk.clientWidth,dh=desk.clientHeight;
   const ICON_COL=window.ICON_COL||112; // franja izquierda reservada a los iconos del escritorio

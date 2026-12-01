@@ -237,7 +237,7 @@
 
         /* En móvil el menú va en columna: los ocultos salen del flujo para que
            la sección abierta suba hasta arriba en vez de dejar un hueco enorme */
-        @media (max-width: 639px) {
+        @media (max-width: 1023px) {
             body.section-open .nav-item:not(.active) { position: absolute; }
         }
         body.section-open .nav-item.active {
@@ -324,6 +324,10 @@
         body.section-open #jenga-home { display: none; }
         #jenga-canvas { touch-action: none; display: block; max-width: 100%; }
 
+        @media (max-width: 1023px) {
+            #main-nav { flex-direction: column; gap: 1rem; }
+        }
+
     </style>
 </head>
 <body class="bg-gray-100 min-h-screen p-4 sm:p-8 transition-all duration-500">
@@ -345,7 +349,7 @@
             </div>
         </header>
 
-        <nav id="main-nav" class="flex flex-col sm:flex-row justify-center items-center gap-8 sm:gap-12 mt-8">
+        <nav id="main-nav" class="flex flex-col lg:flex-row justify-center items-center gap-4 lg:gap-12 mt-8">
             <div class="nav-item text-xl p-4 rounded-lg" role="button" tabindex="0" data-section="apps">
                 <span class="typewriter-text">Aplicaciones</span><span class="apps-index-flecha" aria-hidden="true">▾</span>
                 <!-- Índice del Hub 3D: solo con la sección Aplicaciones abierta (lo rellena el script del final) -->
@@ -1751,7 +1755,7 @@
 
             // View Transition API: transición suave entre secciones si el navegador la soporta
             const withViewTransition = fn => {
-                if (document.startViewTransition) document.startViewTransition(fn);
+                if (document.startViewTransition && matchMedia('(min-width: 1024px)').matches) document.startViewTransition(fn);
                 else fn();
             };
 

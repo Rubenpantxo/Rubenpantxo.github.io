@@ -979,7 +979,7 @@
                 : `rgba(60,32,8,${-shade})`;
             ctx.fill(path);
         }
-        ctx.strokeStyle = 'rgba(70,42,12,0.35)';
+        ctx.strokeStyle = 'rgba(70,42,12,0.58)';
         ctx.lineWidth = 1;
         ctx.stroke(path);
         return path;
@@ -1035,7 +1035,7 @@
         ctx.transform(ux, uy, vx, vy, hi[1].x, hi[1].y);
         ctx.drawImage(b.texTop, 0, 0);
         ctx.restore();
-        ctx.strokeStyle = highlight ? 'rgba(255,170,40,0.95)' : 'rgba(70,42,12,0.4)';
+        ctx.strokeStyle = highlight ? 'rgba(255,170,40,0.95)' : 'rgba(70,42,12,0.58)';
         ctx.lineWidth = highlight ? 2.5 : 1;
         ctx.stroke(topPath);
 
@@ -1132,6 +1132,10 @@
         scale = scaleGoal;
     }
     window.addEventListener('resize', resize);
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(resize).observe(canvas.parentElement);
+    }
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
     resize();
     buildTower();
 
