@@ -389,7 +389,7 @@ test('CYD 2,8": conectores, pines.h con los periféricos fijos y platformio.ini'
 
 test('ejemplos de la CYD: el código usa las macros del pines.h de su montaje', () => {
     const cyd = PROYECTOS.filter(p => p.placa && p.montaje.partes.some(x => x.tipo === 'esp32-2432s028r'));
-    assert.equal(cyd.length, 6);
+    assert.equal(cyd.length, 9);
     for (const p of cyd) {
         assert.ok(p.ejemplo, `${p.id}: sin código de ejemplo`);
         const archivos = archivosEjemplo(p, CATALOGO);

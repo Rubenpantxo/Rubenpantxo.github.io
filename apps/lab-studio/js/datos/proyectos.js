@@ -727,6 +727,302 @@ export const PROYECTOS = [
                 ['sw.2', 'u.GPIO3', 'Ración extra'], ['sw.1', 'u.GND_1']
             ]
         }
+    },
+
+    // ---- Mi habitación: luces, ordenador y red ------------------------
+    {
+        id: 'hab-presencia', titulo: 'Luz que sabe si sigues en la habitación', ambito: 'Mi habitación', nivel: 'Intermedio', tiempo: '2 h', modelo: 'Sin modelo de IA',
+        resumen: 'Un PIR solo ve movimiento y apaga la luz cuando estás quieto en el escritorio. Aquí se suman tres pistas (el paso por la puerta, el movimiento y el ruido) y la luz solo se apaga cuando la habitación está vacía de verdad.',
+        esp32: 'Cuenta entradas y salidas con el VL53L1X (I²C en GPIO8/9), lee el PIR en GPIO4 y el nivel de ruido del INMP441 por I²S (GPIO6, 7 y 15). Con las tres señales decide la ocupación y llama a la API del Shelly.',
+        aviso: 'El circuito de la lámpara se cablea sin tensión. El micrófono solo calcula el nivel de ruido en el ESP32-S3: no graba ni envía audio.',
+        material: [{ id: 'toma-230' }, { id: 'magnetotermico' }, { id: 'shelly-1pm-mini-g3' }, { id: 'interruptor-pared' }, { id: 'lampara' }, { id: 'router' }, { id: 'fuente-5v' }, { id: ESP }, { id: 'vl53l1x' }, { id: 'pir-hcsr501' }, { id: 'inmp441' }],
+        pasos: [
+            'Monta el Shelly con la lámpara y el interruptor de pared como en «Alumbrado con Shelly 1PM Mini» y anota su IP.',
+            'Pon el VL53L1X en lo alto del marco y cuenta el sentido del paso con dos zonas de medida, como en el contador de personas.',
+            'Calcula cada 100 ms el nivel RMS del micrófono y guarda cuándo hubo movimiento o ruido por última vez.',
+            'Si el contador marca 0, apaga al instante. Si marca 1 o más y lleva 20 minutos sin movimiento ni ruido, apaga también: el contador puede haberse equivocado.',
+            'Publica la ocupación por MQTT para que Home Assistant la use en otras automatizaciones (calefacción, persianas).'
+        ],
+        aprendizaje: ['Fusionar sensores sencillos funciona mejor que un sensor perfecto: cada uno tapa los fallos de los otros.', 'El PIR se alimenta a 5 V, pero su salida da 3,3 V y va directa al GPIO.'],
+        repos: [gh('pololu/vl53l1x-arduino', 'Sensor de distancia láser'), R.audiotools, R.shelly, R.mqtt, R.ha],
+        docs: [doc('ST: contador de personas con VL53L1X (UM2600)', 'https://www.st.com/resource/en/user_manual/dm00626942-counting-people-with-the-vl53l1x-longdistance-ranging-timeofflight-sensor-stmicroelectronics.pdf'), doc('Shelly: componente Switch (RPC)', 'https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch')],
+        montaje: {
+            partes: [
+                { k: 'x', tipo: 'toma-230', x: 2, y: 2 }, { k: 'q', tipo: 'magnetotermico', x: 16, y: 2 }, { k: 'e', tipo: 'lampara', x: 40, y: 2 },
+                { k: 's', tipo: 'interruptor-pared', x: 6, y: 24 }, { k: 'sh', tipo: 'shelly-1pm-mini-g3', x: 26, y: 22 }, { k: 'net', tipo: 'router', x: 52, y: 24 },
+                { k: 'ps', tipo: 'fuente-5v', x: 70, y: 2 }, { k: 'esp', tipo: ESP, x: 84, y: 6 },
+                { k: 'pir', tipo: 'pir-hcsr501', x: 100, y: 2 }, { k: 'tof', tipo: 'vl53l1x', x: 100, y: 16 }, { k: 'mic', tipo: 'inmp441', x: 100, y: 24 }
+            ],
+            cables: [
+                ['x.L', 'q.L_IN'], ['x.N', 'q.N_IN'], ['q.L_OUT', 'sh.L'], ['q.N_OUT', 'sh.N'],
+                ['sh.O', 'e.L', 'Fase conmutada'], ['q.N_OUT', 'e.N'], ['q.L_OUT', 's.1'], ['s.2', 'sh.SW', 'Entrada SW'],
+                ['sh.WIFI', 'net.P1', 'RPC HTTP'], ['esp.WIFI', 'net.P2', 'Wi-Fi y MQTT'],
+                ['ps.V', 'esp.5V_1', '5 V'], ['ps.GND', 'esp.GND_1'],
+                ['pir.VCC', 'ps.V', '5 V del PIR'], ['pir.GND', 'ps.GND'], ['pir.OUT', 'esp.GPIO4', 'Movimiento'],
+                ['tof.VIN', 'esp.3V3_1'], ['tof.GND', 'esp.GND_2'], ['tof.SDA', 'esp.GPIO8', 'I²C SDA'], ['tof.SCL', 'esp.GPIO9', 'I²C SCL'],
+                ['mic.VDD', 'esp.3V3_2'], ['mic.GND', 'esp.GND_3'], ['mic.LR', 'mic.GND', 'Canal izquierdo'],
+                ['mic.SD', 'esp.GPIO6', 'I²S datos'], ['mic.WS', 'esp.GPIO7', 'I²S WS'], ['mic.SCK', 'esp.GPIO15', 'I²S reloj']
+            ]
+        }
+    },
+    {
+        id: 'hab-luz-monitor', placa: 'ESP32-C3 SuperMini', titulo: 'Luz de fondo detrás del monitor que sigue a la pantalla', ambito: 'Mi habitación', nivel: 'Inicial', tiempo: '1 h', modelo: 'Sin modelo de IA',
+        resumen: 'Una tira WS2812B pegada detrás del monitor repite los colores de los bordes de la imagen. Cansa menos la vista a oscuras y, con el PC apagado, queda como luz ambiental con horario.',
+        esp32: 'Ejecuta WLED: recibe los colores del PC por Wi-Fi (protocolo DDP) y genera la señal de la tira en GPIO4 con el periférico RMT. Sin el PC, aplica los efectos y horarios de WLED.',
+        material: [{ id: C3 }, { id: 'ws2812b' }, { id: 'fuente-5v' }, { id: 'conversor-nivel' }, { id: 'router' }, { id: 'pc-host' }],
+        pasos: [
+            'Instala WLED en la SuperMini (install.wled.me), con la salida de datos en GPIO4 y el número de LED de la tira.',
+            'Pega la tira por la parte de atrás del monitor empezando por una esquina y anota cuántos LED quedan en cada lado.',
+            'En el PC, instala HyperHDR, añade WLED como dispositivo de salida y dibuja el reparto de LED por lado.',
+            'Captura la pantalla a 30 fps y baja el brillo para que la tira no deslumbre.',
+            'En WLED, crea un preajuste de luz cálida y tenue para la noche y prográmalo con el horario de puesta de sol.'
+        ],
+        aprendizaje: ['DDP y el modo «realtime» de WLED dejan que otro equipo pinte la tira LED a LED por la red.', 'Una luz detrás del monitor reduce el contraste entre la pantalla y la pared, que es lo que cansa la vista.'],
+        repos: [gh('wled/WLED', 'Firmware de control de tiras LED por Wi-Fi'), gh('awawa-dev/HyperHDR', 'Ambilight para PC: captura la pantalla y la envía a WLED'), gh('hyperion-project/hyperion.ng', 'Alternativa a HyperHDR'), R.fastled],
+        docs: [doc('WLED: instalación', 'https://kno.wled.ge/basics/install-binary/')],
+        montaje: {
+            partes: [
+                { k: 'ps', tipo: 'fuente-5v', x: 2, y: 2 }, { k: 'u', tipo: C3, x: 22, y: 2 }, { k: 'ls', tipo: 'conversor-nivel', x: 34, y: 4 },
+                { k: 'w', tipo: 'ws2812b', x: 30, y: 16 }, { k: 'net', tipo: 'router', x: 2, y: 14 }, { k: 'pc', tipo: 'pc-host', x: 56, y: 2 }
+            ],
+            cables: [
+                ['ps.V', 'u.5V', '5 V'], ['ps.GND', 'u.GND'],
+                ['u.GPIO4', 'ls.LV1', 'Datos 3,3 V'], ['u.3V3', 'ls.LV'], ['u.GND', 'ls.GND_L'],
+                ['ls.HV1', 'w.DIN', 'Datos 5 V'], ['ps.V', 'ls.HV'], ['ps.GND', 'ls.GND_H'], ['ps.V', 'w.5V', '5 V de la tira'], ['ps.GND', 'w.GND'],
+                ['u.WIFI', 'net.P1', 'DDP desde el PC'], ['pc.LAN', 'net.P2', 'LAN']
+            ]
+        }
+    },
+    {
+        id: 'hab-despertador', placa: CYD_NOMBRE, titulo: 'Despertador de amanecer con pantalla táctil', ambito: 'Mi habitación', nivel: 'Intermedio', tiempo: '2 h', modelo: 'Sin modelo de IA',
+        resumen: 'Veinte minutos antes de la alarma, una tira LED se enciende poco a poco, de rojo oscuro a blanco cálido. A la hora en punto se enciende la lámpara del techo y suena el zumbador. La hora y la alarma se ajustan en la pantalla.',
+        esp32: 'Pone el reloj en hora por NTP, guarda la alarma en la flash, pinta la tira por GPIO27 (a través del convertidor de nivel) y hace sonar el zumbador por GPIO22. A la hora de la alarma enciende la lámpara del Shelly por HTTP.',
+        aviso: 'La tira y la CYD comparten la fuente de 5 V: el código limita la tira a 2,5 A para no pasar de los 3 A.',
+        material: [{ id: CYD }, { id: 'ws2812b' }, { id: 'conversor-nivel' }, { id: 'zumbador' }, { id: 'fuente-5v' }, { id: 'toma-230' }, { id: 'magnetotermico' }, { id: 'shelly-1pm-mini-g3' }, { id: 'interruptor-pared' }, { id: 'lampara' }, { id: 'router' }],
+        pasos: [
+            'Descarga el proyecto en el panel Código y pon tu Wi-Fi y la IP del Shelly en main.cpp.',
+            'Ajusta NUM_LEDS al número de LED de la tira y comprueba que el amanecer se ve bien bajando AMANECER_S a 60 segundos.',
+            'Pon la alarma con los botones H y M; queda guardada aunque se vaya la luz.',
+            'Al sonar, pulsa «Ya estoy despierto»: se calla el zumbador y la tira se apaga, pero la lámpara se queda encendida.'
+        ],
+        aprendizaje: ['El ojo percibe el brillo de forma logarítmica: una subida cuadrática se nota más uniforme que una lineal.', 'Con NTP y la zona horaria con reglas de verano, el reloj cambia de hora solo.'],
+        repos: [R.cyd, R.tftespi, R.fastled, R.shelly], docs: [doc('Shelly: componente Switch (RPC)', 'https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch')],
+        montaje: {
+            partes: [
+                { k: 'x', tipo: 'toma-230', x: 2, y: 2 }, { k: 'q', tipo: 'magnetotermico', x: 16, y: 2 }, { k: 'e', tipo: 'lampara', x: 40, y: 2 },
+                { k: 's', tipo: 'interruptor-pared', x: 6, y: 24 }, { k: 'sh', tipo: 'shelly-1pm-mini-g3', x: 26, y: 22 }, { k: 'net', tipo: 'router', x: 52, y: 24 },
+                { k: 'cyd', tipo: CYD, x: 72, y: 2 }, { k: 'bz', tipo: 'zumbador', x: 110, y: 4 },
+                { k: 'ps', tipo: 'fuente-5v', x: 72, y: 30 }, { k: 'ls', tipo: 'conversor-nivel', x: 86, y: 30 }, { k: 'w', tipo: 'ws2812b', x: 96, y: 32 }
+            ],
+            cables: [
+                ['x.L', 'q.L_IN'], ['x.N', 'q.N_IN'], ['q.L_OUT', 'sh.L'], ['q.N_OUT', 'sh.N'],
+                ['sh.O', 'e.L', 'Fase conmutada'], ['q.N_OUT', 'e.N'], ['q.L_OUT', 's.1'], ['s.2', 'sh.SW', 'Entrada SW'],
+                ['sh.WIFI', 'net.P1', 'RPC HTTP'], ['cyd.WIFI', 'net.P2', 'Wi-Fi y NTP'],
+                ['ps.V', 'cyd.VIN', '5 V'], ['ps.GND', 'cyd.GND_1'],
+                ['cyd.GPIO27', 'ls.LV1', 'Datos 3,3 V'], ['cyd.3V3', 'ls.LV'], ['cyd.GND_3', 'ls.GND_L'],
+                ['ls.HV1', 'w.DIN', 'Datos 5 V'], ['ps.V', 'ls.HV'], ['ps.GND', 'ls.GND_H'], ['ps.V', 'w.5V', '5 V de la tira'], ['ps.GND', 'w.GND'],
+                ['bz.VCC', 'ps.V', '5 V del zumbador'], ['bz.IO', 'cyd.GPIO22', 'Pitido'], ['bz.GND', 'cyd.GND_2']
+            ]
+        }
+    },
+    {
+        id: 'hab-encendido-pc', placa: 'ESP32-C3 SuperMini', titulo: 'Encender y apagar el PC desde el móvil', ambito: 'Mi habitación', nivel: 'Intermedio', tiempo: '1 h 30 min', modelo: 'Sin modelo de IA',
+        resumen: 'Una SuperMini dentro de la caja del PC pulsa el botón de encendido por un optoacoplador y lee el LED de encendido por otro. Así sabes si el PC está en marcha y lo enciendes o suspendes desde Home Assistant, aunque la Wake-on-LAN no funcione.',
+        esp32: 'Se alimenta de un USB que da 5 V con el PC apagado. Da un pulso de 300 ms en GPIO3 para «pulsar» el botón, lee el LED de encendido en GPIO4 (con pull-up interno) y lo publica todo por MQTT o ESPHome.',
+        aviso: 'Activa en la BIOS la alimentación de los USB con el PC apagado (suele estar en «ErP» o «USB power in S5»). El botón de la caja sigue funcionando: va en paralelo con el optoacoplador. Otra opción sin soldar: el contacto seco del Sonoff MINI-D en PWR_SW, alimentado aparte.',
+        material: [{ id: 'pc-host' }, { id: 'panel-frontal-pc' }, { id: C3 }, { id: 'pc817', cantidad: 2 }, { id: 'resistencia' }, { id: 'router' }],
+        pasos: [
+            'Busca en el manual de la placa base dónde están PWR_SW y PLED en el conector F_PANEL.',
+            'Haz un cable en Y para que el botón de la caja y el optoacoplador lleguen a la vez a PWR_SW+ y PWR_SW−.',
+            'Cablea el segundo optoacoplador en lugar del LED de la caja (o en serie con él) y comprueba que GPIO4 pasa a 0 con el PC encendido.',
+            'Programa un pulso corto para encender o suspender y uno de 5 s para forzar el apagado.',
+            'Exponlo en Home Assistant como un interruptor: el estado viene del LED y la orden es el pulso.'
+        ],
+        aprendizaje: ['Un optoacoplador aísla dos circuitos: el PC y la SuperMini no comparten masa.', 'Leer el LED de la caja da el estado real del PC, sin depender de la red ni del sistema operativo.'],
+        repos: [R.esphome, R.mqtt, R.arduino, gh('a7md0/WakeOnLan', 'Wake-on-LAN desde un ESP32, para PCs que sí la admiten')],
+        docs: [doc('ESPHome: botón GPIO y sensor binario', 'https://esphome.io/components/binary_sensor/gpio.html')],
+        montaje: {
+            partes: [
+                { k: 'pc', tipo: 'pc-host', x: 2, y: 2 }, { k: 'u', tipo: C3, x: 28, y: 2 }, { k: 'r', tipo: 'resistencia', x: 40, y: 3, valor: '330 Ω' },
+                { k: 'ok1', tipo: 'pc817', x: 50, y: 2 }, { k: 'ok2', tipo: 'pc817', x: 50, y: 12 }, { k: 'fp', tipo: 'panel-frontal-pc', x: 64, y: 4 },
+                { k: 'net', tipo: 'router', x: 28, y: 20 }
+            ],
+            cables: [
+                ['pc.USB2', 'u.USB', '5 V en reposo y serie'],
+                ['u.GPIO3', 'r.1', 'Pulsar'], ['r.2', 'ok1.A'], ['ok1.K', 'u.GND'],
+                ['ok1.C', 'fp.PWR_P', 'PWR_SW+'], ['ok1.E', 'fp.PWR_N', 'PWR_SW−'],
+                ['fp.PLED_P', 'ok2.A', 'PLED+'], ['fp.PLED_N', 'ok2.K', 'PLED−'], ['ok2.C', 'u.GPIO4', 'PC encendido'], ['ok2.E', 'u.GND'],
+                ['u.WIFI', 'net.P1', 'MQTT'], ['pc.LAN', 'net.P2', 'LAN']
+            ]
+        }
+    },
+    {
+        id: 'hab-modo-escritorio', placa: 'Shelly 1PM Mini', titulo: 'Modo escritorio automático según lo que consume el PC', ambito: 'Mi habitación', nivel: 'Intermedio', tiempo: '1 h 30 min', modelo: 'Sin modelo de IA',
+        resumen: 'Un Shelly 1PM Mini mide lo que consume el PC. Cuando pasa de unos 60 W, otro Shelly enciende la regleta de los periféricos (monitores, altavoces, flexo). Si el PC lleva diez minutos en reposo, la corta. No hay que instalar nada en el PC.',
+        esp32: 'Un script en el primer Shelly lee su potencia (Switch.GetStatus) cada 10 s y, con histéresis y un retardo, llama a Switch.Set del segundo Shelly. También puede encender la luz de fondo de WLED por HTTP.',
+        aviso: 'El relé del Shelly del PC no se apaga nunca: configúralo para que arranque encendido tras un corte y quita su control de la app. Los dos Shelly van sin tensión dentro de una caja de registro, no sueltos detrás de la mesa.',
+        material: [{ id: 'toma-230' }, { id: 'magnetotermico' }, { id: 'shelly-1pm-mini-g3', cantidad: 2 }, { id: 'base-enchufe', cantidad: 2 }, { id: 'router' }],
+        pasos: [
+            'Cablea los dos Shelly desde el mismo magnetotérmico: el primero alimenta la base del PC y el segundo la de los periféricos.',
+            'Mira en la app cuánto consume el PC apagado, en reposo y en uso, y elige los umbrales (por ejemplo, 20 W y 60 W).',
+            'En el primer Shelly, crea un script que lea apower con Shelly.call("Switch.GetStatus") cada 10 s.',
+            'Por encima de 60 W, enciende los periféricos con HTTP.GET al segundo Shelly. Por debajo de 20 W durante 10 minutos, apágalos.',
+            'Añade la luz de fondo de WLED a la misma regla para que el escritorio entero se encienda a la vez.'
+        ],
+        aprendizaje: ['La potencia dice mucho del estado de un equipo: apagado, en reposo o trabajando.', 'Con dos umbrales y un retardo (histéresis) la regla no rebota en el límite.'],
+        repos: [R.shelly, R.ha], docs: [doc('Shelly: componente Switch (RPC)', 'https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch'), doc('Shelly: API Gen2 y scripts', 'https://shelly-api-docs.shelly.cloud/gen2/')],
+        montaje: {
+            partes: [
+                { k: 'x', tipo: 'toma-230', x: 2, y: 2 }, { k: 'q', tipo: 'magnetotermico', x: 16, y: 2 },
+                { k: 'sh1', tipo: 'shelly-1pm-mini-g3', x: 26, y: 2 }, { k: 'b1', tipo: 'base-enchufe', x: 46, y: 4 },
+                { k: 'sh2', tipo: 'shelly-1pm-mini-g3', x: 26, y: 20 }, { k: 'b2', tipo: 'base-enchufe', x: 46, y: 22 },
+                { k: 'net', tipo: 'router', x: 60, y: 12 }
+            ],
+            cables: [
+                ['x.L', 'q.L_IN'], ['x.N', 'q.N_IN'],
+                ['q.L_OUT', 'sh1.L'], ['q.N_OUT', 'sh1.N'], ['sh1.O', 'b1.L', 'PC (siempre encendido)'], ['q.N_OUT', 'b1.N'], ['x.PE', 'b1.PE', 'Tierra'],
+                ['q.L_OUT', 'sh2.L'], ['q.N_OUT', 'sh2.N'], ['sh2.O', 'b2.L', 'Periféricos'], ['q.N_OUT', 'b2.N'], ['x.PE', 'b2.PE'],
+                ['sh1.WIFI', 'net.P1', 'Mide el PC'], ['sh2.WIFI', 'net.P2', 'Corta los periféricos']
+            ]
+        }
+    },
+    {
+        id: 'hab-bloqueo-pc', titulo: 'El PC se bloquea solo cuando te levantas', ambito: 'Mi habitación', nivel: 'Inicial', tiempo: '1 h', modelo: 'Sin modelo de IA',
+        resumen: 'Un sensor láser bajo el monitor mide a qué distancia estás. Si te vas más de 30 segundos, el ESP32-S3, que el PC ve como un teclado, pulsa Win+L. Además pita si te acercas demasiado a la pantalla.',
+        esp32: 'Se presenta como teclado HID por el USB nativo (USB-OTG), lee el VL53L1X por I²C (GPIO8/9) diez veces por segundo y hace sonar el zumbador por GPIO4.',
+        coral: 'Opcional: con la webcam y el Coral en el PC, la detección de caras evita que una silla o un respaldo cuenten como una persona.',
+        material: [{ id: 'pc-host' }, { id: ESP }, { id: 'vl53l1x' }, { id: 'zumbador' }],
+        pasos: [
+            'Activa «USB Mode: USB-OTG (TinyUSB)», conecta el puerto OTG al PC y prueba el ejemplo USBHIDKeyboard.',
+            'Pega el VL53L1X bajo el monitor mirando hacia la silla y mide la distancia sentado y con la silla vacía.',
+            'Si la distancia pasa de 1,2 m durante 30 s, envía Win+L (KEY_LEFT_GUI + «l»).',
+            'Cuando vuelvas, mueve el ratón con el HID para despertar la pantalla; la contraseña la sigues escribiendo tú.',
+            'Si la distancia baja de 45 cm más de un minuto, da dos pitidos cortos.'
+        ],
+        aprendizaje: ['El PC no necesita ningún programa: para él es un teclado más.', 'El VL53L1X mide hasta 4 m en la oscuridad y no graba imágenes.'],
+        repos: [R.arduino, gh('pololu/vl53l1x-arduino', 'Sensor de distancia láser')], docs: [doc('USB en arduino-esp32', 'https://docs.espressif.com/projects/arduino-esp32/en/latest/api/usb.html')],
+        montaje: {
+            partes: [{ k: 'pc', tipo: 'pc-host', x: 2, y: 2 }, { k: 'esp', tipo: ESP, x: 30, y: 2 }, { k: 'tof', tipo: 'vl53l1x', x: 46, y: 4 }, { k: 'bz', tipo: 'zumbador', x: 46, y: 14 }],
+            cables: [
+                ['pc.USB2', 'esp.USB_OTG', 'HID: teclado'],
+                ['tof.VIN', 'esp.3V3_1'], ['tof.GND', 'esp.GND_1'], ['tof.SDA', 'esp.GPIO8', 'I²C SDA'], ['tof.SCL', 'esp.GPIO9', 'I²C SCL'],
+                ['bz.VCC', 'esp.5V_1', '5 V del USB'], ['bz.IO', 'esp.GPIO4', 'Aviso de postura'], ['bz.GND', 'esp.GND_2']
+            ]
+        }
+    },
+    {
+        id: 'hab-vigilante-router', placa: 'Shelly 1PM Mini', titulo: 'Vigilante del router: lo reinicia si se cae internet', ambito: 'Mi habitación', nivel: 'Inicial', tiempo: '45 min', modelo: 'Sin modelo de IA',
+        resumen: 'El Shelly que alimenta el router comprueba cada minuto si hay internet. Si lleva cinco minutos sin conexión, corta la corriente del router 30 segundos y la devuelve. Así se arreglan solos los cuelgues de madrugada.',
+        esp32: 'Un script del propio Shelly hace HTTP.GET a dos direcciones de internet cada 60 s. Tras cinco fallos seguidos, llama a Switch.Set con toggle_after para apagar y volver a encender el router, y espera 10 minutos antes de reintentar.',
+        aviso: 'No conectes el Shelly a una regleta con otros equipos: solo lleva el alimentador del router. Limita los reinicios (como mucho tres por hora) para no dejar la red en bucle si el corte es de tu operador.',
+        material: [{ id: 'toma-230' }, { id: 'magnetotermico' }, { id: 'shelly-1pm-mini-g3' }, { id: 'base-enchufe' }, { id: 'router' }],
+        pasos: [
+            'Monta el Shelly en una caja entre la red y la base del alimentador del router, y configúralo para que arranque encendido.',
+            'Dale IP fija y comprueba que llega a internet: http://IP/rpc/HTTP.GET?url="http://connectivitycheck.gstatic.com/generate_204".',
+            'Crea el script que cuenta fallos seguidos y, al quinto, llama a Switch.Set con on=false y toggle_after=30.',
+            'Guarda cada reinicio con la hora en KVS para saber cuántas veces ha hecho falta.'
+        ],
+        aprendizaje: ['El Shelly sigue funcionando sin red: su script no depende del router que vigila.', 'toggle_after hace que el propio Shelly devuelva la corriente aunque pierda la Wi-Fi al apagar el router.'],
+        repos: [R.shelly, R.ha], docs: [doc('Shelly: componente Switch (RPC)', 'https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch'), doc('Shelly: API Gen2 y scripts', 'https://shelly-api-docs.shelly.cloud/gen2/')],
+        montaje: {
+            partes: [
+                { k: 'x', tipo: 'toma-230', x: 2, y: 2 }, { k: 'q', tipo: 'magnetotermico', x: 16, y: 2 }, { k: 'sh', tipo: 'shelly-1pm-mini-g3', x: 26, y: 2 },
+                { k: 'b', tipo: 'base-enchufe', x: 46, y: 4 }, { k: 'net', tipo: 'router', x: 26, y: 20 }
+            ],
+            cables: [
+                ['x.L', 'q.L_IN'], ['x.N', 'q.N_IN'], ['q.L_OUT', 'sh.L'], ['q.N_OUT', 'sh.N'],
+                ['sh.O', 'b.L', 'Alimentador del router'], ['q.N_OUT', 'b.N'], ['x.PE', 'b.PE', 'Tierra'],
+                ['sh.WIFI', 'net.P1', 'Comprueba internet']
+            ]
+        }
+    },
+    {
+        id: 'hab-panel-red', placa: CYD_NOMBRE, titulo: 'Servidor de casa con la Raspberry Pi y semáforo de la red', ambito: 'Mi habitación', nivel: 'Intermedio', tiempo: '3 h', modelo: 'Sin modelo de IA',
+        resumen: 'La Raspberry Pi hace de servidor de la habitación: Pi-hole bloquea la publicidad de toda la red, Home Assistant y Mosquitto reúnen los Shelly y los ESP32, y Uptime Kuma vigila los servicios. La CYD, en la mesa, enseña la latencia, lo que bloquea Pi-hole y un semáforo con su LED RGB.',
+        esp32: 'Cada 10 s hace ping al router y a internet, pide a Pi-hole sus estadísticas por la API REST, pinta los datos y un historial de 10 minutos, y pone el LED RGB en verde, ámbar o rojo.',
+        aviso: 'Si Pi-hole va a ser el DNS de toda la red, dale IP fija a la Raspberry Pi y deja un DNS secundario en el router por si se apaga.',
+        material: [{ id: PI }, { id: 'fuente-usbc' }, { id: CYD }, { id: 'router' }],
+        pasos: [
+            'Instala Raspberry Pi OS Lite y, con Docker, Pi-hole, Home Assistant, Mosquitto y Uptime Kuma.',
+            'En el router, pon la IP de la Raspberry Pi como DNS y comprueba en Pi-hole que llegan consultas.',
+            'Crea en Pi-hole una contraseña de aplicación para la CYD y ponla en main.cpp junto con su IP.',
+            'Descarga el proyecto en el panel Código y súbelo a la CYD.',
+            'En Uptime Kuma, vigila Home Assistant, el broker y los Shelly, y avisa por Telegram si alguno cae.'
+        ],
+        aprendizaje: ['Un DNS propio ve todas las consultas de la casa: es el mejor sitio para bloquear rastreadores.', 'La latencia al router mide la Wi-Fi; la latencia a internet, tu conexión.'],
+        repos: [gh('pi-hole/pi-hole', 'DNS que bloquea publicidad y rastreadores'), gh('AdguardTeam/AdGuardHome', 'Alternativa a Pi-hole'), gh('louislam/uptime-kuma', 'Monitor de servicios con avisos'), R.mosquitto, R.ha, gh('marian-craciunescu/ESP32Ping', 'Ping ICMP desde el ESP32'), R.tftespi],
+        docs: [doc('Pi-hole: API REST', 'https://docs.pi-hole.net/api/')],
+        montaje: {
+            partes: [
+                { k: 'ps', tipo: 'fuente-usbc', x: 2, y: 4 }, { k: 'pi', tipo: PI, x: 14, y: 2 },
+                { k: 'net', tipo: 'router', x: 42, y: 2 }, { k: 'cyd', tipo: CYD, x: 42, y: 16 }
+            ],
+            cables: [
+                ['ps.OUT', 'pi.PWR'], ['pi.ETH', 'net.P1', 'Ethernet: DNS y servicios'],
+                ['pi.USB2_1', 'cyd.USB', 'Alimentación'], ['cyd.WIFI', 'net.P2', 'Wi-Fi']
+            ]
+        }
+    },
+    {
+        id: 'hab-presencia-movil', placa: 'Raspberry Pi 4', titulo: 'La habitación sabe si estás en casa por tu móvil', ambito: 'Mi habitación', nivel: 'Avanzado', tiempo: '3 h', modelo: 'SSD MobileNet v2 (COCO) INT8',
+        resumen: 'Home Assistant, en la Raspberry Pi, mira si tu móvil está conectado al router. Cuando te vas, apaga la luz y activa la vigilancia con la cámara y el Coral. Cuando llegas, la desactiva y enciende la luz si es de noche.',
+        esp32: 'La Raspberry Pi ejecuta Home Assistant, que sigue al móvil por la integración del router o por ping, y Frigate, que analiza el RTSP de la Mercusys MC210 con el Coral. La lámpara va con el Shelly.',
+        coral: 'Detección de personas sobre el vídeo de la cámara en Frigate. Solo graba y avisa mientras no hay nadie en casa.',
+        aviso: 'Vigila solo tu propia casa y avisa a quien viva contigo de que hay una cámara. Con la vigilancia desactivada, gira la Mercusys a su posición de privacidad.',
+        material: [{ id: PI }, { id: 'fuente-usbc' }, { id: 'coral-usb' }, { id: 'mercusys-mc210' }, { id: 'router' }, { id: 'toma-230' }, { id: 'magnetotermico' }, { id: 'shelly-1pm-mini-g3' }, { id: 'interruptor-pared' }, { id: 'lampara' }],
+        pasos: [
+            'Reserva en el router una IP fija para tu móvil y desactiva en él la MAC aleatoria para tu Wi-Fi.',
+            'En Home Assistant, crea una persona con dos rastreadores: la app del móvil y un ping a su IP.',
+            'Instala Frigate con el Coral (detector edgetpu) y añade el RTSP de la cámara.',
+            'Automatiza: al irte, apaga el Shelly y activa la detección de Frigate; al llegar, desactívala y enciende la luz si ya es de noche.',
+            'Espera 10 minutos antes de dar a alguien por ido: los móviles cortan la Wi-Fi al dormir.'
+        ],
+        aprendizaje: ['Combinar dos rastreadores evita falsas ausencias: cada uno falla en momentos distintos.', 'Con el Coral, Frigate analiza la cámara a decenas de fps y casi sin carga para la Raspberry Pi.'],
+        repos: [R.ha, R.frigate, R.pycoral, R.shelly],
+        docs: [doc('Home Assistant: personas', 'https://www.home-assistant.io/integrations/person/'), doc('Home Assistant: ping', 'https://www.home-assistant.io/integrations/ping/'), doc('Frigate: detector Edge TPU', 'https://docs.frigate.video/configuration/object_detectors/')],
+        montaje: {
+            partes: [
+                { k: 'ps', tipo: 'fuente-usbc', x: 2, y: 4 }, { k: 'pi', tipo: PI, x: 14, y: 2 }, { k: 'tpu', tipo: 'coral-usb', x: 10, y: 40 },
+                { k: 'cam', tipo: 'mercusys-mc210', x: 42, y: 2 }, { k: 'net', tipo: 'router', x: 42, y: 26 },
+                { k: 'x', tipo: 'toma-230', x: 62, y: 2 }, { k: 'q', tipo: 'magnetotermico', x: 76, y: 2 }, { k: 'e', tipo: 'lampara', x: 100, y: 2 },
+                { k: 's', tipo: 'interruptor-pared', x: 66, y: 24 }, { k: 'sh', tipo: 'shelly-1pm-mini-g3', x: 86, y: 22 }
+            ],
+            cables: [
+                ['ps.OUT', 'pi.PWR'], ['tpu.USB', 'pi.USB3_1', 'Edge TPU'],
+                ['pi.ETH', 'net.P1', 'Home Assistant y Frigate'], ['cam.WIFI', 'net.P2', 'RTSP'], ['sh.WIFI', 'net.P3', 'RPC HTTP'],
+                ['x.L', 'q.L_IN'], ['x.N', 'q.N_IN'], ['q.L_OUT', 'sh.L'], ['q.N_OUT', 'sh.N'],
+                ['sh.O', 'e.L', 'Fase conmutada'], ['q.N_OUT', 'e.N'], ['q.L_OUT', 's.1'], ['s.2', 'sh.SW', 'Entrada SW']
+            ]
+        }
+    },
+    {
+        id: 'hab-consumo', placa: CYD_NOMBRE, titulo: 'Panel de consumo de la habitación y gasto en espera', ambito: 'Mi habitación', nivel: 'Inicial', tiempo: '1 h', modelo: 'Sin modelo de IA',
+        resumen: 'La CYD pregunta a cada Shelly cuánto consume, pinta una barra por equipo y calcula lo que costaría el mes a ese ritmo. Lo que lleva media hora encendido sin hacer nada (entre 0,5 y 15 W) sale en rojo. Tocando una fila, ese Shelly se enciende o se apaga.',
+        esp32: 'Cada 5 s llama a Switch.GetStatus de cada Shelly, guarda desde cuándo está cada carga en espera, pinta la lista y el total, y enciende el LED rojo de la placa si hay consumo fantasma.',
+        material: [{ id: CYD }, { id: 'fuente-5v' }, { id: 'toma-230' }, { id: 'magnetotermico' }, { id: 'shelly-1pm-mini-g3', cantidad: 2 }, { id: 'base-enchufe' }, { id: 'lampara' }, { id: 'router' }],
+        pasos: [
+            'Apunta la IP de cada Shelly (con reserva DHCP en el router) y escríbelas en la lista CARGAS de main.cpp.',
+            'Pon el precio de tu kWh en PRECIO_KWH.',
+            'Descarga el proyecto en el panel Código y súbelo a la CYD.',
+            'Ajusta los límites de «en espera» a tus equipos: un cargador olvidado gasta 0,5 – 2 W; unos altavoces encendidos, 5 – 10 W.'
+        ],
+        aprendizaje: ['Unos pocos vatios las 24 horas suman: 10 W todo el año son 88 kWh.', 'El Shelly mide la potencia real (apower), no la que pone en la etiqueta.'],
+        repos: [R.cyd, R.tftespi, R.json, R.shelly], docs: [doc('Shelly: componente Switch (RPC)', 'https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Switch')],
+        montaje: {
+            partes: [
+                { k: 'x', tipo: 'toma-230', x: 2, y: 2 }, { k: 'q', tipo: 'magnetotermico', x: 16, y: 2 },
+                { k: 'sh1', tipo: 'shelly-1pm-mini-g3', x: 26, y: 2 }, { k: 'b1', tipo: 'base-enchufe', x: 46, y: 4 },
+                { k: 'sh2', tipo: 'shelly-1pm-mini-g3', x: 26, y: 20 }, { k: 'e', tipo: 'lampara', x: 46, y: 22 },
+                { k: 'net', tipo: 'router', x: 60, y: 14 }, { k: 'cyd', tipo: CYD, x: 80, y: 2 }, { k: 'ps', tipo: 'fuente-5v', x: 80, y: 28 }
+            ],
+            cables: [
+                ['x.L', 'q.L_IN'], ['x.N', 'q.N_IN'],
+                ['q.L_OUT', 'sh1.L'], ['q.N_OUT', 'sh1.N'], ['sh1.O', 'b1.L', 'Escritorio'], ['q.N_OUT', 'b1.N'], ['x.PE', 'b1.PE', 'Tierra'],
+                ['q.L_OUT', 'sh2.L'], ['q.N_OUT', 'sh2.N'], ['sh2.O', 'e.L', 'Lámpara'], ['q.N_OUT', 'e.N'],
+                ['sh1.WIFI', 'net.P1', 'RPC HTTP'], ['sh2.WIFI', 'net.P2', 'RPC HTTP'], ['cyd.WIFI', 'net.P3', 'Wi-Fi'],
+                ['ps.V', 'cyd.VIN', '5 V'], ['ps.GND', 'cyd.GND_1']
+            ]
+        }
     }
 ];
 

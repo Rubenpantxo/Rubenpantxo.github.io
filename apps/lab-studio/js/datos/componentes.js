@@ -839,6 +839,34 @@ export const COMPONENTES = [
         enlaces: [doc('Guía de conversión de nivel (SparkFun)', 'https://learn.sparkfun.com/tutorials/bi-directional-logic-level-converter-hookup-guide')]
     },
     {
+        id: 'pc817', nombre: 'Optoacoplador PC817', corto: 'Optoacoplador PC817', fabricante: 'Sharp (y compatibles)', categoria: 'pasivos', precio: 0.3, ref: 'OK', w: 6, h: 6, dibujo: 'modulo', arte: { pcb: '#20232a', chip: 'PC817', etiqueta: 'opto' },
+        resumen: 'LED y fototransistor en el mismo encapsulado: cierra un contacto sin unir las masas',
+        descripcion: 'El GPIO enciende el LED interno (A – K) a través de una resistencia y el fototransistor (C – E) conduce como si fuera un pulsador. Sirve para «pulsar» el botón de encendido de un PC o para leer el LED de otro equipo sin compartir masa con él.',
+        aviso: 'El LED necesita resistencia en serie: 330 Ω desde 3,3 V dan unos 6 mA. El transistor aguanta 35 V y 50 mA: nunca lo uses con la red eléctrica.',
+        specs: [['Aislamiento', '5000 V eficaces entre entrada y salida'], ['LED', '1,2 V · 5 – 20 mA (máx. 50 mA)'], ['Transistor', '35 V · 50 mA · CTR 50 – 600 %'], ['Encapsulado', 'DIP-4']],
+        pines: [
+            pin('A', 'A', 0, 2, 'izq', 'pas', { nota: 'Ánodo del LED: al GPIO a través de la resistencia.' }),
+            pin('K', 'K', 0, 4, 'izq', 'pas', { nota: 'Cátodo del LED: a GND.' }),
+            pin('C', 'C', 6, 2, 'der', 'pas', { nota: 'Colector del fototransistor: al lado positivo del contacto.' }),
+            pin('E', 'E', 6, 4, 'der', 'pas', { nota: 'Emisor del fototransistor: al lado negativo (masa) del contacto.' })
+        ],
+        enlaces: [doc('Optoacoplador (Wikipedia)', 'https://es.wikipedia.org/wiki/Optoacoplador')]
+    },
+    {
+        id: 'panel-frontal-pc', nombre: 'Conector del panel frontal de la placa base (F_PANEL)', corto: 'Panel frontal PC', fabricante: 'Placa base del PC', categoria: 'pasivos', propio: true, precio: 0, ref: 'J', w: 10, h: 8, dibujo: 'modulo', arte: { pcb: '#1d2633', chip: 'F_PANEL', etiqueta: 'PWR · LED' },
+        resumen: 'Los pines del botón de encendido y del LED de la caja en la placa base',
+        descripcion: 'El botón de la caja solo une PWR_SW+ con PWR_SW− durante un instante, y el LED de encendido recibe tensión en PLED+ y PLED− mientras el PC está en marcha. Con dos optoacopladores se pulsa el botón y se lee el LED sin unir el PC a la electrónica.',
+        aviso: 'El orden de los pines cambia entre fabricantes: compruébalo en el manual de tu placa base. PWR_SW− y PLED− son masa del PC: no los unas al GND de otra placa.',
+        specs: [['PWR_SW', 'Contacto a masa con pull-up de 3,3 V en la placa base · un pulso de 0,2 – 0,5 s enciende o suspende; 5 s fuerzan el apagado'], ['PLED', '3,3 – 5 V con su resistencia en la placa base · 5 – 10 mA']],
+        pines: [
+            pin('PWR_P', 'PWR+', 0, 1, 'izq', 'pas', { nota: 'PWR_SW+: lado positivo del botón de encendido.' }),
+            pin('PWR_N', 'PWR−', 0, 3, 'izq', 'pas', { nota: 'PWR_SW−: masa del PC.' }),
+            pin('PLED_P', 'PLED+', 0, 5, 'izq', 'pas', { nota: 'Ánodo del LED de encendido: tiene tensión con el PC en marcha.' }),
+            pin('PLED_N', 'PLED−', 0, 7, 'izq', 'pas', { nota: 'Cátodo del LED de encendido.' })
+        ],
+        enlaces: []
+    },
+    {
         id: 'router', nombre: 'Router Wi-Fi / red local', corto: 'Router', fabricante: 'Genérico', categoria: 'red', propio: true, precio: 0, ref: 'NET', w: 14, h: 8, dibujo: 'router',
         resumen: 'La LAN que une cámaras, host, Shelly y ESP32-S3',
         descripcion: 'Representa la red local. Cada puerto es un enlace lógico (Wi-Fi o cable) hacia un dispositivo.',
@@ -877,6 +905,19 @@ export const COMPONENTES = [
         descripcion: 'Carga de ejemplo para el circuito de potencia.',
         specs: [['Potencia', '9 W · 70 – 100 mA a 230 V (factor de potencia 0,5 – 0,7)']],
         pines: [pin('L', 'L', 2, 9, 'aba', 'alim', { dom: 'ac', vmin: 110, vmax: 240, i: 80 }), pin('N', 'N', 4, 9, 'aba', 'neutro', { dom: 'ac' })],
+        enlaces: []
+    },
+    {
+        id: 'base-enchufe', nombre: 'Base de enchufe con su equipo enchufado', corto: 'Enchufe (carga)', fabricante: 'Genérico', categoria: 'potencia', precio: 3.5, ref: 'XS', w: 8, h: 8, dibujo: 'modulo', arte: { pcb: '#4a4d55', chip: '⏻', etiqueta: 'Schuko' },
+        resumen: 'Toma de corriente que alimenta un equipo: el PC, la regleta del escritorio o el router',
+        descripcion: 'Representa lo que cuelga de un Shelly o de un relé cuando la carga va enchufada. Para medir o cortar un equipo así, el Shelly va en una caja de registro entre la red y esta base, o se usa directamente un enchufe inteligente.',
+        aviso: 'La base admite 16 A, pero el Shelly que tiene delante manda: 8 A en el 1PM Mini. Toda la parte de 230 V se monta sin tensión y dentro de una caja.',
+        specs: [['Tensión', '230 V CA · 50 Hz'], ['Carga de ejemplo', '500 mA (≈ 115 W): un PC de sobremesa en reposo o una regleta de periféricos']],
+        pines: [
+            pin('L', 'L', 2, 8, 'aba', 'alim', { dom: 'ac', vmin: 110, vmax: 240, i: 500 }),
+            pin('N', 'N', 4, 8, 'aba', 'neutro', { dom: 'ac' }),
+            pin('PE', 'PE', 6, 8, 'aba', 'tierra', { dom: 'ac' })
+        ],
         enlaces: []
     },
     {
