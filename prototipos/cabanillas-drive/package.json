@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
-    "n8ao": "^2.0.1",
+    "n8ao": "^2.1.0",
     "postprocessing": "^6.39.6",
     "three": "^0.187.0"
   },
