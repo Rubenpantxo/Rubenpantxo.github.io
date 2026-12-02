@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://api.web3forms.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://api.web3forms.com">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Configura tu proyecto — Rubenpantxo</title>
+    <meta name="description" content="Define el alcance de tu web o app, consulta el precio orientativo y cuéntame qué necesitas. Sin registrarte y sin compromiso.">
+    <link rel="canonical" href="https://rubenpantxo.com/servicios/presupuesto.html">
+    <link rel="icon" href="../favicon.ico" sizes="any">
+    <link rel="stylesheet" href="../CSS/servicios.css">
+    <link rel="stylesheet" href="zonas/briefing-contacto.css">
+    <script>
+        (() => {
+            const params = new URLSearchParams(location.search);
+            try {
+                if (params.has('alcance')) {
+                    sessionStorage.removeItem('sv:caso');
+                    sessionStorage.removeItem('sv:perfil');
+                } else if (params.has('caso')) {
+                    const guardado = JSON.parse(sessionStorage.getItem('sv:caso') || 'null');
+                    if (!guardado || guardado.id !== params.get('caso')) {
+                        sessionStorage.removeItem('sv:caso');
+                        if (!params.has('perfil')) sessionStorage.removeItem('sv:perfil');
+                    }
+                    if (params.has('perfil')) sessionStorage.setItem('sv:perfil', params.get('perfil'));
+                } else if (params.has('perfil')) {
+                    sessionStorage.removeItem('sv:caso');
+                    sessionStorage.setItem('sv:perfil', params.get('perfil'));
+                }
+            } catch (error) {
+                console.warn('[presupuesto] No se pudo sincronizar la selección previa.', error);
+            }
+        })();
+    </script>
+    <script src="../js/consentimiento.js" defer></script>
+</head>
+<body class="sv-presupuesto-body">
+    <main id="servicios" class="sv-presupuesto-page" data-sv-tema="claro">
+        <div class="sv-wrap">
+            <nav class="sv-presupuesto-nav" aria-label="Navegación de presupuesto">
+                <a href="../index.html#casos"><span aria-hidden="true">←</span> Volver a los proyectos</a>
+                <a href="#contacto">Hablar del proyecto <span aria-hidden="true">↓</span></a>
+            </nav>
+
+            <header class="sv-hero sv-presupuesto-hero">
+                <button type="button" class="sv-theme" id="sv-theme" role="switch" aria-checked="false" aria-label="Modo oscuro">
+                    <span class="sv-theme-track" aria-hidden="true">
+                        <span class="sv-theme-knob">
+                            <svg class="sv-theme-ico sv-theme-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+                            <svg class="sv-theme-ico sv-theme-moon" viewBox="0 0 24 24"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/></svg>
+                        </span>
+                    </span>
+                    <span class="sv-theme-label" id="sv-theme-label">Claro</span>
+                </button>
+                <p class="sv-eyebrow">Tu proyecto, segunda parte</p>
+                <h1 class="sv-title" id="presupuesto-titulo">
+                    <span class="sv-line"><span>Ahora sí:</span></span>
+                    <span class="sv-line"><em>alcance y precio.</em></span>
+                </h1>
+                <div class="sv-hero-foot">
+                    <p class="sv-lead">Elige lo que necesitas y mira una estimación antes de contarme los detalles. El precio definitivo se acuerda contigo antes de empezar.</p>
+                </div>
+            </header>
+
+            <section id="sv-configurador" aria-label="Configurador de alcance y precio">
+                <p class="cfg-cargando" role="status">Preparando el configurador…</p>
+            </section>
+
+            <div id="contacto">
+                <section class="sv-contact sv-presupuesto-contacto" id="sv-contact" aria-labelledby="sv-contact-title">
+                    <div class="sv-contact-intro">
+                        <p class="sv-eyebrow">El siguiente paso</p>
+                        <h2 id="sv-contact-title">¿Lo hacemos realidad?</h2>
+                        <p>Cuéntame lo esencial. Revisaré tu idea y te responderé personalmente, sin compromiso.</p>
+                        <div class="sv-contact-links">
+                            <a href="mailto:rubenpantxo@gmail.com">rubenpantxo@gmail.com</a>
+                        </div>
+                    </div>
+                    <form id="sv-contact-form" hidden aria-hidden="true">
+                        <input type="hidden" name="access_key" value="b8e6ddd6-0aaf-4a87-9718-bd971f811088">
+                    </form>
+                </section>
+            </div>
+
+            <footer class="sv-presupuesto-footer">
+                <a href="../index.html#casos">← Seguir viendo proyectos</a>
+                <a href="../legal/privacidad.html">Privacidad</a>
+            </footer>
+        </div>
+    </main>
+    <script>
+        (() => {
+            const raiz = document.getElementById('servicios');
+            const boton = document.getElementById('sv-theme');
+            const etiqueta = document.getElementById('sv-theme-label');
+            let guardado = null;
+            try { guardado = localStorage.getItem('sv-tema'); } catch (error) {
+                console.warn('[presupuesto] No se pudo leer la preferencia de tema.', error);
+            }
+            const aplicar = (oscuro, persistir) => {
+                raiz.dataset.svTema = oscuro ? 'oscuro' : 'claro';
+                document.body.dataset.svTema = raiz.dataset.svTema;
+                boton.setAttribute('aria-checked', String(oscuro));
+                boton.setAttribute('aria-label', 'Modo oscuro');
+                etiqueta.textContent = oscuro ? 'Oscuro' : 'Claro';
+                if (persistir) {
+                    try { localStorage.setItem('sv-tema', oscuro ? 'oscuro' : 'claro'); } catch (error) {
+                        console.warn('[presupuesto] No se pudo guardar la preferencia de tema.', error);
+                    }
+                }
+            };
+            aplicar(guardado === 'oscuro', false);
+            boton.addEventListener('click', () => aplicar(boton.getAttribute('aria-checked') !== 'true', true));
+        })();
+    </script>
+    <script type="module" src="zonas/configurador.js"></script>
+    <script src="zonas/briefing-contacto.js" defer></script>
+</body>
+</html>

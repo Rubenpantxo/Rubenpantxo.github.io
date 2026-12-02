@@ -160,6 +160,17 @@
     stroke-linejoin: round;
     filter: drop-shadow(0 10px 26px color-mix(in srgb, var(--acc) 45%, transparent));
 }
+.svc-poster--illustration svg {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    fill: none;
+    stroke: none;
+    filter: none;
+}
+.svc-poster--illustration {
+    background: radial-gradient(ellipse at 70% 15%, color-mix(in srgb, var(--acc) 22%, transparent), transparent 60%);
+}
 .svc-poster img {
     width: 34%;
     max-width: 128px;

@@ -58,6 +58,7 @@ async function iniciar(raiz) {
 
     const admin = new URLSearchParams(location.search).has('admin');
     let estado = estadoDeArranque(datos);
+    publicarPerfil();
     let tocado = false;       // el visitante ya ha cambiado algo
     let enviado = false;
     let temporizadorAviso = 0;
@@ -103,7 +104,9 @@ async function iniciar(raiz) {
     });
 
     function cambiar(nuevo, origen, { silencioso = false } = {}) {
+        const perfilAnterior = estado.perfil;
         estado = normalizar(nuevo, datos);
+        if (estado.perfil !== perfilAnterior) publicarPerfil();
         if (!silencioso) {
             if (!tocado) evento('configurador_inicio', { origen });
             tocado = true;
@@ -112,6 +115,13 @@ async function iniciar(raiz) {
             programarAviso();
         }
         pintar();
+    }
+
+    function publicarPerfil() {
+        escribir('sessionStorage', 'sv:perfil', estado.perfil);
+        document.dispatchEvent(new CustomEvent('sv:perfil', {
+            detail: { id: estado.perfil, perfil: estado.perfil, origen: 'configurador' }
+        }));
     }
 
     /* ---------------------------------------------------- contexto */
@@ -320,14 +330,32 @@ async function iniciar(raiz) {
 let estadoPropio = false; // venía de la URL o de una visita anterior
 
 function estadoDeArranque(datos) {
-    const desdeUrl = deserializar(new URLSearchParams(location.search).get(PARAM), datos);
+    const parametros = new URLSearchParams(location.search);
+    const casoUrl = parametros.get('caso');
+    const perfilUrl = parametros.get('perfil');
+    if (!casoUrl && (parametros.has(PARAM) || perfilUrl)) {
+        try { sessionStorage.removeItem('sv:caso'); } catch { /* almacenamiento no disponible */ }
+    }
+    const desdeUrl = deserializar(parametros.get(PARAM), datos);
     if (desdeUrl) { estadoPropio = true; return desdeUrl; }
+
+    // Una elección explícita desde el catálogo/demos debe ganar a un borrador
+    // guardado anteriormente; el enlace compartido de alcance sigue teniendo prioridad.
+    let caso = null;
+    try { caso = JSON.parse(leer('sessionStorage', 'sv:caso') || 'null'); } catch { caso = null; }
+    if (casoUrl) {
+        const casoElegido = caso && caso.id === casoUrl ? estadoDeCaso(caso, datos) : estadoDeCaso({ negocio: casoUrl }, datos);
+        if (casoElegido) { estadoPropio = true; return casoElegido; }
+    }
+    if (perfilUrl && datos.perfiles.some(p => p.id === perfilUrl)) {
+        estadoPropio = true;
+        return normalizar({ perfil: perfilUrl, bloques: [] }, datos);
+    }
+
     const guardado = deserializar(leer('localStorage', CLAVE_LOCAL), datos);
     if (guardado) { estadoPropio = true; return guardado; }
 
     // Pistas de las zonas 1 y 2 que se emitieron antes de que cargáramos.
-    let caso = null;
-    try { caso = JSON.parse(leer('sessionStorage', 'sv:caso') || 'null'); } catch { caso = null; }
     const deCaso = caso && estadoDeCaso(caso, datos);
     if (deCaso) return deCaso;
     const perfil = leer('sessionStorage', 'sv:perfil');
