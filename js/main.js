@@ -450,7 +450,7 @@ function generateCalendar(year, month) {
       thisDate.getMonth() === selectedDate.getMonth() &&
       thisDate.getFullYear() === selectedDate.getFullYear()
     ) {
-      li.classList.add('ring', 'ring-blue-500');
+      li.classList.add('ring-3', 'ring-blue-500');
     }
     li.addEventListener('click', () => {
       selectedDate = thisDate;

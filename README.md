@@ -18,7 +18,7 @@ Hub estático que reúne aplicaciones, juegos y enlaces propios.
 ├── sitemap.xml             # Portada, demos y fichas de sistemas de diseño, páginas legales
 ├── site.webmanifest        # Nombre e iconos del sitio
 ├── favicon.ico
-├── tailwind.config.js      # Tailwind de la portada → CSS/tailwind.css (npm run css)
+├── tailwind.config.js      # Configuración heredada de la portada (CSS/tailwind.entrada.css)
 ├── CSS/                    # Estilos globales (legal.css: legales y 404; fuentes/: Kalam e Inter propias)
 ├── js/                     # consentimiento.js: aviso de cookies + GA4 · app.js: errores, eventos y PWA de las apps
 ├── img/                    # Logos, iconos del sitio, imagen al compartir (compartir.png) e iconos de las apps (apps/)
@@ -60,7 +60,7 @@ Hub estático que reúne aplicaciones, juegos y enlaces propios.
 ## Stack
 
 - HTML / CSS / JavaScript vanilla
-- Tailwind CSS compilado para la portada (`CSS/tailwind.css`): si añades clases nuevas a `index.html`, ejecuta `npm run css`
+- Tailwind CSS 4: la portada se compila con `npm run css`; Biblioteca e Instagram, con `npm run build`. La CLI se instala desde `@tailwindcss/cli`. Mínimos por navegador: Safari 16.4, Chrome 111 y Firefox 128.
 - Biblioteca e Instagram Downloader también se compilan (`npm install` una vez y `npm run build`); la CI avisa si algo generado no coincide con su fuente
 - Pruebas: `npm test` (servidor del Instagram Downloader con un yt-dlp falso)
 - Font Awesome vía CDN
