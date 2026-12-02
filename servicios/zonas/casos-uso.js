@@ -60,6 +60,8 @@ const ICONOS = {
 };
 
 const ILUSTRACIONES = {
+    'tienda-ropa': '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#321d2d"/><circle cx="285" cy="46" r="94" fill="#9d385d" opacity=".42"/><path d="M52 62h256M82 62v111m196-111v111" stroke="#e8b6c7" stroke-width="5" stroke-linecap="round"/><path d="M120 62v17m0 0-19 14 8 9 12-8 12 8 8-9-19-14m-19 23-7 44h52l-7-44" fill="#d95e88" stroke="#ffd8e5" stroke-width="3" stroke-linejoin="round"/><path d="M201 62v16m0 0-16 13 7 9 9-7 10 7 7-9-17-13m-16 29-8 41h48l-8-41" fill="#8a6dc4" stroke="#e4d8ff" stroke-width="3" stroke-linejoin="round"/><rect x="250" y="104" width="57" height="74" rx="7" fill="#fff0d9" transform="rotate(7 250 104)"/><circle cx="272" cy="111" r="4" fill="#321d2d"/><text x="280" y="137" text-anchor="middle" fill="#392635" font-size="10" font-weight="800">ALBA</text><text x="280" y="155" text-anchor="middle" fill="#bf3f6c" font-size="13" font-weight="900">29,90 €</text><rect x="40" y="30" width="107" height="25" rx="12" fill="#ff7ca3"/><text x="93" y="47" text-anchor="middle" fill="#351729" font-size="12" font-weight="800">NUEVA COLECCIÓN</text></svg>',
+    supermercado: '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#16342f"/><circle cx="294" cy="48" r="94" fill="#25836b" opacity=".38"/><path d="M45 160h268M57 77h246M57 116h246" stroke="#96c7b5" stroke-width="4" opacity=".7"/><path d="M69 48h82v28H69zm107 0h105v28H176zM69 87h94v28H69zm119 0h92v28h-92z" fill="#284c43" stroke="#6fae98" stroke-width="2"/><rect x="83" y="54" width="17" height="22" rx="4" fill="#f2bc4c"/><rect x="106" y="51" width="23" height="25" rx="8" fill="#eb6d57"/><path d="M198 69q7-20 15 0t15 0t15 0" fill="none" stroke="#f1d78a" stroke-width="5"/><path d="M84 101h19v14H84z" fill="#d05e48"/><circle cx="122" cy="105" r="9" fill="#84b95d"/><path d="M127 98q10-12 16-2" fill="none" stroke="#e1c75d" stroke-width="3"/><path d="M212 93h30v22h-30z" fill="#f1e7c8"/><path d="M216 98h22m-22 6h22m-22 6h16" stroke="#548477" stroke-width="2"/><path d="M142 174h75l-8 13h-59zM154 174l-9-39h77l-8 39" fill="none" stroke="#f0f3e8" stroke-width="5" stroke-linejoin="round"/><circle cx="157" cy="194" r="7" fill="#d6e0d8"/><circle cx="197" cy="194" r="7" fill="#d6e0d8"/><path d="M164 151h39" stroke="#f2bc4c" stroke-width="9" stroke-linecap="round"/><rect x="40" y="29" width="121" height="25" rx="12" fill="#4ce0b3"/><text x="100" y="46" text-anchor="middle" fill="#15302c" font-size="12" font-weight="800">COMPRA ONLINE</text></svg>',
     industria: '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#172733"/><circle cx="284" cy="50" r="92" fill="#28536a" opacity=".58"/><path d="M42 170h270v25H42z" fill="#344b55"/><path d="M64 166V87h65v79M129 166v-45h61v45M190 166V71h73v95" fill="#253b46" stroke="#90c6d6" stroke-width="3"/><path d="M75 100h42M75 117h42M75 134h42M201 91h50M201 108h50" stroke="#6b8790" stroke-width="4"/><path d="M217 146h20v20h-20z" fill="#ffb648"/><path d="m275 88 17-17 17 17v24h-34z" fill="#5fb4ff"/><circle cx="292" cy="85" r="6" fill="#fff"/><path d="M287 85h10M292 80v10" stroke="#172733" stroke-width="2"/><rect x="45" y="38" width="88" height="25" rx="12" fill="#5fb4ff"/><text x="89" y="55" text-anchor="middle" fill="#10212a" font-size="12" font-weight="800">PIEZA · 3D</text></svg>',
     'ajedrez-3d': '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#342719"/><circle cx="285" cy="52" r="94" fill="#8a6030" opacity=".4"/><g transform="translate(48 87) skewY(-12)"><path d="M0 18 123 0l82 38-122 24z" fill="#d6b77c"/><path d="m83 62 122-24v16L83 79z" fill="#75552e"/><path d="M0 18v15l83 46V62z" fill="#a57c43"/><path d="m41 12 41-6 28 13-41 7zM82 26l41-7 28 13-41 7zM41 39l41-7 28 13-41 7zM0 18l41-6 41 14-41 7z" fill="#f3e5c4" opacity=".9"/></g><path d="M252 158h59l-5 12h-49z" fill="#d6b77c"/><path d="M264 155c2-13 9-21 17-25-3-7-2-15 3-19 6-5 15 0 15 8 0 4-2 8-6 11 8 5 13 13 14 25z" fill="#f3e5c4" stroke="#fff1d2" stroke-width="2"/><circle cx="281" cy="107" r="13" fill="#d6b77c"/><rect x="45" y="37" width="91" height="25" rx="12" fill="#e0b860"/><text x="90" y="54" text-anchor="middle" fill="#302214" font-size="12" font-weight="800">10 NIVELES</text></svg>',
     logistica: '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#171c35"/><path d="M0 162 95 120l75 27 81-66 109 40v104H0z" fill="#263250"/><path d="M25 168c49-46 72-18 113-49s64 5 101-26 71-15 98-47" fill="none" stroke="#a08cff" stroke-width="5" stroke-dasharray="8 8"/><circle cx="337" cy="46" r="12" fill="#ffb648"/><circle cx="25" cy="168" r="9" fill="#4ce0b3"/><g transform="translate(118 83)"><path d="M0 18 51 0l54 21-52 20z" fill="#f0c271"/><path d="M0 18v48l53 24V41z" fill="#c68e47"/><path d="m53 41 52-20v48L53 90z" fill="#e0a957"/><path d="m52 15 23-8 27 11-24 9z" fill="#fff2d6"/><path d="M67 16h22" stroke="#715330" stroke-width="3"/></g><rect x="47" y="37" width="100" height="25" rx="12" fill="#a08cff"/><text x="97" y="54" text-anchor="middle" fill="#171c35" font-size="12" font-weight="800">EN RUTA · 24 H</text></svg>',
@@ -135,7 +137,7 @@ async function iniciar() {
     /* ----------------------------------------------------------------- tarjeta */
     function crearTarjeta(c) {
         const titId = `svc-t-${c.id}`;
-        const media = h('div', { class: 'svc-media' + (c.vista3d ? ' svc-media--3d' : '') });
+        const media = h('div', { class: 'svc-media' + (c.vista3d && !c.video ? ' svc-media--3d' : '') });
         const poster = h('div', { class: 'svc-poster' });
         if (ILUSTRACIONES[c.id]) {
             poster.classList.add('svc-poster--illustration');
@@ -146,7 +148,28 @@ async function iniciar() {
             poster.innerHTML = ICONOS[c.categoria] || ICONOS.web;
         }
         media.append(poster);
-        if (c.vista3d) {
+        if (c.video) {
+            const video = h('video', {
+                class: 'svc-video',
+                muted: true,
+                loop: true,
+                playsinline: true,
+                preload: 'none',
+                'aria-hidden': 'true'
+            });
+            video.dataset.src = c.video;
+            const control = h('button', {
+                type: 'button',
+                class: 'svc-video-toggle',
+                'aria-pressed': 'false',
+                'aria-label': `Reproducir vista previa de ${c.titulo}`,
+                text: '▶'
+            });
+            control.addEventListener('click', () => videos.alternar(video));
+            media.append(video, control);
+            videos.registrar(video, control, c.titulo);
+        }
+        if (c.vista3d && !c.video) {
             media.append(h('p', { class: 'svc-pista', 'aria-hidden': 'true', text: (c.demo && c.demo.pista) || 'Arrastra para girar' }));
             media.append(h('p', { class: 'svc-carga', 'aria-hidden': 'true' }, h('span'), 'Cargando 3D…'));
         }
@@ -174,7 +197,7 @@ async function iniciar() {
         const art = h('article', { class: 'svc-card' + (c.destacado ? ' svc-card--destacado' : ''), 'aria-labelledby': titId, style: `--acc:${c.acento}` }, media, cuerpo);
         if (c.destacado) art.prepend(h('span', { class: 'svc-badge', text: 'Destacado' }));
         const li = h('li', { 'data-cat': c.categoria, 'data-id': c.id, style: `--svc-vt:svc-${c.id}` }, art);
-        if (c.vista3d) escenas.registrar(c, media);
+        if (c.vista3d && !c.video) escenas.registrar(c, media);
         return { li, caso: c };
     }
 
@@ -437,11 +460,133 @@ const escenas = (() => {
     }
 
     document.addEventListener('visibilitychange', revisar);
-    if (SECCION) SECCION.addEventListener('sv:visor', e => pausar('visor', !!e.detail));
+    if (SECCION) SECCION.addEventListener('sv:visor', e => {
+        pausar('visor', !!e.detail);
+        videos.pausar('visor', !!e.detail);
+    });
     addEventListener('scroll', () => { if (!revisar.pendiente) { revisar.pendiente = true; requestAnimationFrame(() => { revisar.pendiente = false; revisar(); }); } }, { passive: true });
 
     return { registrar, revisar, pausar };
 })();
+
+function crearGestorVideos() {
+    const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+    const registradas = new Map();
+    const pausas = new Set();
+
+    function actualizarControl(registro) {
+        const enMarcha = !registro.video.paused && !registro.video.ended;
+        registro.control.setAttribute('aria-pressed', String(enMarcha));
+        registro.control.setAttribute('aria-label', `${enMarcha ? 'Pausar' : 'Reproducir'} vista previa de ${registro.titulo}`);
+        registro.control.textContent = enMarcha ? 'Ⅱ' : '▶';
+    }
+
+    function cargar(video) {
+        if (video.hasAttribute('src')) return;
+        video.src = new URL(video.dataset.src, document.baseURI).href;
+        video.load();
+    }
+
+    function distanciaAlCentro(video) {
+        const rect = video.getBoundingClientRect();
+        return Math.abs((rect.top + rect.bottom) / 2 - innerHeight / 2);
+    }
+
+    function reproducir(registro) {
+        if (!registro.video.hasAttribute('src')) cargar(registro.video);
+        if (!registro.video.paused || registro.autoplayBloqueado) return;
+        const intento = registro.video.play();
+        if (intento && typeof intento.catch === 'function') {
+            intento.catch(error => {
+                if (error.name === 'NotAllowedError') registro.autoplayBloqueado = true;
+                else if (error.name !== 'AbortError') console.warn(`[casos-uso] No se pudo reproducir ${registro.titulo}`, error);
+                actualizarControl(registro);
+            });
+        }
+    }
+
+    function sincronizar() {
+        const candidatas = [...registradas.values()]
+            .filter(r => r.visible && !r.error && !r.pausaUsuario)
+            .sort((a, b) => distanciaAlCentro(a.video) - distanciaAlCentro(b.video));
+        const manual = candidatas.find(r => r.manual);
+        const activa = pausas.size === 0 && document.visibilityState === 'visible';
+        const elegida = activa ? (manual || (!reducirMovimiento.matches ? candidatas[0] : null)) : null;
+
+        for (const registro of registradas.values()) {
+            if (registro === elegida) reproducir(registro);
+            else registro.video.pause();
+        }
+    }
+
+    function registrar(video, control, titulo) {
+        const registro = { video, control, titulo, visible: false, pausaUsuario: false, manual: false, error: false, autoplayBloqueado: false };
+        registradas.set(video, registro);
+        actualizarControl(registro);
+        video.addEventListener('loadeddata', () => video.classList.add('svc-video-listo'), { once: true });
+        video.addEventListener('play', () => actualizarControl(registro));
+        video.addEventListener('pause', () => actualizarControl(registro));
+        video.addEventListener('error', () => {
+            registro.error = true;
+            control.disabled = true;
+            control.setAttribute('aria-label', `Vista previa no disponible de ${titulo}`);
+            control.textContent = '×';
+            console.warn(`[casos-uso] No se pudo cargar el vídeo de ${titulo}`, video.currentSrc);
+        }, { once: true });
+        if (observador) observador.observe(video);
+        else evaluarVisibilidad();
+    }
+
+    function alternar(video) {
+        const registro = registradas.get(video);
+        if (!registro || registro.error) return;
+        if (!video.paused) {
+            registro.pausaUsuario = true;
+            registro.manual = false;
+        } else {
+            registro.pausaUsuario = false;
+            registro.manual = true;
+            registro.autoplayBloqueado = false;
+        }
+        sincronizar();
+    }
+
+    function pausar(motivo, si) {
+        if (si) pausas.add(motivo);
+        else pausas.delete(motivo);
+        sincronizar();
+    }
+
+    function evaluarVisibilidad() {
+        for (const registro of registradas.values()) {
+            const rect = registro.video.getBoundingClientRect();
+            registro.visible = rect.bottom >= -140 && rect.top <= innerHeight + 140;
+            if (registro.visible) cargar(registro.video);
+        }
+        sincronizar();
+    }
+
+    const observador = 'IntersectionObserver' in window ? new IntersectionObserver(entradas => {
+        for (const entrada of entradas) {
+            const registro = registradas.get(entrada.target);
+            if (!registro) continue;
+            registro.visible = entrada.isIntersecting;
+            if (registro.visible) cargar(registro.video);
+        }
+        sincronizar();
+    }, { rootMargin: '140px 0px' }) : null;
+
+    document.addEventListener('visibilitychange', sincronizar);
+    reducirMovimiento.addEventListener('change', sincronizar);
+    if (!observador) {
+        addEventListener('scroll', evaluarVisibilidad, { passive: true });
+        addEventListener('resize', evaluarVisibilidad);
+    }
+
+    return { registrar, alternar, pausar };
+}
+
+const videos = crearGestorVideos();
 
 /* Una escena: renderer, cámara, luz, modelo y giro con el dedo */
 function montarEscena({ THREE, RoundedBoxGeometry }, media, caso, alPerderContexto) {
