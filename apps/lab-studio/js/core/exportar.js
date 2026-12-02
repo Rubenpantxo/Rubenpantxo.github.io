@@ -120,12 +120,14 @@ lib_deps =
   bodmer/TFT_eSPI
   https://github.com/PaulStoffregen/XPT2046_Touchscreen.git
 
+; TFT_eSPI expects HSPI_HOST; Arduino-ESP32 4.x names that host SPI2_HOST.
 build_flags =
   -DUSER_SETUP_LOADED
   -DILI9341_2_DRIVER
   -DTFT_WIDTH=240
   -DTFT_HEIGHT=320
   -DUSE_HSPI_PORT
+  -DHSPI_HOST=SPI2_HOST
   -DTFT_MISO=12
   -DTFT_MOSI=13
   -DTFT_SCLK=14

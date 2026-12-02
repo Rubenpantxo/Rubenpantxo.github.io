@@ -395,6 +395,7 @@ test('ejemplos de la CYD: el código usa las macros del pines.h de su montaje', 
         const archivos = archivosEjemplo(p, CATALOGO);
         assert.deepEqual(archivos.slice(0, 3).map(a => a.nombre), ['platformio.ini', 'include/pines.h', 'src/main.cpp'], p.id);
         const [ini, h, main] = archivos.map(a => a.texto);
+        assert.match(ini, /^\s+-DHSPI_HOST=SPI2_HOST$/m, `${p.id}: falta el alias HSPI para Arduino-ESP32 4.x`);
         for (const l of p.ejemplo.libs) assert.ok(ini.includes('\n  ' + l + '\n'), `${p.id}: falta ${l} en lib_deps`);
         assert.match(ini, /XPT2046_Touchscreen/);
         const definidas = new Set([...h.matchAll(/^#define (\w+)/gm)].map(m => m[1]));
