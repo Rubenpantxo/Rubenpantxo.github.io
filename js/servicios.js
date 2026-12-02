@@ -6,8 +6,7 @@
 // - Interruptor claro / oscuro de la sección.
 // - Fallback de reveals para navegadores sin Scroll-driven
 //   Animations nativas (animation-timeline: view()).
-// - Formulario de contacto → Web3Forms si hay clave configurada,
-//   si no, mailto (comportamiento de siempre, nunca se rompe).
+// - El formulario heredado solo se activa si una página lo incluye.
 // El fondo WebGL vive aparte (js/servicios-gl.js) y escucha los
 // eventos sv:acento, sv:visor y sv:tema que se lanzan aquí.
 // ============================================================
@@ -250,26 +249,29 @@
             if (e.target === e.currentTarget || e.target.classList.contains('sv-v-stage')) cerrar();
         });
 
-        // "Quiero una así": cierra, elige el negocio en el formulario y baja hasta él
+        // "Quiero una así": conserva el sector y abre el configurador.
         el('sv-v-want').addEventListener('click', () => {
             const card = cards[actual];
-            const d = card && DEMOS[card.dataset.demo];
-            if (window.rpEvento && card) window.rpEvento('quiero_una_asi', { demo: card.dataset.demo, origen: 'visor' });
-            cerrar();
-            const select = el('sv-negocio');
-            if (select && d) {
-                const opcion = Array.from(select.options).find(o => o.text === d.negocio);
-                if (opcion) select.value = opcion.value;
-                select.classList.remove('is-picked');
-                void select.offsetWidth;
-                select.classList.add('is-picked');
-            }
-            const contacto = el('sv-contact');
-            setTimeout(() => {
-                if (contacto) contacto.scrollIntoView({ behavior: sinMovimiento.matches ? 'auto' : 'smooth', block: 'start' });
-                const nombre = el('sv-nombre');
-                if (nombre) setTimeout(() => nombre.focus({ preventScroll: true }), 650);
-            }, 120);
+            if (!card) return;
+            const demo = card.dataset.demo;
+            if (window.rpEvento) window.rpEvento('quiero_una_asi', { demo, origen: 'visor' });
+            const perfil = demo === 'industria' ? '3d' : demo === 'logistica' ? 'automatizacion' : 'web';
+            const url = new URL('servicios/presupuesto.html', location.href);
+            url.searchParams.set('caso', demo);
+            url.searchParams.set('perfil', perfil);
+            url.hash = 'configurador';
+            location.href = url.href;
+        });
+    }
+
+    const demoSelect = el('sv-demo-select');
+    const demoOpen = el('sv-demo-open');
+    if (demoSelect && demoOpen) {
+        demoOpen.addEventListener('click', () => {
+            const indice = cards.findIndex(card => card.dataset.demo === demoSelect.value);
+            if (indice >= 0 && abrir(indice)) return;
+            const card = cards.find(item => item.dataset.demo === demoSelect.value);
+            if (card) location.href = card.href;
         });
     }
 
@@ -287,7 +289,7 @@
     }
     let temaGuardado = null;
     try { temaGuardado = localStorage.getItem('sv-tema'); } catch (err) { /* modo privado */ }
-    aplicarTema(temaGuardado !== 'claro', false);
+    aplicarTema(temaGuardado === 'oscuro', false);
     if (tema) {
         // Sin View Transition: los colores ya transicionan en CSS y así el
         // interruptor responde en el mismo fotograma del clic

@@ -1,8 +1,7 @@
 // ============================================================
 // ZONA 01 · HERO Y SELECTOR INTERACTIVO
 // El visitante elige qué quiere conseguir (web/app, 3D o
-// automatización) y el hero cambia al instante: antetítulo,
-// titular, subtítulo, plazo, prueba y botones.
+// automatización) y el selector actualiza el filtro y el presupuesto.
 //
 // - El HTML del perfil por defecto ya viene pintado en index.html:
 //   este módulo solo añade la interactividad (sin JS el hero se ve
@@ -198,11 +197,6 @@ export function init(contenedor, opciones = {}) {
         if (foco) foco.focus({ preventScroll: true });
         return true;
     };
-    const irAlContacto = () => {
-        const ok = bajarA(document.getElementById('sv-contact'), document.getElementById('sv-nombre'));
-        if (ok) history.replaceState(null, '', '#contacto');
-        return ok;
-    };
     on(contenedor, 'click', e => {
         const a = e.target.closest('a[data-accion]');
         if (!a || !contenedor.contains(a)) return;
@@ -212,16 +206,14 @@ export function init(contenedor, opciones = {}) {
         evento('hero_cta', { perfil: actual, cta: tipo, accion });
         let hecho = false;
         if (accion === 'demos') {
-            hecho = bajarA(document.getElementById('sv-deck'));
+            hecho = bajarA(document.getElementById('sv-casos'));
         } else if (accion === 'demo') {
             // El visor de js/servicios.js se abre con el clic de la tarjeta
             const card = document.querySelector(`.sv-card[data-demo="${a.dataset.demo}"]`);
             if (card) { card.click(); hecho = true; }
         } else if (accion === 'presupuesto') {
             const conf = document.getElementById('sv-configurador');
-            hecho = conf ? bajarA(conf, conf.querySelector('input, select, button, [tabindex]')) : irAlContacto();
-        } else if (accion === 'contacto') {
-            hecho = irAlContacto();
+            hecho = conf ? bajarA(conf, conf.querySelector('input, select, button, [tabindex]')) : false;
         }
         if (hecho) e.preventDefault();
     });

@@ -37,9 +37,8 @@ export const PERFILES = {
         plazo: '4–10 semanas',
         plazoDepende: 'según cuántas pantallas tenga y si se conecta con tu TPV, stock o reservas',
         prueba: '8 demos de negocio que puedes probar ahora mismo',
-        cta: { texto: 'Quiero ver demos de mi sector', accion: 'demos', href: '#sv-deck' },
-        // «presupuesto» baja al configurador de alcance (#sv-configurador) si está; si no, al contacto
-        cta2: { texto: 'Pedir mi presupuesto', accion: 'presupuesto', href: '#contacto' },
+        cta: { texto: 'Quiero ver proyectos', accion: 'demos', href: '#sv-casos' },
+        cta2: { texto: 'Configurar mi proyecto', accion: 'presupuesto', href: 'servicios/presupuesto.html?perfil=web#configurador' },
         // Banco de titulares para futuras pruebas A/B (no se muestran)
         titularesAlternativos: [
             ['Tu negocio,', 'en el bolsillo de tus clientes.'],
@@ -59,7 +58,7 @@ export const PERFILES = {
         plazoDepende: 'según si ya tienes los modelos 3D o hay que crearlos',
         prueba: 'Cada una de las 8 demos gira alrededor de un objeto 3D en tiempo real',
         cta: { texto: 'Quiero ver ejemplos 3D', accion: 'demo', demo: 'industria', href: 'servicios/industria.html' },
-        cta2: { texto: 'Contarte mi producto', accion: 'contacto', href: '#contacto' },
+        cta2: { texto: 'Configurar mi proyecto', accion: 'presupuesto', href: 'servicios/presupuesto.html?perfil=3d#configurador' },
         titularesAlternativos: [
             ['Que lo vean', 'antes de comprarlo.'],
             ['Tu catálogo,', 'en tres dimensiones.'],
@@ -77,7 +76,7 @@ export const PERFILES = {
         plazo: '2–6 semanas',
         plazoDepende: 'según cuántos programas haya que conectar',
         prueba: 'Si los datos no deben salir de tu negocio, la IA puede funcionar en tu propio equipo',
-        cta: { texto: 'Quiero automatizar una tarea', accion: 'contacto', href: '#contacto' },
+        cta: { texto: 'Quiero automatizar una tarea', accion: 'presupuesto', href: 'servicios/presupuesto.html?perfil=automatizacion#configurador' },
         cta2: { texto: 'Ver un ejemplo', accion: 'demo', demo: 'logistica', href: 'servicios/logistica.html' },
         titularesAlternativos: [
             ['Lo repetitivo,', 'que se haga solo.'],
