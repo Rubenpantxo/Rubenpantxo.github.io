@@ -19,16 +19,16 @@
     const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
     const punteroFino = matchMedia('(hover: hover) and (pointer: fine)');
 
-    // Lo justo para el visor: el resto de cada negocio se ve probándolo.
+    // El visor identifica el negocio y deja que la demo hable por sí misma.
     const DEMOS = {
-        bar:       { nombre: 'Bar & Restaurante', inspira: 'Inspirado en las cartas de imprenta de toda la vida', rasgos: ['Mesa en 3D', 'Cuenta dividida', 'Reserva en el plano'], negocio: 'Bar / Restaurante' },
-        ropa:      { nombre: 'Tienda de ropa', inspira: 'Inspirado en las revistas de moda', rasgos: ['Prenda que se mueve', 'Probador por zonas', 'Revista que se compra'], negocio: 'Tienda de ropa' },
-        carne:     { nombre: 'Carnicería', inspira: 'Inspirado en los mostradores del mercado de abastos', rasgos: ['Báscula en 3D', 'Papel que se pliega', 'Turno en directo'], negocio: 'Carnicería / Alimentación' },
-        gym:       { nombre: 'Gimnasio & Entrenador', inspira: 'Inspirado en el marcador de una retransmisión deportiva', rasgos: ['Cuerpo en 3D', 'Series con récord', 'Clases sin colas'], negocio: 'Gimnasio / Entrenador personal' },
-        super:     { nombre: 'Supermercado', inspira: 'Inspirado en el lineal del súper de barrio y su cesta roja', rasgos: ['Cesta en 3D', 'Escanea y paga', 'Recoge a tu hora'], negocio: 'Supermercado / Comercio local' },
-        granja:    { nombre: 'Granja', inspira: 'Inspirado en las cestas de huerta, las granjas escuela y la agricultura de precisión', rasgos: ['Finca en 3D', 'Cesta de temporada', 'Sensores en la maqueta'], negocio: 'Granja / Explotación agraria' },
-        industria: { nombre: 'Industria', inspira: 'Inspirado en configuradores CAD, planos técnicos y gemelos digitales', rasgos: ['Pieza paramétrica 3D', 'Cotas que se estiran', 'Planta en gemelo'], negocio: 'Industria / Fábrica' },
-        logistica: { nombre: 'Logística', inspira: 'Inspirado en los cuadros de mando de flota y las etiquetas de envío', rasgos: ['Mapa en relieve 3D', 'Caja que se mide', 'Firma en ruta'], negocio: 'Logística / Transporte' }
+        bar:       { nombre: 'Bar & Restaurante' },
+        ropa:      { nombre: 'Tienda de ropa' },
+        carne:     { nombre: 'Carnicería' },
+        gym:       { nombre: 'Gimnasio & Entrenador' },
+        super:     { nombre: 'Supermercado' },
+        granja:    { nombre: 'Granja' },
+        industria: { nombre: 'Industria' },
+        logistica: { nombre: 'Logística' }
     };
 
     const cards = Array.from(section.querySelectorAll('.sv-card[data-demo]'));
@@ -106,13 +106,6 @@
         dialog.style.setProperty('--accent', acentoDe(card));
         el('sv-v-num').textContent = String(i + 1).padStart(2, '0');
         el('sv-v-name').textContent = nombre;
-        el('sv-v-inspo').textContent = d ? d.inspira : '';
-        const chips = el('sv-v-chips');
-        chips.replaceChildren(...(d ? d.rasgos : []).map(t => {
-            const li = document.createElement('li');
-            li.textContent = t;
-            return li;
-        }));
         el('sv-v-open').href = card.getAttribute('href');
         frameDemo.title = 'Demo interactiva: ' + nombre;
         Array.from(dots.children).forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false'));
@@ -249,52 +242,11 @@
             if (e.target === e.currentTarget || e.target.classList.contains('sv-v-stage')) cerrar();
         });
 
-        // "Quiero una así": conserva el sector y abre el configurador.
-        el('sv-v-want').addEventListener('click', () => {
-            const card = cards[actual];
-            if (!card) return;
-            const demo = card.dataset.demo;
-            if (window.rpEvento) window.rpEvento('quiero_una_asi', { demo, origen: 'visor' });
-            const perfil = demo === 'industria' ? '3d' : demo === 'logistica' ? 'automatizacion' : 'web';
-            const url = new URL('servicios/presupuesto.html', location.href);
-            url.searchParams.set('caso', demo);
-            url.searchParams.set('perfil', perfil);
-            url.hash = 'configurador';
-            location.href = url.href;
-        });
     }
 
-    const demoSelect = el('sv-demo-select');
-    const demoOpen = el('sv-demo-open');
-    if (demoSelect && demoOpen) {
-        demoOpen.addEventListener('click', () => {
-            const indice = cards.findIndex(card => card.dataset.demo === demoSelect.value);
-            if (indice >= 0 && abrir(indice)) return;
-            const card = cards.find(item => item.dataset.demo === demoSelect.value);
-            if (card) location.href = card.href;
-        });
-    }
-
-    /* ---------- Interruptor claro / oscuro ---------- */
-    const tema = document.getElementById('sv-theme');
-    const etiquetaTema = document.getElementById('sv-theme-label');
-    function aplicarTema(oscuro, guardar) {
-        section.dataset.svTema = oscuro ? 'oscuro' : 'claro';
-        if (tema) tema.setAttribute('aria-checked', oscuro ? 'true' : 'false');
-        if (etiquetaTema) etiquetaTema.textContent = oscuro ? 'Oscuro' : 'Claro';
-        section.dispatchEvent(new CustomEvent('sv:tema', { detail: oscuro ? 'oscuro' : 'claro' }));
-        if (guardar) {
-            try { localStorage.setItem('sv-tema', oscuro ? 'oscuro' : 'claro'); } catch (err) { /* modo privado */ }
-        }
-    }
-    let temaGuardado = null;
-    try { temaGuardado = localStorage.getItem('sv-tema'); } catch (err) { /* modo privado */ }
-    aplicarTema(temaGuardado === 'oscuro', false);
-    if (tema) {
-        // Sin View Transition: los colores ya transicionan en CSS y así el
-        // interruptor responde en el mismo fotograma del clic
-        tema.addEventListener('click', () => aplicarTema(tema.getAttribute('aria-checked') !== 'true', true));
-    }
+    /* ---------- Tema claro fijo de Servicios ---------- */
+    section.dataset.svTema = 'claro';
+    section.dispatchEvent(new CustomEvent('sv:tema', { detail: 'claro' }));
 
     /* ---------- Fallback de scroll-reveal ---------- */
     const nativeScrollTimeline = CSS.supports('animation-timeline: view()');

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "_nota": "Catálogo de la zona 02 (casos-uso.js). Añadir un trabajo = añadir una entrada a «casos». «metrica» y «testimonio» quedan en null hasta tener datos reales del cliente: la tarjeta solo los muestra si existen.",
+  "_nota": "Catálogo de la zona 02 (casos-uso.js). Añadir un trabajo = añadir una entrada a «casos». «metrica» y «testimonio» quedan en null hasta tener datos reales del cliente y no se muestran en las tarjetas.",
   "categorias": [
     { "id": "web", "nombre": "Web", "descripcion": "Webs y apps a medida para negocios" },
     { "id": "3d", "nombre": "3D", "descripcion": "Experiencias 3D y WebGL" },

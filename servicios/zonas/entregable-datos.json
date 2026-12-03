@@ -269,7 +269,7 @@
   "faq": [
     { "p": "¿De quién es la web cuando termina el proyecto?", "r": "Tuya. Te entrego el código, los diseños y la documentación, y el repositorio queda a tu nombre. El detalle va en el contrato." },
     { "p": "¿Y si mañana quiero cambiar de proveedor?", "r": "Puedes. La guía de despliegue y la de arquitectura están pensadas para que otra persona continúe sin tener que preguntarme nada." },
-    { "p": "¿Quién paga el alojamiento?", "r": "Lo contratas tú, a tu nombre, así no dependes de mí. Te ayudo a elegir y a dejarlo configurado." },
+    { "p": "¿Qué son el dominio y el alojamiento? ¿Quién los paga?", "r": "El dominio es la dirección (por ejemplo, tunegocio.com); el alojamiento es el servicio que mantiene la web disponible en internet. Son servicios externos al desarrollo: si el proyecto los necesita, se contratan a tu nombre y el proveedor cobra sus renovaciones o cuotas. En la propuesta te indico qué hace falta y el coste previsto." },
     { "p": "¿Qué pasa si algo falla después de publicar?", "r": "Durante el periodo de corrección de errores se arregla sin coste. Después puedes contratar mantenimiento o pedir cambios sueltos." }
   ]
 }
