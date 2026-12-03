@@ -2,13 +2,14 @@
  * ZONA 02 · CATÁLOGO Y CASOS DE USO
  *
  * Se monta en <section id="sv-casos" data-zona="casos-uso"> dentro de
- * #servicios (index.html); las selecciones de proyecto pasan al configurador.
+ * #servicios (index.html). Las tarjetas del catálogo no cargan demos hasta que
+ * el usuario las abre.
  *
  * Tres partes:
  *   1. Datos     → casos-uso.json (añadir un trabajo = añadir una entrada)
  *   2. Filtros   → chips Web / 3D / Herramientas + sector, con el filtro en la
  *                  URL (#casos, #casos-web, #casos-3d, #casos-herramientas)
- *   3. Escenas   → vista 3D de los casos destacados con Three.js cargado bajo
+ *   3. Escenas   → vistas 3D con Three.js cargado bajo
  *                  demanda (import() dinámico), creada al acercarse a pantalla,
  *                  máximo dos a la vez y liberada (contexto incluido) al salir
  *
@@ -16,9 +17,7 @@
  *   escucha  'sv:perfil'  detail { id: 'web' | '3d' | 'automatizacion' }
  *            (y sessionStorage 'sv:perfil', texto plano con el id)
  *   lanza    'sv:caso'    detail { id, nombre, categoria, negocio, bloques, origen }
- *            origen 'demo' al abrir una demo, 'catalogo' (cancelable) al pulsar
- *            «Quiero algo así». También se guarda en sessionStorage 'sv:caso'.
- *            Si nadie llama a preventDefault(), abre el configurador con el caso.
+ *            origen 'demo' al abrir una demo. También se guarda en sessionStorage 'sv:caso'.
  *
  * ?debug en la URL muestra los fps de cada vista 3D.
  */
@@ -91,10 +90,7 @@ async function iniciar() {
 
     /* ---------------------------------------------------------------- marcado */
     const cabecera = h('header', { class: 'svc-cabecera' },
-        h('p', { class: 'svc-eyebrow', text: 'Casos de uso' }),
-        h('h3', { class: 'svc-titulo', id: 'svc-titulo' }, 'Trabajos que ', h('em', { text: 'puedes tocar.' })),
-        h('p', { class: 'svc-lead', text: 'Cada caso cuenta el problema, lo que se hizo y qué cambia. Los destacados se giran con el dedo; todos se abren y se prueban aquí mismo.' })
-    );
+        h('h3', { class: 'svc-titulo', id: 'svc-titulo' }, 'Más proyectos'));
 
     const chips = h('div', { class: 'svc-chips', role: 'group', 'aria-label': 'Filtrar por tipo de trabajo' });
     const opcionesCat = [{ id: 'todos', nombre: 'Todos' }, ...categorias];
@@ -137,6 +133,7 @@ async function iniciar() {
     /* ----------------------------------------------------------------- tarjeta */
     function crearTarjeta(c) {
         const titId = `svc-t-${c.id}`;
+        const metaId = `svc-meta-${c.id}`;
         const media = h('div', { class: 'svc-media' + (c.vista3d && !c.video ? ' svc-media--3d' : '') });
         const poster = h('div', { class: 'svc-poster' });
         if (ILUSTRACIONES[c.id]) {
@@ -158,45 +155,36 @@ async function iniciar() {
                 'aria-hidden': 'true'
             });
             video.dataset.src = c.video;
-            const control = h('button', {
-                type: 'button',
-                class: 'svc-video-toggle',
-                'aria-pressed': 'false',
-                'aria-label': `Reproducir vista previa de ${c.titulo}`,
-                text: '▶'
-            });
-            control.addEventListener('click', () => videos.alternar(video));
-            media.append(video, control);
-            videos.registrar(video, control, c.titulo);
+            media.append(video);
+            videos.registrar(video, c.titulo);
         }
         if (c.vista3d && !c.video) {
             media.append(h('p', { class: 'svc-pista', 'aria-hidden': 'true', text: (c.demo && c.demo.pista) || 'Arrastra para girar' }));
             media.append(h('p', { class: 'svc-carga', 'aria-hidden': 'true' }, h('span'), 'Cargando 3D…'));
         }
 
-        const meta = h('p', { class: 'svc-meta' },
+        const meta = h('p', { class: 'svc-meta', id: metaId },
             h('span', { class: 'svc-cat', text: nombreCat[c.categoria] }),
             h('span', { text: ` · ${c.sector}${c.anio ? ' · ' + c.anio : ''}` }));
+        media.append(meta);
         const cuerpo = h('div', { class: 'svc-cuerpo' },
-            meta,
-            h('h4', { class: 'svc-nombre', id: titId, text: c.titulo }),
-            h('p', { class: 'svc-resumen', text: c.resumen }),
-            h('p', { class: 'svc-resultado' }, h('strong', { text: c.metrica || 'Resultado' }), ' ', c.resultado),
-            h('ul', { class: 'svc-tec', 'aria-label': 'Tecnologías' }, c.tecnologias.map(t => h('li', { text: t }))));
+            h('h4', { class: 'svc-nombre', id: titId, text: c.titulo }));
 
-        const probar = h('a', { class: 'svc-btn svc-btn--sec', href: c.demo ? c.demo.url : c.enlace, 'aria-describedby': titId }, 'Probar demo');
-        probar.addEventListener('click', e => {
-            if (!dialogo.soportado) return; // sin <dialog>: el enlace abre la demo
+        const href = c.demo ? c.demo.url : c.enlace;
+        const art = h('a', {
+            class: 'svc-card',
+            href,
+            'aria-labelledby': titId,
+            'aria-describedby': metaId,
+            'aria-haspopup': 'dialog',
+            style: `--acc:${c.acento}`
+        }, media, cuerpo);
+        art.addEventListener('click', e => {
+            if (!dialogo.soportado || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
-            dialogo.abrir(c, probar);
+            dialogo.abrir(c, art);
         });
-        const quiero = h('button', { type: 'button', class: 'svc-btn', 'aria-describedby': titId }, 'Quiero algo así ', h('span', { 'aria-hidden': 'true', text: '→' }));
-        quiero.addEventListener('click', () => quieroAlgoAsi(c));
-        cuerpo.append(h('div', { class: 'svc-acciones' }, probar, quiero));
-
-        const art = h('article', { class: 'svc-card' + (c.destacado ? ' svc-card--destacado' : ''), 'aria-labelledby': titId, style: `--acc:${c.acento}` }, media, cuerpo);
-        if (c.destacado) art.prepend(h('span', { class: 'svc-badge', text: 'Destacado' }));
-        const li = h('li', { 'data-cat': c.categoria, 'data-id': c.id, style: `--svc-vt:svc-${c.id}` }, art);
+        const li = h('li', { 'data-cat': c.categoria, 'data-id': c.id }, art);
         if (c.vista3d && !c.video) escenas.registrar(c, media);
         return { li, caso: c };
     }
@@ -290,7 +278,7 @@ async function iniciar() {
         else abrir();
     }
 
-    /* ------------------------------------------------- «Quiero algo así» y demo */
+    /* ------------------------------------------------ registro y diálogo demo */
     function detalleCaso(c, origen) {
         return { id: c.id, nombre: c.titulo, categoria: c.categoria, negocio: c.negocio || null, bloques: c.bloques || [], origen };
     }
@@ -301,38 +289,19 @@ async function iniciar() {
         document.dispatchEvent(ev);
         return ev;
     }
-    function quieroAlgoAsi(c) {
-        evento('quiero_algo_asi', { caso: c.id, origen: 'catalogo' });
-        if (dialogo.abierto()) dialogo.cerrar();
-        const ev = anunciarCaso(c, 'catalogo');
-        if (!ev.defaultPrevented) irAlPresupuesto(c);
-    }
-
-    function irAlPresupuesto(c) {
-        const url = new URL('servicios/presupuesto.html', location.href);
-        url.searchParams.set('caso', c.id);
-        url.hash = 'configurador';
-        location.href = url.href;
-    }
-
     /* ------------------------------------------------------------ diálogo demo */
     function crearDialogo() {
         const el = h('dialog', { class: 'svc-dlg', 'aria-labelledby': 'svc-dlg-titulo' });
         const soportado = typeof el.showModal === 'function';
         const frame = h('iframe', { title: 'Demo interactiva', loading: 'lazy' });
         const carga = h('div', { class: 'svc-dlg-carga', 'aria-hidden': 'true' }, h('span'));
-        const meta = h('p', { class: 'svc-meta' });
         const titulo = h('h3', { class: 'svc-dlg-titulo', id: 'svc-dlg-titulo' });
-        const historia = h('dl', { class: 'svc-historia' });
-        const tec = h('ul', { class: 'svc-tec', 'aria-label': 'Tecnologías' });
-        const cita = h('blockquote', { class: 'svc-cita', hidden: true });
-        const quiero = h('button', { type: 'button', class: 'svc-btn' }, 'Quiero algo así ', h('span', { 'aria-hidden': 'true', text: '→' }));
         const nueva = h('a', { class: 'svc-btn svc-btn--sec', target: '_blank', rel: 'noopener', 'data-evento': 'caso_pantalla_completa' }, 'Pantalla completa ', h('span', { 'aria-hidden': 'true', text: '↗' }));
         const cerrarBtn = h('button', { type: 'button', class: 'svc-dlg-cerrar', 'aria-label': 'Cerrar la demo', text: '✕' });
         el.append(
             h('div', { class: 'svc-dlg-caja' },
                 h('div', { class: 'svc-dlg-demo' }, carga, frame),
-                h('div', { class: 'svc-dlg-info' }, meta, titulo, historia, tec, cita, h('div', { class: 'svc-acciones' }, quiero, nueva))),
+                h('div', { class: 'svc-dlg-info' }, titulo, nueva)),
             cerrarBtn);
 
         let actual = null;
@@ -347,27 +316,20 @@ async function iniciar() {
             actual = null;
         });
         el.addEventListener('click', e => { if (e.target === el) cerrar(); });
-        quiero.addEventListener('click', () => { if (actual) quieroAlgoAsi(actual); });
 
         function abrir(c, desde) {
             actual = c;
             origen = desde;
             el.style.setProperty('--acc', c.acento);
-            meta.replaceChildren(h('span', { class: 'svc-cat', text: nombreCat[c.categoria] }), ` · ${c.sector}`);
             titulo.textContent = c.titulo;
-            historia.replaceChildren(
-                h('dt', { text: 'El reto' }), h('dd', { text: c.reto }),
-                h('dt', { text: 'Lo que se hizo' }), h('dd', { text: c.solucion }),
-                h('dt', { text: 'Qué cambia' }), h('dd', {}, c.metrica ? h('strong', { text: c.metrica + ' · ' }) : null, c.resultado));
-            tec.replaceChildren(...c.tecnologias.map(t => h('li', { text: t })));
-            cita.hidden = !c.testimonio;
-            if (c.testimonio) cita.textContent = `«${c.testimonio}»`;
-            nueva.href = c.enlace;
+            const url = c.demo ? c.demo.url : c.enlace;
+            nueva.href = url;
+            frame.title = `Demo interactiva: ${c.titulo}`;
             nueva.setAttribute('data-evento-caso', c.id);
             el.classList.remove('is-cargado');
             escenas.pausar('dialogo', true);
             el.showModal();
-            frame.src = c.demo.url;
+            frame.src = url;
             evento('caso_demo_abierta', { caso: c.id, categoria: c.categoria });
             anunciarCaso(c, 'demo');
             cerrarBtn.focus();
@@ -474,13 +436,6 @@ function crearGestorVideos() {
     const registradas = new Map();
     const pausas = new Set();
 
-    function actualizarControl(registro) {
-        const enMarcha = !registro.video.paused && !registro.video.ended;
-        registro.control.setAttribute('aria-pressed', String(enMarcha));
-        registro.control.setAttribute('aria-label', `${enMarcha ? 'Pausar' : 'Reproducir'} vista previa de ${registro.titulo}`);
-        registro.control.textContent = enMarcha ? 'Ⅱ' : '▶';
-    }
-
     function cargar(video) {
         if (video.hasAttribute('src')) return;
         video.src = new URL(video.dataset.src, document.baseURI).href;
@@ -500,18 +455,16 @@ function crearGestorVideos() {
             intento.catch(error => {
                 if (error.name === 'NotAllowedError') registro.autoplayBloqueado = true;
                 else if (error.name !== 'AbortError') console.warn(`[casos-uso] No se pudo reproducir ${registro.titulo}`, error);
-                actualizarControl(registro);
             });
         }
     }
 
     function sincronizar() {
         const candidatas = [...registradas.values()]
-            .filter(r => r.visible && !r.error && !r.pausaUsuario)
+            .filter(r => r.visible && !r.error)
             .sort((a, b) => distanciaAlCentro(a.video) - distanciaAlCentro(b.video));
-        const manual = candidatas.find(r => r.manual);
         const activa = pausas.size === 0 && document.visibilityState === 'visible';
-        const elegida = activa ? (manual || (!reducirMovimiento.matches ? candidatas[0] : null)) : null;
+        const elegida = activa && !reducirMovimiento.matches ? candidatas[0] : null;
 
         for (const registro of registradas.values()) {
             if (registro === elegida) reproducir(registro);
@@ -519,36 +472,17 @@ function crearGestorVideos() {
         }
     }
 
-    function registrar(video, control, titulo) {
-        const registro = { video, control, titulo, visible: false, pausaUsuario: false, manual: false, error: false, autoplayBloqueado: false };
+    function registrar(video, titulo) {
+        const registro = { video, titulo, visible: false, error: false, autoplayBloqueado: false };
         registradas.set(video, registro);
-        actualizarControl(registro);
         video.addEventListener('loadeddata', () => video.classList.add('svc-video-listo'), { once: true });
-        video.addEventListener('play', () => actualizarControl(registro));
-        video.addEventListener('pause', () => actualizarControl(registro));
         video.addEventListener('error', () => {
+            if (video.error && video.error.code === 1) return;
             registro.error = true;
-            control.disabled = true;
-            control.setAttribute('aria-label', `Vista previa no disponible de ${titulo}`);
-            control.textContent = '×';
             console.warn(`[casos-uso] No se pudo cargar el vídeo de ${titulo}`, video.currentSrc);
         }, { once: true });
         if (observador) observador.observe(video);
         else evaluarVisibilidad();
-    }
-
-    function alternar(video) {
-        const registro = registradas.get(video);
-        if (!registro || registro.error) return;
-        if (!video.paused) {
-            registro.pausaUsuario = true;
-            registro.manual = false;
-        } else {
-            registro.pausaUsuario = false;
-            registro.manual = true;
-            registro.autoplayBloqueado = false;
-        }
-        sincronizar();
     }
 
     function pausar(motivo, si) {
@@ -561,7 +495,6 @@ function crearGestorVideos() {
         for (const registro of registradas.values()) {
             const rect = registro.video.getBoundingClientRect();
             registro.visible = rect.bottom >= -140 && rect.top <= innerHeight + 140;
-            if (registro.visible) cargar(registro.video);
         }
         sincronizar();
     }
@@ -571,7 +504,6 @@ function crearGestorVideos() {
             const registro = registradas.get(entrada.target);
             if (!registro) continue;
             registro.visible = entrada.isIntersecting;
-            if (registro.visible) cargar(registro.video);
         }
         sincronizar();
     }, { rootMargin: '140px 0px' }) : null;
@@ -583,12 +515,12 @@ function crearGestorVideos() {
         addEventListener('resize', evaluarVisibilidad);
     }
 
-    return { registrar, alternar, pausar };
+    return { registrar, pausar };
 }
 
 const videos = crearGestorVideos();
 
-/* Una escena: renderer, cámara, luz, modelo y giro con el dedo */
+/* Una escena: renderer, cámara, luz y modelo con giro automático */
 function montarEscena({ THREE, RoundedBoxGeometry }, media, caso, alPerderContexto) {
     const canvas = document.createElement('canvas');
     canvas.className = 'svc-canvas';
@@ -635,29 +567,6 @@ function montarEscena({ THREE, RoundedBoxGeometry }, media, caso, alPerderContex
     const ro = new ResizeObserver(ajustar);
     ro.observe(media);
 
-    /* giro con el dedo (horizontal gira; vertical deja hacer scroll) */
-    let arrastre = null, vel = 0;
-    const abajo = e => {
-        arrastre = { x: e.clientX, y: e.clientY, rx: grupo.rotation.x };
-        media.classList.add('is-tocado');
-        canvas.setPointerCapture(e.pointerId);
-    };
-    const mover = e => {
-        if (!arrastre) return;
-        const dx = e.clientX - arrastre.x;
-        const dy = e.clientY - arrastre.y;
-        vel = dx * .012;
-        grupo.rotation.y += vel;
-        grupo.rotation.x = Math.max(-.6, Math.min(1, arrastre.rx + dy * .006));
-        arrastre.x = e.clientX;
-        pedir();
-    };
-    const arriba = () => { arrastre = null; };
-    canvas.addEventListener('pointerdown', abajo);
-    canvas.addEventListener('pointermove', mover);
-    canvas.addEventListener('pointerup', arriba);
-    canvas.addEventListener('pointercancel', arriba);
-
     /* contexto perdido: se libera y queda la imagen de respaldo */
     const perdido = e => { e.preventDefault(); liberar(); alPerderContexto(); };
     canvas.addEventListener('webglcontextlost', perdido);
@@ -666,18 +575,13 @@ function montarEscena({ THREE, RoundedBoxGeometry }, media, caso, alPerderContex
     let fpsEl = null, frames = 0, tFps = performance.now();
     if (DEBUG) { fpsEl = document.createElement('span'); fpsEl.className = 'svc-fps'; media.append(fpsEl); }
 
-    // Bucle de render solo mientras hace falta: con la escena visible y, si se
-    // pide menos movimiento, solo durante el gesto y su inercia.
+    // Render continuo solo en escenas visibles y con movimiento permitido.
     let animando = false, corriendo = false;
     const reloj = new THREE.Clock();
-    const hayMovimiento = () => !sinMovimiento.matches || arrastre || Math.abs(vel) > .0005;
+    const hayMovimiento = () => !sinMovimiento.matches;
     function cuadro() {
         const dt = Math.min(reloj.getDelta(), .05);
-        if (!arrastre) {
-            vel *= .92;
-            grupo.rotation.y += vel;
-            if (!sinMovimiento.matches) grupo.rotation.y += dt * .45;
-        }
+        if (!sinMovimiento.matches) grupo.rotation.y += dt * .45;
         renderer.render(escena, camara);
         if (fpsEl) {
             frames++;
@@ -716,7 +620,7 @@ function montarEscena({ THREE, RoundedBoxGeometry }, media, caso, alPerderContex
         renderer = null;
         canvas.remove();
         if (fpsEl) fpsEl.remove();
-        media.classList.remove('con-3d', 'is-tocado');
+        media.classList.remove('con-3d');
     }
 
     return { animar, liberar };

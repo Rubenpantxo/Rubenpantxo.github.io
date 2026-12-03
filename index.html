@@ -259,6 +259,8 @@
            animación) y todo lo pulsable enseña el foco */
         .icon-hidden, .social-hidden { visibility: hidden; transition-property: transform, opacity, visibility; }
         body.section-open .nav-item:not(.active) { visibility: hidden; transition-property: all, visibility; }
+        body.servicios-open > .max-w-7xl > header { padding-top: 2rem; padding-bottom: .25rem; }
+        body.servicios-open #main-nav { margin-top: .5rem; }
         .nav-item:focus-visible, .corner-icon:focus-visible, .category-card:focus-visible,
         .link-card-neumorph:focus-visible, .neumorph-button:focus-visible, #social-links a:focus-visible {
             outline: 3px solid #1a73e8; outline-offset: 3px;
@@ -377,8 +379,8 @@
         <main id="content-container" class="mt-16">
 
             <!-- ============================================================
-                 SECCIÓN SERVICIOS — proyectos interactivos y catálogo de casos.
-                 Las demos se abren en el visor (js/servicios.js).
+                 SECCIÓN SERVICIOS — entrada compacta y tarjetas visuales.
+                 Las demos se abren bajo demanda (js/servicios.js).
                  ============================================================ -->
             <section id="servicios" class="content-section content-hidden" aria-labelledby="servicios-title" data-sv-tema="claro">
                 <div class="sv-wrap">
@@ -387,30 +389,13 @@
 
                     <!-- HERO -->
                     <header class="sv-hero">
-                        <p class="sv-eyebrow" data-hs="antetitulo">Webs &amp; apps a medida</p>
                         <h2 id="servicios-title" class="sv-title">
-                            <span class="sv-line" style="--d:0"><span data-hs="titulo-1">Tu negocio,</span></span>
-                            <span class="sv-line" style="--d:1"><em data-hs="titulo-2">en una app.</em></span>
+                            <span>Aplicaciones para tu negocio</span>
                         </h2>
-                        <button type="button" class="sv-theme" id="sv-theme" role="switch" aria-checked="false" aria-label="Modo oscuro">
-                            <span class="sv-theme-track" aria-hidden="true">
-                                <span class="sv-theme-knob">
-                                    <svg class="sv-theme-ico sv-theme-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-                                    <svg class="sv-theme-ico sv-theme-moon" viewBox="0 0 24 24"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/></svg>
-                                </span>
-                            </span>
-                            <span class="sv-theme-label" id="sv-theme-label">Claro</span>
-                        </button>
-                        <div class="sv-hero-foot">
-                            <p class="sv-lead">Explora proyectos interactivos y descubre lo que podrías conseguir para tu negocio.</p>
-                            <div class="sv-hero-bar">
-                                <a class="sv-sistemas-link" href="#sv-casos">Ver proyectos <span aria-hidden="true">↓</span></a>
-                            </div>
-                        </div>
                     </header>
 
-                    <!-- Los enlaces se conservan como fuente del visor; la selección visible es compacta. -->
-                    <ul class="sv-deck" id="sv-deck" aria-hidden="true" hidden>
+                    <!-- Tarjetas visuales principales; cada una abre su demo completa. -->
+                    <ul class="sv-deck" id="sv-deck" aria-label="Aplicaciones para distintos negocios">
 
                         <!-- 01 · BAR: pizarra de tiza en marco de madera -->
                         <li style="--i:0">
@@ -427,11 +412,9 @@
                                     </svg>
                                     <span class="sv-chalk-stick"></span>
                                 </span>
-                                <span class="sv-card-num">01</span>
                                 <span class="sv-card-go" aria-hidden="true">↗</span>
                                 <span class="sv-card-body">
                                     <span class="sv-card-name">Bar &amp; Restaurante</span>
-                                    <span class="sv-card-tag">Pide y reserva</span>
                                 </span>
                                 <span class="sv-glare" aria-hidden="true"></span>
                             </a>
@@ -453,11 +436,9 @@
                                         <span class="sv-tag-sale">-25%</span>
                                     </span>
                                 </span>
-                                <span class="sv-card-num">02</span>
                                 <span class="sv-card-go" aria-hidden="true">↗</span>
                                 <span class="sv-card-body">
                                     <span class="sv-card-name">Tienda de ropa</span>
-                                    <span class="sv-card-tag">Moda online</span>
                                 </span>
                                 <span class="sv-glare" aria-hidden="true"></span>
                             </a>
@@ -473,11 +454,9 @@
                                         <span class="sv-ticket-foot">Carnicería Manolo</span>
                                     </span>
                                 </span>
-                                <span class="sv-card-num">03</span>
                                 <span class="sv-card-go" aria-hidden="true">↗</span>
                                 <span class="sv-card-body">
                                     <span class="sv-card-name">Carnicería</span>
-                                    <span class="sv-card-tag">Encarga sin colas</span>
                                 </span>
                                 <span class="sv-glare" aria-hidden="true"></span>
                             </a>
@@ -494,11 +473,9 @@
                                         <span class="sv-plate-brand">IMPULSO</span>
                                     </span>
                                 </span>
-                                <span class="sv-card-num">04</span>
                                 <span class="sv-card-go" aria-hidden="true">↗</span>
                                 <span class="sv-card-body">
                                     <span class="sv-card-name">Gimnasio</span>
-                                    <span class="sv-card-tag">Entrena y reserva</span>
                                 </span>
                                 <span class="sv-glare" aria-hidden="true"></span>
                             </a>
@@ -518,11 +495,9 @@
                                     </span>
                                     <span class="sv-slot"></span>
                                 </span>
-                                <span class="sv-card-num">05</span>
                                 <span class="sv-card-go" aria-hidden="true">↗</span>
                                 <span class="sv-card-body">
                                     <span class="sv-card-name">Supermercado</span>
-                                    <span class="sv-card-tag">Tienda + almacén</span>
                                 </span>
                                 <span class="sv-glare" aria-hidden="true"></span>
                             </a>
@@ -537,12 +512,9 @@
                                     <span class="sv-eggs"><i></i><i></i><i></i></span>
                                     <span class="sv-stamp"><b>Las Encinas</b><small>Huevos · leche · miel</small></span>
                                 </span>
-                                <span class="sv-card-num">06</span>
-                                <span class="sv-card-new">Nuevo</span>
                                 <span class="sv-card-go" aria-hidden="true">↗</span>
                                 <span class="sv-card-body">
                                     <span class="sv-card-name">Granja</span>
-                                    <span class="sv-card-tag">Del campo a casa</span>
                                 </span>
                                 <span class="sv-glare" aria-hidden="true"></span>
                             </a>
@@ -568,8 +540,6 @@
                                     </svg>
                                     <span class="sv-hazard"></span>
                                 </span>
-                                <span class="sv-card-num">07</span>
-                                <span class="sv-card-new">Nuevo</span>
                                 <span class="sv-card-go" aria-hidden="true">↗</span>
                                 <span class="sv-card-body">
                                     <span class="sv-card-name">Industria</span>
@@ -592,8 +562,6 @@
                                         <span class="sv-label-to">→ PAMPLONA</span>
                                     </span>
                                 </span>
-                                <span class="sv-card-num">08</span>
-                                <span class="sv-card-new">Nuevo</span>
                                 <span class="sv-card-go" aria-hidden="true">↗</span>
                                 <span class="sv-card-body">
                                     <span class="sv-card-name">Logística</span>
@@ -604,7 +572,25 @@
                         </li>
                     </ul>
 
-                    <!-- ZONA 02 · CATÁLOGO DE CASOS -->
+                    <!-- Selector compacto de los proyectos que siguen en esta página -->
+                    <div class="hs" data-zona="hero-selector" data-perfil="web">
+                        <p class="hs-pregunta" id="hs-pregunta">Explorar por tipo</p>
+                        <div class="hs-tabs" role="group" aria-labelledby="hs-pregunta">
+                            <button type="button" class="hs-tab" id="hs-tab-web" data-perfil="web" aria-pressed="true">
+                                <span class="hs-tab-label">Web y apps</span>
+                            </button>
+                            <button type="button" class="hs-tab" id="hs-tab-3d" data-perfil="3d" aria-pressed="false">
+                                <span class="hs-tab-label">Producto 3D</span>
+                            </button>
+                            <button type="button" class="hs-tab" id="hs-tab-automatizacion" data-perfil="automatizacion" aria-pressed="false">
+                                <span class="hs-tab-label">Herramientas</span>
+                            </button>
+                        </div>
+                        <p class="hs-sr" data-hs="aviso" aria-live="polite"></p>
+                    </div>
+
+                    <!-- ZONA 02 · CATÁLOGO Y CASOS DE USO: lo pinta servicios/zonas/casos-uso.js
+                         con los datos de servicios/zonas/casos-uso.json -->
                     <link rel="stylesheet" href="servicios/zonas/casos-uso.css">
                     <section class="svc" id="sv-casos" data-zona="casos-uso" aria-labelledby="svc-titulo">
                         <noscript>
@@ -621,52 +607,9 @@
                     </section>
                     <script type="module" src="servicios/zonas/casos-uso.js"></script>
 
-                    <!-- Las demos complementan los casos, sin repetir ocho tarjetas grandes. -->
-                    <section class="sv-demo-pick sv-reveal" aria-labelledby="sv-demo-pick-title">
-                        <div>
-                            <p class="sv-eyebrow">Prueba el producto</p>
-                            <h3 id="sv-demo-pick-title">Prueba una de las otras tres demos</h3>
-                        </div>
-                        <label class="sv-demo-select-wrap" for="sv-demo-select">
-                            <span class="sv-sr-only">Sector de la demo</span>
-                            <select id="sv-demo-select">
-                                <option value="carne">Carnicería</option>
-                                <option value="gym">Gimnasio</option>
-                                <option value="granja">Granja</option>
-                            </select>
-                        </label>
-                        <button class="sv-demo-open" id="sv-demo-open" type="button">Probar demo <span aria-hidden="true">↗</span></button>
+                    <section class="sv-entregable sv-reveal" id="sv-entregable" aria-label="Qué recibes al terminar el proyecto">
+                        <p class="ent-cargando">Cargando la carpeta de ejemplo que recibe cada cliente…</p>
                     </section>
-
-                    <!-- El objetivo queda junto a la elección de proyecto y filtra casos. -->
-                    <div class="hs sv-reveal" data-zona="hero-selector" data-perfil="web">
-                        <p class="hs-pregunta" id="hs-pregunta">¿Qué quieres conseguir?</p>
-                        <div class="hs-tabs" role="tablist" aria-labelledby="hs-pregunta">
-                            <button type="button" class="hs-tab" role="tab" id="hs-tab-web" data-perfil="web" aria-selected="true" aria-controls="hs-panel" tabindex="0">
-                                <svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="13" height="10" rx="1.6"/><path d="M6 17.5h6"/><rect x="15.5" y="8" width="6" height="12" rx="1.6"/><path d="M18 17.5h1"/></svg>
-                                <span class="hs-tab-txt"><span class="hs-tab-label">Una web o app</span><span class="hs-tab-micro">Para vender, reservar o gestionar tu negocio</span></span>
-                            </button>
-                            <button type="button" class="hs-tab" role="tab" id="hs-tab-3d" data-perfil="3d" aria-selected="false" aria-controls="hs-panel" tabindex="-1">
-                                <svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3 12 12l8-4.7M12 12v9.2"/></svg>
-                                <span class="hs-tab-txt"><span class="hs-tab-label">Mi producto en 3D</span><span class="hs-tab-micro">Que tu cliente lo gire, lo configure y lo pida</span></span>
-                            </button>
-                            <button type="button" class="hs-tab" role="tab" id="hs-tab-automatizacion" data-perfil="automatizacion" aria-selected="false" aria-controls="hs-panel" tabindex="-1">
-                                <svg class="hs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.6 3.6v3.6H15M5.4 20.4v-3.6H9"/><path d="m10.4 9.2 4 2.8-4 2.8z"/></svg>
-                                <span class="hs-tab-txt"><span class="hs-tab-label">Automatizar tareas</span><span class="hs-tab-micro">Pedidos, avisos e informes que salen solos</span></span>
-                            </button>
-                        </div>
-                        <div class="hs-panel" id="hs-panel" role="tabpanel" aria-labelledby="hs-tab-web">
-                            <p class="hs-sub" data-hs="subtitulo">Hecha a la medida de cómo trabajas, sin plantillas ni cuotas por usuario. El código es tuyo desde el primer día.</p>
-                            <ul class="hs-meta">
-                                <li class="hs-prueba" data-hs="prueba">Elige un proyecto y pruébalo en tu sector</li>
-                            </ul>
-                            <div class="hs-ctas">
-                                <a class="hs-cta" href="#sv-casos" data-accion="demos"><span data-hs="cta">Ver proyectos</span> <span class="hs-flecha" aria-hidden="true">→</span></a>
-                                <a class="hs-cta2" href="servicios/presupuesto.html#configurador" data-accion="presupuesto"><span data-hs="cta2">Configurar mi proyecto</span></a>
-                            </div>
-                        </div>
-                        <p class="hs-sr" data-hs="aviso" aria-live="polite"></p>
-                    </div>
 
                     <section class="sv-sistemas-link-wrap sv-reveal" aria-label="Sistemas de diseño">
                         <a class="sv-sistemas-link" href="servicios/sistemas-de-diseno.html" data-evento="ver_sistemas">
@@ -675,9 +618,6 @@
                         </a>
                     </section>
 
-                    <section class="sv-entregable sv-reveal" id="sv-entregable" aria-label="Qué recibes al terminar el proyecto">
-                        <p class="ent-cargando">Cargando la carpeta de ejemplo que recibe cada cliente…</p>
-                    </section>
                     <section class="sv-siguiente sv-reveal" aria-labelledby="sv-siguiente-titulo">
                         <div>
                             <p class="sv-eyebrow">Cuando ya tengas una idea</p>
@@ -693,10 +633,7 @@
                         <header class="sv-v-info">
                             <p class="sv-v-count"><span id="sv-v-num">01</span><span class="sv-v-of"> / 08</span></p>
                             <h3 class="sv-v-name" id="sv-v-name">Bar &amp; Restaurante</h3>
-                            <p class="sv-v-inspo" id="sv-v-inspo"></p>
-                            <ul class="sv-v-chips" id="sv-v-chips"></ul>
                             <div class="sv-v-actions">
-                                <button type="button" class="sv-v-want" id="sv-v-want">Quiero una así <span aria-hidden="true">→</span></button>
                                 <a class="sv-v-open" id="sv-v-open" href="servicios/bar-restaurante.html" target="_blank" rel="noopener" data-evento="demo_pantalla_completa"><span class="sv-v-open-txt">Pantalla completa</span> <span aria-hidden="true">↗</span></a>
                             </div>
                         </header>
@@ -1745,6 +1682,7 @@
                             targetSection.classList.remove('content-hidden');
                             targetSection.style.display = 'block';
                         }
+                        body.classList.toggle('servicios-open', sectionId === 'servicios');
                     });
                 });
             });
@@ -1780,6 +1718,7 @@
                 history.replaceState(null, null, ' ');
                 withViewTransition(() => {
                     body.classList.remove('section-open');
+                    body.classList.remove('servicios-open');
                     navItems.forEach(item => item.classList.remove('active'));
                     backArrow.classList.add('icon-hidden');
                     contactToggle.classList.remove('icon-hidden');

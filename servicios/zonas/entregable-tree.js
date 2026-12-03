@@ -1,9 +1,8 @@
 // ============================================================
 // ZONA 04 · EXPLORADOR DEL ENTREGABLE
 // Enseña la carpeta que recibe el cliente al terminar: un árbol
-// estilo editor de código (role="tree", teclado completo), un panel
-// de vista previa (documento, Markdown y código) y, al lado, las
-// garantías, la comparativa y las preguntas frecuentes.
+// estilo editor de código (role="tree", teclado completo), una vista previa,
+// un mapa de acceso y propiedad, y las garantías, comparativa y preguntas frecuentes.
 //
 // Todo el contenido sale de entregable-datos.json: añadir un archivo
 // es añadir un nodo allí, sin tocar este módulo.
@@ -226,6 +225,7 @@ async function iniciar() {
         el('div', { class: 'ent-perfiles', role: 'group', 'aria-label': 'Tipo de proyecto' }, botonesPerfil),
         resumenPerfil,
         ventana,
+        mapaAccesos(),
         el('div', { class: 'ent-crono-caja' },
             el('h4', { class: 'ent-sub', text: 'Qué recibes y cuándo' }), cronologia),
         garantias(datos),
@@ -478,6 +478,60 @@ async function iniciar() {
     try { deSesion = sessionStorage.getItem('sv:perfil'); } catch { /* bloqueado */ }
     const inicial = normalizar(seccion.perfil || seccion.svPerfil || deSesion);
     ponerPerfil(inicial || perfilActual, null);
+}
+
+function mapaAccesos() {
+    const dibujos = {
+        cliente: '<svg viewBox="0 0 180 110"><path d="M19 93h52" fill="none" stroke="var(--sv-line-strong)" stroke-width="3" stroke-linecap="round"/><circle cx="42" cy="31" r="10" fill="var(--sv-amber)"/><path d="M25 67c2-13 9-20 17-20s15 7 17 20v7H25z" fill="var(--sv-mint)"/><rect x="86" y="9" width="57" height="91" rx="10" fill="var(--sv-surface)" stroke="currentColor" stroke-width="2"/><rect x="92" y="17" width="45" height="67" rx="4" fill="var(--sv-accent-soft)" stroke="var(--sv-acc)"/><path d="M99 28h31m-31 8h24m-24 19h31m-31 8h20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="114.5" cy="92" r="2.5" fill="var(--sv-muted)"/><path d="M63 48h14m-5-6 6 6-6 6" fill="none" stroke="var(--sv-acc)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="75" cy="48" r="3" fill="var(--sv-acc)"/></svg>',
+        dominio: '<svg viewBox="0 0 180 110"><rect x="12" y="20" width="113" height="69" rx="10" fill="var(--sv-surface)" stroke="currentColor" stroke-width="2"/><path d="M13 38h111" stroke="var(--sv-line-strong)" stroke-width="2"/><circle cx="25" cy="29" r="3" fill="#ff6a63"/><circle cx="36" cy="29" r="3" fill="#ffc247"/><circle cx="47" cy="29" r="3" fill="#40c978"/><rect x="25" y="48" width="87" height="25" rx="6" fill="var(--sv-accent-soft)" stroke="var(--sv-acc)"/><text x="68.5" y="64" text-anchor="middle" fill="currentColor" font-size="9" font-family="ui-monospace,monospace">tunegocio.com</text><path d="M126 57h12m-5-5 5 5-5 5" fill="none" stroke="var(--sv-acc)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="158" cy="57" r="18" fill="var(--sv-surface)" stroke="var(--sv-acc)" stroke-width="2"/><path d="M140 57h36m-18-18a27 27 0 0 1 0 36m0-36a27 27 0 0 0 0 36" fill="none" stroke="var(--sv-acc)" stroke-width="1.5"/></svg>',
+        alojamiento: '<svg viewBox="0 0 180 110"><path d="M30 90h120" stroke="var(--sv-line-strong)" stroke-width="3" stroke-linecap="round"/><rect x="51" y="10" width="78" height="87" rx="10" fill="var(--sv-surface)" stroke="currentColor" stroke-width="2"/><rect x="61" y="20" width="58" height="19" rx="5" fill="var(--sv-accent-soft)" stroke="var(--sv-acc)"/><rect x="61" y="45" width="58" height="19" rx="5" fill="var(--sv-accent-soft)" stroke="var(--sv-acc)"/><rect x="61" y="70" width="58" height="17" rx="5" fill="var(--sv-accent-soft)" stroke="var(--sv-acc)"/><circle cx="70" cy="29.5" r="3" fill="var(--sv-mint)"/><circle cx="70" cy="54.5" r="3" fill="var(--sv-mint)"/><circle cx="70" cy="78.5" r="3" fill="var(--sv-mint)"/><path d="M79 29.5h31m-31 25h31m-31 24h31" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M40 43h-9v28h9m100-28h9v28h-9" fill="none" stroke="var(--sv-acc)" stroke-width="2" stroke-linecap="round"/></svg>',
+        pagina: '<svg viewBox="0 0 180 110"><rect x="18" y="13" width="104" height="72" rx="8" fill="var(--sv-surface)" stroke="currentColor" stroke-width="2"/><path d="M19 30h102" stroke="var(--sv-line-strong)" stroke-width="2"/><circle cx="30" cy="22" r="3" fill="#ff6a63"/><circle cx="40" cy="22" r="3" fill="#ffc247"/><rect x="29" y="39" width="31" height="34" rx="4" fill="var(--sv-accent-soft)"/><path d="M67 42h42m-42 9h34m-34 9h40m-40 9h25" stroke="var(--sv-acc)" stroke-width="2" stroke-linecap="round"/><path d="M9 92h123l-12 8H21z" fill="var(--sv-line-strong)"/><rect x="143" y="35" width="27" height="51" rx="6" fill="var(--sv-surface)" stroke="currentColor" stroke-width="2"/><rect x="148" y="42" width="17" height="33" rx="2" fill="var(--sv-mint)"/><circle cx="156.5" cy="80" r="2" fill="var(--sv-muted)"/></svg>',
+        archivos: '<svg viewBox="0 0 180 110"><path d="M23 32a8 8 0 0 1 8-8h32l12 11h67a8 8 0 0 1 8 8v43a8 8 0 0 1-8 8H31a8 8 0 0 1-8-8z" fill="var(--sv-amber)" opacity=".25" stroke="var(--sv-amber)" stroke-width="2"/><path d="M31 43h111v39a6 6 0 0 1-6 6H37a6 6 0 0 1-6-6z" fill="var(--sv-surface)" stroke="var(--sv-acc)" stroke-width="2"/><path d="M45 55h45m-45 10h62m-62 10h38" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="111" y="13" width="36" height="28" rx="6" fill="var(--sv-surface)" stroke="var(--sv-acc)" stroke-width="2"/><path d="M119 22h20m-20 7h14" stroke="var(--sv-acc)" stroke-width="2" stroke-linecap="round"/><circle cx="146" cy="83" r="15" fill="var(--sv-mint)"/><path d="m140 83 4 4 8-9" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        cuentas: '<svg viewBox="0 0 180 110"><rect x="22" y="18" width="75" height="69" rx="9" fill="var(--sv-surface)" stroke="currentColor" stroke-width="2"/><path d="M22 37h75" stroke="var(--sv-line-strong)" stroke-width="2"/><circle cx="34" cy="28" r="3" fill="#ff6a63"/><circle cx="44" cy="28" r="3" fill="#ffc247"/><path d="M36 53h47m-47 12h38m-38 12h29" stroke="var(--sv-acc)" stroke-width="2" stroke-linecap="round"/><circle cx="126" cy="56" r="25" fill="var(--sv-accent-soft)" stroke="var(--sv-acc)" stroke-width="2"/><circle cx="126" cy="48" r="6" fill="var(--sv-amber)"/><path d="M112 70c2-9 7-14 14-14s12 5 14 14" fill="var(--sv-mint)"/><path d="M101 56h-9m62 0h9" stroke="var(--sv-acc)" stroke-width="2" stroke-dasharray="3 4"/></svg>',
+        permiso: '<svg viewBox="0 0 180 110"><circle cx="51" cy="35" r="12" fill="var(--sv-amber)"/><path d="M29 79c3-17 11-25 22-25s19 8 22 25v6H29z" fill="var(--sv-mint)"/><circle cx="128" cy="35" r="12" fill="var(--sv-violet)"/><path d="M106 79c3-17 11-25 22-25s19 8 22 25v6h-44z" fill="var(--sv-accent-soft)" stroke="var(--sv-violet)" stroke-width="2"/><path d="M74 47h28m-8-7 8 7-8 7" fill="none" stroke="var(--sv-acc)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="88" cy="47" r="20" fill="var(--sv-surface)" stroke="var(--sv-acc)" stroke-width="2"/><path d="M83 47v-5a5 5 0 0 1 10 0v5m-12 0h14v11H81z" fill="none" stroke="var(--sv-acc)" stroke-width="2" stroke-linejoin="round"/><circle cx="88" cy="52" r="1.5" fill="var(--sv-acc)"/></svg>',
+        coste: '<svg viewBox="0 0 180 110"><path d="M32 13h78l17 17v69H32z" fill="var(--sv-surface)" stroke="currentColor" stroke-width="2"/><path d="M110 13v18h17M48 43h55m-55 12h43m-43 12h50" fill="none" stroke="var(--sv-line-strong)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 80h24" stroke="var(--sv-acc)" stroke-width="3" stroke-linecap="round"/><circle cx="119" cy="75" r="28" fill="var(--sv-amber)"/><circle cx="119" cy="75" r="20" fill="none" stroke="#fff" stroke-width="2"/><path d="M126 66c-2-2-4-3-7-3-4 0-7 2-7 5s2 4 6 5l3 1c4 1 6 3 6 6s-3 6-8 6c-4 0-7-1-9-4m9-23v34" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+        equipo: '<svg viewBox="0 0 180 110"><rect x="24" y="14" width="92" height="66" rx="7" fill="var(--sv-surface)" stroke="currentColor" stroke-width="2"/><rect x="31" y="21" width="78" height="50" rx="3" fill="var(--sv-accent-soft)"/><path d="M41 34h54m-54 10h41m-41 10h49" stroke="var(--sv-acc)" stroke-width="2" stroke-linecap="round"/><path d="M17 86h106l-10 9H27z" fill="var(--sv-line-strong)"/><circle cx="146" cy="39" r="15" fill="var(--sv-amber)"/><path d="M134 83c2-15 6-23 12-23s10 8 12 23" fill="var(--sv-mint)"/><path d="M127 51h-12" stroke="var(--sv-acc)" stroke-width="2" stroke-dasharray="3 4"/></svg>',
+        privado: '<svg viewBox="0 0 180 110"><path d="M45 21h90v69H45z" fill="var(--sv-surface)" stroke="currentColor" stroke-width="2"/><rect x="54" y="30" width="72" height="17" rx="4" fill="var(--sv-accent-soft)" stroke="var(--sv-acc)"/><rect x="54" y="53" width="72" height="17" rx="4" fill="var(--sv-accent-soft)" stroke="var(--sv-acc)"/><circle cx="63" cy="38.5" r="3" fill="var(--sv-mint)"/><circle cx="63" cy="61.5" r="3" fill="var(--sv-mint)"/><path d="M72 38.5h44m-44 23h44" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M32 27h-9v56h9m116-56h9v56h-9" fill="none" stroke="var(--sv-violet)" stroke-width="3" stroke-linecap="round"/><path d="m90 76 12 5v8c0 8-5 13-12 17-7-4-12-9-12-17v-8z" fill="var(--sv-mint)" stroke="#fff" stroke-width="2"/><path d="m85 88 4 4 7-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        nube: '<svg viewBox="0 0 180 110"><path d="M52 67h77a21 21 0 0 0 2-42 32 32 0 0 0-60-2 24 24 0 0 0-19 44z" fill="var(--sv-surface)" stroke="var(--sv-acc)" stroke-width="2"/><rect x="76" y="42" width="33" height="26" rx="5" fill="var(--sv-accent-soft)" stroke="var(--sv-acc)" stroke-width="2"/><path d="M83 50h19m-19 7h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M92 70v15m-38 0h76m-58 0v9m40-9v9" stroke="var(--sv-mint)" stroke-width="2" stroke-linecap="round"/><circle cx="54" cy="94" r="6" fill="var(--sv-amber)"/><circle cx="130" cy="94" r="6" fill="var(--sv-amber)"/></svg>'
+    };
+    const dibujo = tipo => el('span', { class: 'ent-mapa-dibujo', 'aria-hidden': 'true', html: dibujos[tipo] });
+    const paso = (n, tipo, titulo, texto) => el('li', { class: 'ent-ruta-paso' },
+        el('div', { class: 'ent-ruta-visual' }, dibujo(tipo)),
+        el('span', { class: 'ent-ruta-num', text: String(n).padStart(2, '0') }),
+        el('h6', { class: 'ent-ruta-titulo', text: titulo }),
+        el('p', { class: 'ent-ruta-texto', text: texto }));
+    const ficha = (tipo, titulo, texto) => el('article', { class: 'ent-acceso-ficha' },
+        dibujo(tipo), el('h5', { text: titulo }), el('p', { text: texto }));
+    const opcionAuto = (tipo, titulo, texto) => el('article', { class: 'ent-auto-opcion' },
+        dibujo(tipo), el('div', {}, el('h6', { text: titulo }), el('p', { text: texto })));
+
+    return el('section', { class: 'ent-mapa', 'aria-labelledby': 'ent-mapa-titulo' },
+        el('header', { class: 'ent-mapa-cab' },
+            el('p', { class: 'ent-mapa-ceja', text: 'Sin tecnicismos' }),
+            el('h4', { class: 'ent-sub', id: 'ent-mapa-titulo', text: 'Del móvil de tu cliente a tu web' }),
+            el('p', { class: 'ent-mapa-intro', text: 'Imagina una tienda: el dominio es la dirección, el alojamiento es el local y los archivos son los planos. Son cosas distintas, con cuentas y costes distintos.' })),
+        el('section', { class: 'ent-ruta-caja', 'aria-labelledby': 'ent-ruta-titulo' },
+            el('h5', { class: 'ent-mapa-subtitulo', id: 'ent-ruta-titulo', text: 'Así encuentra tu cliente la página' }),
+            el('ol', { class: 'ent-ruta' },
+                paso(1, 'cliente', 'Tu cliente', 'Abre un enlace o escribe la dirección desde su móvil u ordenador.'),
+                paso(2, 'dominio', 'Dominio: tu dirección', 'tunegocio.com es como la dirección de tu local. La registras a tu nombre y suele renovarse cada año.'),
+                paso(3, 'alojamiento', 'Alojamiento: el espacio', 'Un ordenador del proveedor guarda tu web y la entrega cuando alguien entra. Puede tener una cuota.'),
+                paso(4, 'pagina', 'Tu web o app', 'Se abre en el navegador. Tu cliente no instala nada ni necesita entrar en tus carpetas.'))),
+        el('div', { class: 'ent-acceso-grid' },
+            ficha('archivos', 'Tu carpeta de proyecto', 'Aquí están la web, las imágenes y los manuales. Según lo acordado, recibes los archivos editables y su historial en una cuenta tuya. «Repositorio» solo significa carpeta online con versiones.'),
+            ficha('cuentas', 'Las cuentas, a tu nombre', 'El dominio y el alojamiento se registran con tus datos. Así puedes entrar, cambiar de proveedor o pedir ayuda a otra persona.'),
+            ficha('permiso', 'Accesos con tu permiso', 'Si me autorizas, colaboro para hacer el trabajo acordado. Puedes retirar el permiso; sin mantenimiento contratado, no hago cambios ni vigilo la web.'),
+            ficha('coste', 'Qué pagas y a quién', 'El desarrollo es el trabajo de crear tu web. El proveedor puede cobrar por la dirección y el espacio en internet; la propuesta te indica cuánto.')),
+        el('section', { class: 'ent-auto-caja', 'aria-labelledby': 'ent-auto-titulo' },
+            el('div', { class: 'ent-auto-cab' },
+                el('span', { class: 'ent-auto-sello', text: 'Automatizaciones' }),
+                el('h5', { class: 'ent-mapa-subtitulo', id: 'ent-auto-titulo', text: '¿Dónde trabaja tu ayudante digital?' }),
+                el('p', { class: 'ent-auto-intro', text: 'Una automatización es una tarea que un pequeño programa hace por ti, como enviar un resumen o avisarte de un pedido.' })),
+            el('div', { class: 'ent-auto-opciones' },
+                opcionAuto('equipo', 'En tu ordenador', 'Trabaja mientras tu equipo está encendido. Si lo apagas, la tarea se pausa.'),
+                opcionAuto('privado', 'En un ordenador reservado', 'Un servidor privado trabaja para tu negocio aunque tu portátil esté apagado.'),
+                opcionAuto('nube', 'En internet', 'Un proveedor lo mantiene conectado. Si cobra una cuota, aparecerá en la propuesta.')),
+            el('p', { class: 'ent-auto-pie', text: 'Antes de empezar sabrás qué tarea hace, dónde trabaja, qué cuentas necesita, quién puede entrar y cuánto cuesta. Las contraseñas no se guardan en la carpeta compartida.' })));
 }
 
 // ---------- garantías, comparativa y preguntas ----------
