@@ -477,6 +477,7 @@ function crearGestorVideos() {
         registradas.set(video, registro);
         video.addEventListener('loadeddata', () => video.classList.add('svc-video-listo'), { once: true });
         video.addEventListener('error', () => {
+            if (video.error && video.error.code === 1) return;
             registro.error = true;
             console.warn(`[casos-uso] No se pudo cargar el vídeo de ${titulo}`, video.currentSrc);
         }, { once: true });
@@ -494,7 +495,6 @@ function crearGestorVideos() {
         for (const registro of registradas.values()) {
             const rect = registro.video.getBoundingClientRect();
             registro.visible = rect.bottom >= -140 && rect.top <= innerHeight + 140;
-            if (registro.visible) cargar(registro.video);
         }
         sincronizar();
     }
@@ -504,7 +504,6 @@ function crearGestorVideos() {
             const registro = registradas.get(entrada.target);
             if (!registro) continue;
             registro.visible = entrada.isIntersecting;
-            if (registro.visible) cargar(registro.video);
         }
         sincronizar();
     }, { rootMargin: '140px 0px' }) : null;
