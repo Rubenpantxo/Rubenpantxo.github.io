@@ -3,7 +3,7 @@
      (la versión nueva se ve la siguiente vez que se abre el juego).
    - Librerías de CDN y fuentes de Google: caché primero (sus URL llevan versión fija).
    Al cambiar la lista de archivos, sube VERSION para que se rehaga la caché. */
-const VERSION = 'cesta-punta-v2';
+const VERSION = 'cesta-punta-v3';
 const LOCAL = [
   './',
   './index.html',
