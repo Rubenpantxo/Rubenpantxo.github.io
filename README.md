@@ -52,6 +52,7 @@ Hub estático que reúne aplicaciones, juegos y enlaces propios.
     ├── cesta-punta/
     ├── circle.html
     ├── pantxo-madness/
+    ├── pantxii-sport/      # Compilado de github.com/Rubenpantxo/pantxii-sport (vite build --base=/juegos/pantxii-sport/)
     ├── sm64coopdx/
     ├── tekken-barrio-ps1/
     └── tetris/
