@@ -1,66 +1,977 @@
-/* ============================================================
-   KIT COMÚN DE LAS DEMOS — solo estructura
-   La identidad (tipografía de marca, composición, texturas, objeto 3D) la
-   pone cada app. Aquí va lo que se repite: pestañas, hojas, avisos,
-   esqueletos de carga, foco, lienzo 3D y su reserva sin WebGL.
-   Todo sale de los tokens --sd-* de servicios/sistemas/tema.css.
-   ============================================================ */
+/* ==========================================================================
+KIT VISUAL Y ARQUITECTURA UI — RUBENPANTXO.COM / SERVICIOS
+Base editorial oscura (#0A0A0C) para la vitrina #casos-web + sobrescritura
+de tokens por sector (html[data-sector="..."]) compatible con tema.css (--sd-*).
+Animaciones estrictamente GPU: transform, opacity, clip-path y filter moderado.
+========================================================================== */
 
 :root {
-  --k-curva: cubic-bezier(.2, .8, .2, 1);
-  --k-rebote: cubic-bezier(.34, 1.56, .64, 1);
+  /* --- Paleta base: Modo oscuro editorial (Vitrina #casos-web) --- */
+  --k-bg: #0a0a0c;
+  --k-bg-elevado: #111215;
+  --k-surface: #15171c;
+  --k-surface-2: #1c1f26;
+  --k-surface-glass: rgba(17, 18, 21, 0.78);
+  --k-ink: #f4f1ea;
+  --k-muted: #8e93a0;
+  --k-line: rgba(244, 241, 234, 0.09);
+  --k-line-strong: rgba(244, 241, 234, 0.22);
+  --k-accent: #e4ff4e;
+  --k-on-accent: #0a0a0c;
+  --k-accent-2: #7da2ff;
+  --k-ok: #3ad684;
+  --k-warn: #f5b438;
+  --k-danger: #ff5449;
+
+  /* --- Halo sectorial por defecto (sobrescrito por data-sector) --- */
+  --k-sector-accent: var(--k-accent);
+  --k-sector-glow: rgba(228, 255, 78, 0.22);
+
+  /* --- Tipografía editorial + técnica --- */
+  --k-font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --k-font-serif: 'Instrument Serif', Georgia, serif;
+  --k-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --k-font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  --k-text-xs: clamp(0.6875rem, 0.65rem + 0.15vw, 0.75rem);
+  --k-text-sm: clamp(0.8125rem, 0.78rem + 0.2vw, 0.875rem);
+  --k-text-base: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
+  --k-text-lg: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+  --k-text-xl: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem);
+  --k-text-hero: clamp(2.15rem, 1.4rem + 3.2vw, 4.1rem);
+
+  /* --- Geometría y ritmo --- */
+  --k-r-xs: 6px;
+  --k-r-sm: 10px;
+  --k-r-md: 14px;
+  --k-r-lg: 20px;
+  --k-r-xl: 28px;
+  --k-r-pill: 999px;
+  --k-gap: clamp(12px, 1.4vw, 18px);
+  --k-pad: clamp(16px, 2.4vw, 28px);
   --k-seguro-abajo: env(safe-area-inset-bottom, 0px);
-  color-scheme: light dark;
+  --k-seguro-arriba: env(safe-area-inset-top, 0px);
+
+  /* --- Curvas de movimiento y controles rápidos --- */
+  --k-curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --k-curva-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --k-rebote: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --k-dur-rapida: 220ms;
+  --k-dur-media: 420ms;
+  --k-dur-lenta: 680ms;
+  --k-luz-radio: 420px;
+  --k-luz-intensidad: 0.16;
+  --k-borde-intensidad: 0.62;
+  --k-tilt-perspectiva: 980px;
+  --k-sib-opacidad: 0.68;
+
+  /* --- Sombras arquitectónicas --- */
+  --k-sombra-suave: 0 12px 34px -12px rgba(0, 0, 0, 0.45);
+  --k-sombra-elevada: 0 24px 64px -16px rgba(0, 0, 0, 0.65);
+
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
+/* En la portada (html[data-kit-vitrina]) el kit solo actúa dentro de .k-vitrina:
+   las reglas globales de base no tocan el resto de la página. */
+:where(:root:not([data-kit-vitrina])) {
+  color-scheme: dark light;
+}
+
+/* ==========================================================================
+ÁMBITO VITRINA (#casos-web) — Aísla el modo oscuro editorial dentro del site
+========================================================================== */
+[data-tema='vitrina'] {
+  --sd-bg: var(--k-bg);
+  --sd-surface: var(--k-surface);
+  --sd-surface-2: var(--k-surface-2);
+  --sd-ink: var(--k-ink);
+  --sd-muted: var(--k-muted);
+  --sd-accent: var(--k-accent);
+  --sd-accent-solid: var(--k-accent);
+  --sd-on-accent: var(--k-on-accent);
+  --sd-line: var(--k-line);
+  --sd-ok: var(--k-ok);
+  --sd-warn: var(--k-warn);
+  --sd-danger: var(--k-danger);
+  --sd-font: var(--k-font-sans);
+  --sd-display: var(--k-font-display);
+  --sd-mono: var(--k-font-mono);
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+ACENTOS SECTORIALES PARA TARJETAS EN VITRINA (mantienen base oscura)
+========================================================================== */
+[data-sector='bar-restaurante'] {
+  --k-sector-accent: #d96b3b;
+  --k-sector-glow: rgba(217, 107, 59, 0.28);
+}
+[data-sector='tienda-ropa'] {
+  --k-sector-accent: #d95b7a;
+  --k-sector-glow: rgba(217, 91, 122, 0.26);
+}
+[data-sector='carniceria'] {
+  --k-sector-accent: #dc4245;
+  --k-sector-glow: rgba(220, 66, 69, 0.26);
+}
+[data-sector='gimnasio'] {
+  --k-sector-accent: #e4ff4e;
+  --k-sector-glow: rgba(228, 255, 78, 0.26);
+}
+[data-sector='supermercado'] {
+  --k-sector-accent: #2cc27b;
+  --k-sector-glow: rgba(44, 194, 123, 0.26);
+}
+[data-sector='granja'] {
+  --k-sector-accent: #dfa243;
+  --k-sector-glow: rgba(223, 162, 67, 0.26);
+}
+[data-sector='industria'] {
+  --k-sector-accent: #ff6a13;
+  --k-sector-glow: rgba(255, 106, 19, 0.28);
+}
+[data-sector='logistica'] {
+  --k-sector-accent: #4d8bff;
+  --k-sector-glow: rgba(77, 139, 255, 0.28);
+}
+
+/* ==========================================================================
+PALETAS TEMÁTICAS DE INTERIOR POR DEMO (sobrescritura en html[data-sector])
+========================================================================== */
+html[data-sector='bar-restaurante'] {
+  --k-bg: #f6f0e6;
+  --k-bg-elevado: #efe7da;
+  --k-surface: #fbf8f3;
+  --k-surface-2: #f1e9dc;
+  --k-surface-glass: rgba(246, 240, 230, 0.84);
+  --k-ink: #1f1713;
+  --k-muted: #706055;
+  --k-line: rgba(31, 23, 19, 0.11);
+  --k-line-strong: rgba(31, 23, 19, 0.24);
+  --k-accent: #b84a24;
+  --k-on-accent: #fffbf7;
+  --k-sombra-suave: 0 12px 30px -12px rgba(31, 23, 19, 0.16);
+  color-scheme: light;
+}
+
+html[data-sector='tienda-ropa'] {
+  --k-bg: #f6f3ef;
+  --k-bg-elevado: #ede8e1;
+  --k-surface: #ffffff;
+  --k-surface-2: #f2ece6;
+  --k-surface-glass: rgba(246, 243, 239, 0.84);
+  --k-ink: #171416;
+  --k-muted: #72686e;
+  --k-line: rgba(23, 20, 22, 0.1);
+  --k-line-strong: rgba(23, 20, 22, 0.22);
+  --k-accent: #b83558;
+  --k-on-accent: #ffffff;
+  color-scheme: light;
+}
+
+html[data-sector='carniceria'] {
+  --k-bg: #f4f3f0;
+  --k-bg-elevado: #eae8e3;
+  --k-surface: #ffffff;
+  --k-surface-2: #efece7;
+  --k-surface-glass: rgba(244, 243, 240, 0.86);
+  --k-ink: #1b1817;
+  --k-muted: #6c6561;
+  --k-line: rgba(27, 24, 23, 0.11);
+  --k-line-strong: rgba(27, 24, 23, 0.24);
+  --k-accent: #b8292f;
+  --k-on-accent: #ffffff;
+  color-scheme: light;
+}
+
+html[data-sector='gimnasio'] {
+  --k-bg: #0b0d10;
+  --k-bg-elevado: #12151a;
+  --k-surface: #161a20;
+  --k-surface-2: #1e232b;
+  --k-surface-glass: rgba(11, 13, 16, 0.82);
+  --k-ink: #f3f5f7;
+  --k-muted: #8c95a3;
+  --k-line: rgba(243, 245, 247, 0.1);
+  --k-line-strong: rgba(228, 255, 78, 0.38);
+  --k-accent: #d7ff3b;
+  --k-on-accent: #0b0d10;
+  color-scheme: dark;
+}
+
+html[data-sector='supermercado'] {
+  --k-bg: #f3f6f3;
+  --k-bg-elevado: #e8efea;
+  --k-surface: #ffffff;
+  --k-surface-2: #ecf3ee;
+  --k-surface-glass: rgba(243, 246, 243, 0.86);
+  --k-ink: #142019;
+  --k-muted: #5c6e63;
+  --k-line: rgba(20, 32, 25, 0.1);
+  --k-line-strong: rgba(20, 32, 25, 0.22);
+  --k-accent: #188551;
+  --k-on-accent: #ffffff;
+  color-scheme: light;
+}
+
+html[data-sector='granja'] {
+  --k-bg: #f5f0e4;
+  --k-bg-elevado: #ebe3d2;
+  --k-surface: #fcf9f2;
+  --k-surface-2: #f0e8d7;
+  --k-surface-glass: rgba(245, 240, 228, 0.86);
+  --k-ink: #231d15;
+  --k-muted: #706452;
+  --k-line: rgba(35, 29, 21, 0.12);
+  --k-line-strong: rgba(35, 29, 21, 0.24);
+  --k-accent: #a96e1e;
+  --k-on-accent: #fffdf8;
+  color-scheme: light;
+}
+
+html[data-sector='industria'] {
+  --k-bg: #edf1f5;
+  --k-bg-elevado: #e2e8ef;
+  --k-surface: #f8fafc;
+  --k-surface-2: #ebf0f6;
+  --k-surface-glass: rgba(237, 241, 245, 0.86);
+  --k-ink: #141a21;
+  --k-muted: #586472;
+  --k-line: rgba(20, 26, 33, 0.14);
+  --k-line-strong: rgba(20, 26, 33, 0.3);
+  --k-accent: #ff6a13;
+  --k-on-accent: #141a21;
+  --k-r-sm: 4px;
+  --k-r-md: 4px;
+  --k-r-lg: 6px;
+  color-scheme: light;
+}
+
+html[data-sector='logistica'] {
+  --k-bg: #0b101b;
+  --k-bg-elevado: #111827;
+  --k-surface: #161f31;
+  --k-surface-2: #1d283e;
+  --k-surface-glass: rgba(11, 16, 27, 0.84);
+  --k-ink: #f1f5fa;
+  --k-muted: #8fa0ba;
+  --k-line: rgba(241, 245, 250, 0.1);
+  --k-line-strong: rgba(77, 139, 255, 0.36);
+  --k-accent: #4d8bff;
+  --k-on-accent: #07101f;
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+BASE Y ACCESIBILIDAD
+========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+:where(:root:not([data-kit-vitrina])) body {
   margin: 0;
-  background: var(--sd-bg);
-  color: var(--sd-ink);
-  font-family: var(--sd-font);
+  background: var(--sd-bg, var(--k-bg));
+  color: var(--sd-ink, var(--k-ink));
+  font-family: var(--sd-font, var(--k-font-sans));
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
-img, svg, canvas { display: block; max-width: 100%; }
-[hidden] { display: none !important; }
 
-:focus-visible {
-  outline: 2px solid var(--sd-accent);
-  outline-offset: 2px;
+:where(:root:not([data-kit-vitrina])) button,
+:where(:root:not([data-kit-vitrina])) input,
+:where(:root:not([data-kit-vitrina])) select,
+:where(:root:not([data-kit-vitrina])) textarea,
+.k-vitrina button,
+.k-vitrina input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:where(:root:not([data-kit-vitrina])) img,
+:where(:root:not([data-kit-vitrina])) svg,
+:where(:root:not([data-kit-vitrina])) canvas,
+.k-vitrina img,
+.k-vitrina svg,
+.k-vitrina canvas {
+  display: block;
+  max-width: 100%;
+}
+[hidden] {
+  display: none !important;
+}
+
+:where(:root:not([data-kit-vitrina])) :focus-visible,
+.k-vitrina :focus-visible {
+  outline: 2px solid var(--sd-accent, var(--k-accent));
+  outline-offset: 3px;
 }
 
 .k-sr {
-  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* ---------- lienzo 3D y reserva ---------- */
-.k-3d { position: relative; isolation: isolate; }
-.k-3d > canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  touch-action: pan-y;
-  opacity: 0; transition: opacity .6s var(--k-curva);
+/* ==========================================================================
+VITRINA ARQUITECTÓNICA OSCURA (#casos-web)
+========================================================================== */
+.k-vitrina {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background-color: var(--k-bg);
+  color: var(--k-ink);
+  font-family: var(--k-font-sans);
+  padding: clamp(56px, 8vw, 120px) clamp(16px, 4vw, 48px);
+  border-block: 1px solid var(--k-line);
 }
-.k-3d.con-3d.is-listo > canvas { opacity: 1; }
-.k-3d > .k-reserva {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  opacity: 1; transition: opacity .5s var(--k-curva);
+
+/* Fondo atmosférico generado con Nano Banana 3 + máscara de atenuación */
+.k-vitrina::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    radial-gradient(80% 55% at 50% 0%, rgba(228, 255, 78, 0.06), transparent 65%),
+    var(--k-vitrina-fondo, url('../img/vitrina-atmosfera.webp'));
+  background-size: cover;
+  background-position: center top;
+  opacity: 0.42;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.65) 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.65) 55%, transparent 100%);
+}
+
+/* Retícula arquitectónica sutil 1px (WHOISJOA + Aetherion) */
+.k-vitrina::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(to right, var(--k-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--k-line) 1px, transparent 1px);
+  background-size: clamp(64px, 8vw, 112px) clamp(64px, 8vw, 112px);
+  opacity: 0.45;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(85% 70% at 50% 25%, #000 20%, transparent 100%);
+  mask-image: radial-gradient(85% 70% at 50% 25%, #000 20%, transparent 100%);
+}
+
+.k-contenedor {
+  width: min(100%, 1360px);
+  margin-inline: auto;
+}
+
+/* Cabecera editorial de sección */
+.k-cab-editorial {
+  display: grid;
+  gap: 16px;
+  padding-bottom: clamp(24px, 3vw, 40px);
+  margin-bottom: clamp(24px, 3vw, 40px);
+  border-bottom: 1px solid var(--k-line);
+}
+
+@media (min-width: 860px) {
+  .k-cab-editorial {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+    align-items: end;
+    gap: 24px 48px;
+  }
+}
+
+.k-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--k-font-mono);
+  font-size: var(--k-text-xs);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--k-muted);
+}
+
+.k-eyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--k-accent);
+}
+
+.k-titulo-hero {
+  margin: 8px 0 0;
+  font-family: var(--k-font-display);
+  font-size: var(--k-text-hero);
+  font-weight: 600;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.k-titulo-hero em {
+  font-family: var(--k-font-serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--k-accent);
+  letter-spacing: -0.01em;
+}
+
+.k-entradilla {
+  margin: 0;
+  font-size: var(--k-text-base);
+  line-height: 1.55;
+  color: var(--k-muted);
+  max-width: 44ch;
+}
+
+.k-indice {
+  font-family: var(--k-font-mono);
+  font-size: var(--k-text-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  color: var(--k-muted);
+}
+
+/* Micro-widget de estado vivo (Elena Gonci) — pulso 100% GPU */
+.k-estado-vivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px 5px 8px;
+  border-radius: var(--k-r-pill);
+  border: 1px solid var(--k-line);
+  background: rgba(10, 10, 12, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--k-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--k-ink);
+  white-space: nowrap;
+}
+
+.k-estado-vivo i {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--k-sector-accent, var(--k-ok));
+  flex: none;
+}
+
+.k-estado-vivo i::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: var(--k-sector-accent, var(--k-ok));
+  opacity: 0.55;
+  transform: scale(0.5);
+  animation: k-pulso-gpu 2.2s var(--k-curva) infinite;
+}
+
+/* Dentro de una demo (html[data-sector]) el micro-widget toma la superficie del sector,
+   para que se lea igual sobre paletas claras que oscuras */
+html[data-sector] .k-estado-vivo {
+  background: var(--k-surface-glass);
+  border-color: var(--k-line-strong);
+  color: var(--k-ink);
+}
+
+@keyframes k-pulso-gpu {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.6;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+RETÍCULA BENTO UI + TARJETAS CON ILUMINACIÓN REACTIVA Y TILT 3D
+========================================================================== */
+.k-bento {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
+  gap: var(--k-gap);
+}
+
+@media (min-width: 1120px) {
+  .k-bento {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .k-card--ancha {
+    grid-column: span 2;
+  }
+}
+
+.k-card {
+  --mx: 50%;
+  --my: 50%;
+  --k-luz-on: 0;
+  --rx: 0deg;
+  --ry: 0deg;
+  --tz: 0px;
+  --glare-x: 50%;
+  --glare-y: 0%;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 350px;
+  border-radius: var(--k-r-lg);
+  background: linear-gradient(180deg, var(--k-surface) 0%, var(--k-bg-elevado) 100%);
+  border: 1px solid var(--k-line);
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  container-name: tarjeta;
+  transform: perspective(var(--k-tilt-perspectiva)) rotateX(var(--rx)) rotateY(var(--ry)) translateZ(var(--tz));
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition:
+    opacity var(--k-dur-media) var(--k-curva),
+    border-color var(--k-dur-rapida) ease,
+    box-shadow var(--k-dur-media) var(--k-curva);
+}
+
+/* Capa 1: borde luminoso reactivo al cursor de 1px real (mask-composite) */
+.k-card::before,
+[data-luz]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(
+    var(--k-luz-radio) circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--k-sector-accent, var(--k-accent)) 90%, #fff),
+    transparent 62%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: calc(var(--k-luz-on, 0) * var(--k-borde-intensidad));
+  transition: opacity var(--k-dur-media) var(--k-curva);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Capa 2: foco radial ambiental sobre la superficie oscura */
+.k-card::after,
+[data-luz]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    var(--k-luz-radio) circle at var(--mx, 50%) var(--my, 50%),
+    var(--k-sector-glow, rgba(228, 255, 78, 0.2)),
+    transparent 65%
+  );
+  opacity: calc(var(--k-luz-on, 0) * var(--k-luz-intensidad) * 4);
+  transition: opacity var(--k-dur-media) var(--k-curva);
+  pointer-events: none;
+  z-index: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .k-bento:has(.k-card:hover) .k-card:not(:hover) {
+    opacity: var(--k-sib-opacidad);
+  }
+  .k-card:hover {
+    border-color: var(--k-line-strong);
+    box-shadow: var(--k-sombra-elevada);
+  }
+}
+
+/* Visual de tarjeta (asset Nano Banana 3 integrado con máscara suave) */
+.k-card-media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
   pointer-events: none;
 }
-.k-3d.con-3d.is-listo > .k-reserva { opacity: 0; }
-.k-3d.sin-3d > .k-reserva { opacity: 1; }
 
-/* ---------- barra de pestañas inferior ---------- */
+.k-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+  transform: scale(1.01);
+  transition:
+    transform var(--k-dur-lenta) var(--k-curva-expo),
+    filter var(--k-dur-media) ease;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, rgba(0, 0, 0, 0.55) 72%, rgba(0, 0, 0, 0.14) 100%);
+  mask-image: linear-gradient(to bottom, #000 35%, rgba(0, 0, 0, 0.55) 72%, rgba(0, 0, 0, 0.14) 100%);
+}
+
+.k-card:hover .k-card-media img {
+  transform: scale(1.06);
+}
+
+/* Reflejo especular fino ligado al tilt 3D */
+.k-card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    260px circle at var(--glare-x, 50%) var(--glare-y, 0%),
+    rgba(255, 255, 255, 0.1),
+    transparent 65%
+  );
+  opacity: var(--k-luz-on, 0);
+  transition: opacity var(--k-dur-media) var(--k-curva);
+}
+
+.k-card-top,
+.k-card-cuerpo {
+  position: relative;
+  z-index: 3;
+  padding: 18px;
+}
+
+.k-card-top .k-indice {
+  white-space: nowrap;
+}
+
+.k-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.k-card-cuerpo {
+  margin-top: auto;
+  display: grid;
+  gap: 8px;
+  padding-top: 48px;
+  background: linear-gradient(to top, rgba(10, 10, 12, 0.92) 0%, rgba(10, 10, 12, 0.52) 65%, transparent 100%);
+}
+
+.k-card-titulo {
+  margin: 0;
+  font-family: var(--k-font-display);
+  font-size: var(--k-text-lg);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--k-ink);
+}
+
+.k-card-desc {
+  margin: 0;
+  font-size: var(--k-text-sm);
+  line-height: 1.45;
+  color: var(--k-muted);
+}
+
+.k-card-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--k-line);
+  font-family: var(--k-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--k-muted);
+}
+
+.k-card-flecha {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--k-line-strong);
+  color: var(--k-ink);
+  transition:
+    transform var(--k-dur-rapida) var(--k-rebote),
+    background-color var(--k-dur-rapida) ease,
+    color var(--k-dur-rapida) ease,
+    border-color var(--k-dur-rapida) ease;
+}
+
+.k-card:hover .k-card-flecha {
+  transform: translate3d(2px, -2px, 0);
+  background: var(--k-sector-accent, var(--k-accent));
+  border-color: var(--k-sector-accent, var(--k-accent));
+  color: #0a0a0c;
+}
+
+.k-card-enlace {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+}
+
+/* Adaptación editorial mediante Container Queries para tarjetas Bento anchas */
+@container tarjeta (min-width: 440px) {
+  .k-card-cuerpo {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px 20px;
+    padding: 24px;
+  }
+  .k-card-desc {
+    grid-column: 1;
+  }
+  .k-card-pie {
+    grid-column: 1 / -1;
+  }
+  .k-card-titulo {
+    font-size: clamp(1.35rem, 3.8cqi, 1.85rem);
+  }
+}
+
+/* ==========================================================================
+BOTONES MAGNÉTICOS Y BLOQUE DE CONVERSIÓN (DOKO STUDIO)
+========================================================================== */
+[data-magnetico] {
+  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0);
+  will-change: transform;
+}
+
+.k-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 22px;
+  border-radius: var(--k-r-pill);
+  border: 1px solid transparent;
+  background: var(--k-accent);
+  color: var(--k-on-accent);
+  font-family: var(--k-font-display);
+  font-size: var(--k-text-sm);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition:
+    filter var(--k-dur-rapida) ease,
+    background-color var(--k-dur-rapida) ease,
+    border-color var(--k-dur-rapida) ease;
+}
+
+.k-btn:hover {
+  filter: brightness(1.06);
+}
+.k-btn:active {
+  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(0.96);
+}
+
+.k-btn--fantasma {
+  background: rgba(244, 241, 234, 0.04);
+  border-color: var(--k-line-strong);
+  color: var(--k-ink);
+}
+
+.k-btn--fantasma:hover {
+  background: rgba(244, 241, 234, 0.1);
+  filter: none;
+}
+
+.k-cta-bloque {
+  position: relative;
+  margin-top: clamp(28px, 4vw, 56px);
+  padding: clamp(24px, 3.5vw, 44px);
+  border-radius: var(--k-r-xl);
+  border: 1px solid var(--k-line-strong);
+  background:
+    radial-gradient(60% 120% at 100% 0%, rgba(228, 255, 78, 0.12), transparent 70%),
+    linear-gradient(135deg, var(--k-surface) 0%, var(--k-bg-elevado) 100%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* ==========================================================================
+VISOR DE DEMOS A PANTALLA COMPLETA / MODAL EDITORIAL
+========================================================================== */
+.k-visor {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: clamp(8px, 1.5vw, 18px);
+  gap: 10px;
+  background: rgba(6, 6, 8, 0.86);
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  opacity: 0;
+  clip-path: inset(2% 2% 2% 2% round 24px);
+  transition:
+    opacity var(--k-dur-media) var(--k-curva),
+    clip-path var(--k-dur-media) var(--k-curva-expo);
+}
+
+.k-visor.is-open {
+  opacity: 1;
+  clip-path: inset(0 0 0 0 round 0px);
+}
+
+.k-visor-cab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--k-r-md);
+  border: 1px solid var(--k-line-strong);
+  background: var(--k-surface);
+  color: var(--k-ink);
+}
+
+.k-visor-titulo {
+  margin: 0 auto 0 0;
+  font-family: var(--k-font-display);
+  font-size: var(--k-text-base);
+  font-weight: 600;
+}
+
+.k-visor-marco {
+  position: relative;
+  border-radius: var(--k-r-lg);
+  border: 1px solid var(--k-line-strong);
+  background: var(--k-bg-elevado);
+  overflow: hidden;
+  box-shadow: var(--k-sombra-elevada);
+}
+
+.k-visor-marco iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  opacity: 0;
+  transition: opacity var(--k-dur-media) var(--k-curva);
+}
+
+.k-visor-marco.is-cargado iframe {
+  opacity: 1;
+}
+
+/* ==========================================================================
+LIENZO 3D Y MARCO EDITORIAL (compatible con todas las demos)
+========================================================================== */
+.k-3d {
+  --mx: 50%;
+  --my: 50%;
+  --k-luz-on: 0;
+  position: relative;
+  isolation: isolate;
+}
+
+.k-3d > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  opacity: 0;
+  transform: scale(0.985);
+  transition:
+    opacity 0.65s var(--k-curva-expo),
+    transform 0.75s var(--k-curva-expo);
+}
+
+.k-3d.con-3d.is-listo > canvas {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.k-3d > .k-reserva {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  transition: opacity 0.5s var(--k-curva);
+  pointer-events: none;
+}
+
+.k-3d.con-3d.is-listo > .k-reserva {
+  opacity: 0;
+}
+.k-3d.sin-3d > .k-reserva {
+  opacity: 1;
+}
+
+/* Halo sutil sincronizado con la luz WebGL del cursor cuando .k-3d usa [data-luz] */
+.k-3d--marco {
+  border-bottom: 1px solid var(--k-line);
+}
+
+.k-3d--marco::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(
+    360px circle at var(--mx) var(--my),
+    var(--k-sector-glow, rgba(255, 255, 255, 0.12)),
+    transparent 65%
+  );
+  opacity: calc(var(--k-luz-on) * 0.65);
+  transition: opacity var(--k-dur-media) ease;
+}
+
+/* ==========================================================================
+BARRA DE PESTAÑAS INFERIOR (indicador deslizante GPU con clip-path)
+========================================================================== */
 .k-tabs {
   position: relative;
   display: flex;
   gap: 2px;
 }
+
 .k-tabs [data-vista] {
   flex: 1;
   border: 0;
@@ -71,125 +982,337 @@ img, svg, canvas { display: block; max-width: 100%; }
   gap: 3px;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: .01em;
-  color: var(--sd-muted);
+  letter-spacing: 0.01em;
+  color: var(--sd-muted, var(--k-muted));
   position: relative;
   z-index: 1;
-  transition: color .25s ease, transform .2s var(--k-rebote);
-}
-.k-tabs [data-vista]:active { transform: scale(.92); }
-.k-tabs [data-vista][aria-selected="true"] { color: var(--sd-ink); }
-.k-tabs [data-vista] svg { width: 22px; height: 22px; stroke-width: var(--sd-icon-stroke, 2); }
-.k-tabs-marca {
-  position: absolute;
-  left: 0; top: 4px; bottom: 4px;
-  width: var(--w, 0);
-  transform: translateX(var(--x, 0));
-  border-radius: var(--sd-radius-activo, 12px);
-  background: color-mix(in srgb, var(--sd-accent) 16%, transparent);
-  transition: transform .45s var(--k-rebote), width .45s var(--k-rebote);
+  transition:
+    color 0.25s ease,
+    transform 0.2s var(--k-rebote);
 }
 
-/* ---------- hoja inferior ---------- */
-.k-hoja {
-  position: fixed; inset: 0; z-index: 60;
-  display: flex; align-items: flex-end; justify-content: center;
-  background: rgb(0 0 0 / 0);
-  transition: background .3s ease;
+.k-tabs [data-vista]:active {
+  transform: scale(0.92);
 }
-.k-hoja.is-open { background: rgb(0 0 0 / .42); }
+.k-tabs [data-vista][aria-selected='true'] {
+  color: var(--sd-ink, var(--k-ink));
+}
+.k-tabs [data-vista] svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: var(--sd-icon-stroke, 1.85);
+}
+
+.k-tabs-marca {
+  position: absolute;
+  inset: 4px 0;
+  pointer-events: none;
+  border-radius: var(--sd-radius-activo, var(--k-r-md));
+  background: color-mix(in srgb, var(--sd-accent, var(--k-accent)) 16%, transparent);
+  clip-path: inset(
+    0 max(0px, calc(100% - var(--x, 0px) - var(--w, 0px))) 0 max(0px, var(--x, 0px)) round
+      var(--sd-radius-activo, var(--k-r-md))
+  );
+}
+
+.k-tabs-marca[data-listo='1'] {
+  transition: clip-path 0.44s var(--k-curva-expo);
+}
+
+/* ==========================================================================
+HOJA INFERIOR CON ARRASTRE TÁCTIL Y VIDRIO ARQUITECTÓNICO
+========================================================================== */
+.k-hoja {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(6, 7, 10, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition:
+    background 0.34s var(--k-curva),
+    backdrop-filter 0.34s var(--k-curva);
+}
+
+.k-hoja.is-open {
+  background: rgba(6, 7, 10, 0.52);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
 .k-hoja-panel {
   width: min(100%, 560px);
   max-height: 92dvh;
   overflow: auto;
   overscroll-behavior: contain;
-  background: var(--sd-surface);
-  color: var(--sd-ink);
+  background: var(--sd-surface, var(--k-surface));
+  color: var(--sd-ink, var(--k-ink));
+  border-top: 1px solid var(--k-line-strong);
   border-radius: calc(var(--sd-radius, 16px) + 6px) calc(var(--sd-radius, 16px) + 6px) 0 0;
   padding: 10px 20px calc(20px + var(--k-seguro-abajo));
-  box-shadow: 0 -20px 60px rgb(0 0 0 / .25);
-  transform: translateY(105%);
-  transition: transform .42s var(--k-curva);
+  box-shadow: 0 -24px 64px rgba(0, 0, 0, 0.32);
+  transform: translate3d(0, 105%, 0);
+  transition: transform 0.44s var(--k-curva-expo);
   outline: none;
 }
-.k-hoja.is-open .k-hoja-panel { transform: none; }
+
+.k-hoja.is-open .k-hoja-panel {
+  transform: translate3d(0, 0, 0);
+}
+
 .k-hoja-asa {
-  width: 100%; height: 22px; display: grid; place-items: center;
-  cursor: grab; touch-action: none; margin: -4px 0 4px;
+  width: 100%;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  margin: -4px 0 4px;
 }
+
+.k-hoja-asa:active {
+  cursor: grabbing;
+}
+
 .k-hoja-asa::before {
-  content: ""; width: 40px; height: 5px; border-radius: 3px;
-  background: color-mix(in srgb, var(--sd-ink) 22%, transparent);
+  content: '';
+  width: 42px;
+  height: 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--sd-ink, var(--k-ink)) 24%, transparent);
+  transition:
+    transform 0.2s var(--k-curva),
+    background-color 0.2s ease;
 }
 
-/* ---------- avisos ---------- */
+.k-hoja-asa:hover::before {
+  transform: scaleX(1.16);
+  background: color-mix(in srgb, var(--sd-ink, var(--k-ink)) 42%, transparent);
+}
+
+/* ==========================================================================
+AVISOS (TOASTS) CON ACABADO EDITORIAL
+========================================================================== */
 .k-avisos {
-  position: fixed; left: 50%; bottom: calc(86px + var(--k-seguro-abajo));
+  position: fixed;
+  left: 50%;
+  bottom: calc(86px + var(--k-seguro-abajo));
   transform: translateX(-50%);
-  z-index: 80; display: grid; gap: 8px; justify-items: center;
-  pointer-events: none; width: min(92vw, 420px);
+  z-index: 80;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  pointer-events: none;
+  width: min(92vw, 420px);
 }
-.k-aviso {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 10px 16px; border-radius: 999px;
-  background: var(--sd-ink); color: var(--sd-bg);
-  font-size: 14px; font-weight: 600;
-  box-shadow: 0 10px 30px rgb(0 0 0 / .25);
-  opacity: 0; transform: translateY(14px) scale(.96);
-  transition: opacity .3s ease, transform .4s var(--k-rebote);
-}
-.k-aviso.is-in { opacity: 1; transform: none; }
-.k-aviso--ok .k-aviso-ico { color: var(--sd-ok); }
-.k-aviso--error { background: var(--sd-danger); color: #fff; }
 
-/* ---------- esqueleto de carga ---------- */
+.k-aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--k-r-pill);
+  border: 1px solid color-mix(in srgb, var(--sd-bg, var(--k-bg)) 14%, transparent);
+  background: color-mix(in srgb, var(--sd-ink, var(--k-ink)) 94%, transparent);
+  color: var(--sd-bg, var(--k-bg));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.95);
+  transition:
+    opacity 0.28s ease,
+    transform 0.42s var(--k-rebote);
+}
+
+.k-aviso.is-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.k-aviso--ok .k-aviso-ico {
+  color: var(--sd-ok, var(--k-ok));
+}
+.k-aviso--error {
+  background: var(--sd-danger, var(--k-danger));
+  color: #fff;
+  border-color: transparent;
+}
+
+/* ==========================================================================
+ESQUELETO DE CARGA (SHIMMER 100% GPU CON TRANSFORM)
+========================================================================== */
 .k-esqueleto {
-  background: linear-gradient(100deg,
-    color-mix(in srgb, var(--sd-ink) 7%, transparent) 30%,
-    color-mix(in srgb, var(--sd-ink) 14%, transparent) 50%,
-    color-mix(in srgb, var(--sd-ink) 7%, transparent) 70%);
-  background-size: 300% 100%;
-  animation: k-brillo 1.3s linear infinite;
-  border-radius: var(--sd-radius, 12px);
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--sd-ink, var(--k-ink)) 8%, transparent);
+  border-radius: var(--sd-radius, var(--k-r-md));
   color: transparent !important;
 }
-@keyframes k-brillo { to { background-position: -150% 0; } }
 
-/* ---------- onda ---------- */
-[data-onda] { position: relative; overflow: hidden; }
-.k-onda {
-  position: absolute; border-radius: 50%; pointer-events: none;
-  background: currentColor; opacity: .18; transform: scale(0);
-  animation: k-onda .55s var(--k-curva) forwards;
+.k-esqueleto::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--sd-ink, var(--k-ink)) 14%, transparent) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: k-brillo-gpu 1.35s var(--k-curva) infinite;
 }
-@keyframes k-onda { to { transform: scale(1); opacity: 0; } }
 
-/* ---------- confeti ---------- */
-.k-confeti { position: fixed; inset: 0; pointer-events: none; z-index: 90; }
-.k-confeti i { position: absolute; width: 8px; height: 12px; border-radius: 2px; }
-
-/* ---------- movimiento reducido ---------- */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .001ms !important;
-    scroll-behavior: auto !important;
+@keyframes k-brillo-gpu {
+  to {
+    transform: translate3d(100%, 0, 0);
   }
 }
 
-/* ---------- botón del selector de sistema ----------
-   De serie va abajo a la derecha y taparía la barra de pestañas. En las
-   demos sube a la esquina de arriba y se queda en un círculo con la rueda
-   de color; el nombre sigue ahí para lectores de pantalla. Cada app deja
-   ese hueco en su cabecera (padding-right ≈ 52px). */
+/* ==========================================================================
+ONDA TÁCTIL Y CONFETI
+========================================================================== */
+[data-onda] {
+  position: relative;
+  overflow: hidden;
+}
+
+.k-onda {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: currentColor;
+  opacity: 0.18;
+  transform: scale(0);
+  animation: k-onda 0.56s var(--k-curva) forwards;
+}
+
+@keyframes k-onda {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.k-confeti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+}
+.k-confeti i {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+/* ==========================================================================
+REVELADO EDITORIAL AL SCROLL Y PROGRESIVO (@supports)
+========================================================================== */
+[data-revelar] {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+  transition:
+    opacity var(--k-dur-lenta) var(--k-curva-expo) var(--k-retraso, 0ms),
+    transform var(--k-dur-lenta) var(--k-curva-expo) var(--k-retraso, 0ms);
+}
+
+[data-revelar].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .k-scroll-parallax {
+      animation: k-parallax-suave linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    @keyframes k-parallax-suave {
+      from {
+        transform: translate3d(0, 14px, 0);
+      }
+      to {
+        transform: translate3d(0, -14px, 0);
+      }
+    }
+  }
+}
+
+@supports (view-transition-name: k-visor) {
+  .k-visor {
+    view-transition-name: k-visor;
+  }
+  ::view-transition-old(k-visor),
+  ::view-transition-new(k-visor) {
+    animation-duration: 0.36s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/* ==========================================================================
+BOTÓN DEL SELECTOR DE SISTEMA (compatibilidad con selector-sistema.js)
+========================================================================== */
 html body .sdx-abrir {
-  top: calc(var(--k-sdx-top, 12px) + env(safe-area-inset-top, 0px));
+  top: calc(var(--k-sdx-top, 12px) + var(--k-seguro-arriba));
   bottom: auto;
   right: var(--k-sdx-right, 12px);
-  width: 34px; height: 34px; padding: 0; gap: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  gap: 0;
   justify-content: center;
   font-size: 0;
-  box-shadow: 0 4px 14px rgb(0 0 0 / .25);
+  border: 1px solid var(--k-line-strong);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  transition:
+    transform var(--k-dur-rapida) var(--k-rebote),
+    box-shadow var(--k-dur-rapida) ease;
 }
-html body .sdx-abrir i { width: 16px; height: 16px; }
+
+html body .sdx-abrir:hover {
+  transform: scale(1.06);
+}
+html body .sdx-abrir i {
+  width: 16px;
+  height: 16px;
+}
+
+/* ==========================================================================
+MOVIMIENTO REDUCIDO
+========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  :where(:root:not([data-kit-vitrina])) *,
+  :where(:root:not([data-kit-vitrina])) *::before,
+  :where(:root:not([data-kit-vitrina])) *::after,
+  .k-vitrina,
+  .k-vitrina *,
+  .k-vitrina *::before,
+  .k-vitrina *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-revelar] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .k-card,
+  [data-magnetico] {
+    transform: none !important;
+  }
+  .k-card::before,
+  .k-card::after,
+  .k-card-glare {
+    display: none;
+  }
+}

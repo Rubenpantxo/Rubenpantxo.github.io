@@ -272,7 +272,9 @@ async function iniciar() {
             const abierta = SECCION && !SECCION.classList.contains('content-hidden');
             if (!abierta && nav) nav.click();
             history.replaceState(null, '', hash);
-            setTimeout(() => RAIZ.scrollIntoView({ behavior: sinMovimiento.matches ? 'auto' : 'smooth', block: 'start' }), abierta ? 0 : 800);
+            // #casos-web baja a la vitrina de demos si está en la página; el resto, al catálogo
+            const destino = (hash === '#casos-web' && document.getElementById('casos-web')) || RAIZ;
+            setTimeout(() => destino.scrollIntoView({ behavior: sinMovimiento.matches ? 'auto' : 'smooth', block: 'start' }), abierta ? 0 : 800);
         };
         if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', abrir, { once: true });
         else abrir();

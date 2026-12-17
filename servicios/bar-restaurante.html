@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-paleta="barro-crema" data-tipo="cormorant-cursiva" data-elem="filete">
+<html lang="es" data-sector="bar-restaurante" data-paleta="barro-crema" data-tipo="cormorant-cursiva" data-elem="filete">
 <head>
 <meta charset="UTF-8">
 <!-- Seguridad: solo se cargan recursos de los orígenes de esta lista (GitHub Pages no permite cabeceras). -->
@@ -23,6 +23,9 @@
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <script src="../js/consentimiento.js" defer></script>
 <!--/@cabecera-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="sistemas/tema.css">
 <link rel="stylesheet" href="kit/app.css">
 <style>
@@ -518,16 +521,17 @@ body::after {
 <header class="cab">
   <div class="marca">
     <b class="disp">El Rincón</b>
-    <small>Taberna · desde 1987</small>
+    <small>01 / 08 · Taberna desde 1987</small>
   </div>
-  <button class="estado-pedido" id="estado" hidden type="button"><i aria-hidden="true"></i><span></span></button>
-  <button class="sello" id="sello" type="button" aria-label="Estás en la mesa 7"><span>Mesa</span><b>7</b></button>
+  <span class="k-estado-vivo" aria-label="Servicio activo"><i aria-hidden="true"></i>Servicio activo</span>
+  <button class="estado-pedido" id="estado" hidden type="button" data-onda><i aria-hidden="true"></i><span></span></button>
+  <button class="sello" id="sello" type="button" data-magnetico aria-label="Estás en la mesa 7"><span>Mesa</span><b>7</b></button>
 </header>
 
 <div class="app" id="app" data-vista="carta">
 
   <!-- La mesa en 3D: la misma escena para la carta y para la cuenta -->
-  <figure class="escenario k-3d" id="escenario" aria-label="Vista de la mesa con los platos pedidos">
+  <figure class="escenario k-3d k-3d--marco" id="escenario" data-luz aria-label="Vista de la mesa con los platos pedidos">
     <canvas id="lienzo-mesa"></canvas>
     <div class="k-reserva" aria-hidden="true">
       <div>
@@ -622,7 +626,7 @@ body::after {
 <!-- Barra de pedido -->
 <div class="barra-pedido" id="barra-pedido" aria-live="polite">
   <div class="info"><small id="bp-n">0 platos</small><b class="num" id="bp-total">0,00 €</b></div>
-  <button class="btn" id="enviar" type="button">Enviar a cocina →</button>
+  <button class="btn" id="enviar" type="button" data-magnetico data-onda>Enviar a cocina →</button>
 </div>
 
 <nav class="tabs-pie" aria-label="Secciones">
@@ -677,7 +681,7 @@ body::after {
 <script type="module">
 import { crearEscena, THREE, material, sombraContacto, texturaTexto } from './kit/escena.js';
 import { RoundedBoxGeometry } from '../js/vendor/three/addons/RoundedBoxGeometry.js';
-import { muelle, arrastre, contar, flip, avisar, hoja, pestanas, ondas, confeti, leer, guardar, vibrar, euros, dosCifras, reducido } from './kit/gestos.js';
+import { muelle, arrastre, contar, flip, avisar, hoja, pestanas, iniciarKit, confeti, leer, guardar, vibrar, euros, dosCifras, reducido } from './kit/gestos.js';
 
 /* =========================================================
    DATOS
@@ -2037,7 +2041,9 @@ $('modo').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',
 $('propinas').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === String(est.propina))));
 pintarDias(); pintarHoras(); pintarMisReservas();
 pintarCocina(); pintarAgotados(); pintarEstado();
-ondas();
+// Kit de microinteracciones: ondas, luz al cursor, tilt, imán y revelado
+const kit = iniciarKit(document);
+window.addEventListener('pagehide', () => kit.destruir(), { once: true });
 
 mesa = crearMesa();
 pintarReparto();

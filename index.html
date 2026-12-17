@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-kit-vitrina>
 <head>
     <meta charset="UTF-8">
     <!-- Seguridad: solo se cargan recursos de los orígenes de esta lista (GitHub Pages no permite cabeceras). -->
@@ -394,183 +394,205 @@
                         </h2>
                     </header>
 
-                    <!-- Tarjetas visuales principales; cada una abre su demo completa. -->
-                    <ul class="sv-deck" id="sv-deck" aria-label="Aplicaciones para distintos negocios">
+                    <!-- VITRINA #casos-web · las 8 demos en retícula Bento oscura (kit: servicios/kit/app.css + gestos.js,
+                         imágenes en servicios/img). Cada tarjeta abre su demo en el visor (js/servicios.js). -->
+                    <link rel="preconnect" href="https://fonts.googleapis.com">
+                    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+                    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+                    <link rel="stylesheet" href="servicios/kit/app.css">
+                    <section id="casos-web" class="k-vitrina" data-tema="vitrina" aria-labelledby="vitrina-titulo">
+                        <div class="k-contenedor">
+                            <header class="k-cab-editorial" data-revelar>
+                                <div>
+                                    <p class="k-eyebrow">_casos_web · Demos operativas</p>
+                                    <h3 class="k-titulo-hero" id="vitrina-titulo">Aplicaciones reales para <em>tu negocio</em></h3>
+                                </div>
+                                <div>
+                                    <p class="k-entradilla">Ocho entornos sectoriales interactivos en 3D y tiempo real. Entra, prueba el flujo completo y adapta el alcance a tu proyecto.</p>
+                                    <p class="k-indice" style="margin-top:12px"><span data-contar="8" data-prefijo="0">00</span> / 08 SECTORES EN EXPOSICIÓN</p>
+                                </div>
+                            </header>
 
-                        <!-- 01 · BAR: pizarra de tiza en marco de madera -->
-                        <li style="--i:0">
-                            <a class="sv-card sv-card--bar" href="servicios/bar-restaurante.html" data-demo="bar" style="--accent:#ff8a4c">
-                                <span class="sv-mat" aria-hidden="true">
-                                    <span class="sv-chalk-title">Menú del día</span>
-                                    <svg class="sv-chalk-cup" viewBox="0 0 100 82">
-                                        <path class="sv-steam" d="M38 24c-5-6 5-9 0-16"/>
-                                        <path class="sv-steam" d="M50 24c-5-6 5-9 0-16"/>
-                                        <path class="sv-steam" d="M62 24c-5-6 5-9 0-16"/>
-                                        <path d="M27 31h47v8c0 15-10 25-23.5 25S27 54 27 39z"/>
-                                        <path d="M74 36h4.5a8 8 0 0 1 0 16H72"/>
-                                        <path d="M14 70c14 6 58 6 72 0"/>
-                                    </svg>
-                                    <span class="sv-chalk-stick"></span>
-                                </span>
-                                <span class="sv-card-go" aria-hidden="true">↗</span>
-                                <span class="sv-card-body">
-                                    <span class="sv-card-name">Bar &amp; Restaurante</span>
-                                </span>
-                                <span class="sv-glare" aria-hidden="true"></span>
-                            </a>
-                        </li>
+                            <div class="k-bento" id="sv-deck" role="list" aria-label="Aplicaciones para distintos negocios">
+                                <!-- 01 · Bar & Restaurante -->
+                                <article class="k-card k-card--ancha" data-sector="bar-restaurante" role="listitem" data-luz data-tilt data-revelar>
+                                    <div class="k-card-media">
+                                        <img src="servicios/img/sector-bar-restaurante.webp" alt="Plato de terracota, copa de cristal ahumado y campana de latón sobre un bloque de basalto" width="1080" height="1350" loading="eager" decoding="async">
+                                    </div>
+                                    <div class="k-card-glare" aria-hidden="true"></div>
+                                    <div class="k-card-top">
+                                        <span class="k-indice">01 / 08</span>
+                                        <span class="k-estado-vivo"><i aria-hidden="true"></i>Mesa 3D en vivo</span>
+                                    </div>
+                                    <div class="k-card-cuerpo">
+                                        <h3 class="k-card-titulo">Bar &amp; Restaurante</h3>
+                                        <p class="k-card-desc">Carta en la mesa, llegada de platos en 3D, reparto de cuenta por arrastre y plano interactivo de reservas.</p>
+                                        <div class="k-card-pie">
+                                            <span>Hostelería · Web App + 3D</span>
+                                            <span class="k-card-flecha" aria-hidden="true">↗</span>
+                                        </div>
+                                    </div>
+                                    <a class="k-card-enlace" href="servicios/bar-restaurante.html" data-demo="bar" style="--accent:#ff8a4c" aria-label="Abrir demo interactiva de Bar y Restaurante"></a>
+                                </article>
+                                <!-- 02 · Tienda de ropa -->
+                                <article class="k-card" data-sector="tienda-ropa" role="listitem" data-luz data-tilt data-revelar>
+                                    <div class="k-card-media">
+                                        <img src="servicios/img/sector-tienda-ropa.webp" alt="Tela plisada color carmín colgada de una percha de aluminio" width="1080" height="1350" loading="lazy" decoding="async">
+                                    </div>
+                                    <div class="k-card-glare" aria-hidden="true"></div>
+                                    <div class="k-card-top">
+                                        <span class="k-indice">02 / 08</span>
+                                        <span class="k-estado-vivo"><i aria-hidden="true"></i>Colección abierta</span>
+                                    </div>
+                                    <div class="k-card-cuerpo">
+                                        <h3 class="k-card-titulo">Tienda de ropa</h3>
+                                        <p class="k-card-desc">Escaparate con tallas y colores, carrito y compra en pocos pasos desde el móvil o una pantalla grande.</p>
+                                        <div class="k-card-pie">
+                                            <span>Moda · Tienda online</span>
+                                            <span class="k-card-flecha" aria-hidden="true">↗</span>
+                                        </div>
+                                    </div>
+                                    <a class="k-card-enlace" href="servicios/tienda-ropa.html" data-demo="ropa" style="--accent:#ff5e82" aria-label="Abrir demo interactiva de Tienda de ropa"></a>
+                                </article>
+                                <!-- 03 · Carnicería -->
+                                <article class="k-card" data-sector="carniceria" role="listitem" data-luz data-tilt data-revelar>
+                                    <div class="k-card-media">
+                                        <img src="servicios/img/sector-carniceria.webp" alt="Cuchilla de acero damasco sobre tabla de nogal con un sello de lacre rojo" width="1080" height="1350" loading="lazy" decoding="async">
+                                    </div>
+                                    <div class="k-card-glare" aria-hidden="true"></div>
+                                    <div class="k-card-top">
+                                        <span class="k-indice">03 / 08</span>
+                                        <span class="k-estado-vivo"><i aria-hidden="true"></i>Báscula 3D</span>
+                                    </div>
+                                    <div class="k-card-cuerpo">
+                                        <h3 class="k-card-titulo">Carnicería</h3>
+                                        <p class="k-card-desc">Vitrina y báscula en 3D, encargos por pieza, peso y corte, y turno sin hacer cola.</p>
+                                        <div class="k-card-pie">
+                                            <span>Comercio · Web App + 3D</span>
+                                            <span class="k-card-flecha" aria-hidden="true">↗</span>
+                                        </div>
+                                    </div>
+                                    <a class="k-card-enlace" href="servicios/carniceria.html" data-demo="carne" style="--accent:#ff5a5a" aria-label="Abrir demo interactiva de Carnicería"></a>
+                                </article>
+                                <!-- 04 · Gimnasio & Entrenador -->
+                                <article class="k-card" data-sector="gimnasio" role="listitem" data-luz data-tilt data-revelar>
+                                    <div class="k-card-media">
+                                        <img src="servicios/img/sector-gimnasio.webp" alt="Extremo de barra moleteada con disco de goma y anillo verde lima" width="1080" height="1350" loading="lazy" decoding="async">
+                                    </div>
+                                    <div class="k-card-glare" aria-hidden="true"></div>
+                                    <div class="k-card-top">
+                                        <span class="k-indice">04 / 08</span>
+                                        <span class="k-estado-vivo"><i aria-hidden="true"></i>Clases hoy</span>
+                                    </div>
+                                    <div class="k-card-cuerpo">
+                                        <h3 class="k-card-titulo">Gimnasio &amp; Entrenador</h3>
+                                        <p class="k-card-desc">Mapa muscular en 3D, reserva de clases y sesiones 1:1 y el entreno del día con panel del entrenador.</p>
+                                        <div class="k-card-pie">
+                                            <span>Fitness · App + 3D</span>
+                                            <span class="k-card-flecha" aria-hidden="true">↗</span>
+                                        </div>
+                                    </div>
+                                    <a class="k-card-enlace" href="servicios/gimnasio.html" data-demo="gym" style="--accent:#c8f04c" aria-label="Abrir demo interactiva de Gimnasio y Entrenador"></a>
+                                </article>
+                                <!-- 05 · Supermercado -->
+                                <article class="k-card" data-sector="supermercado" role="listitem" data-luz data-tilt data-revelar>
+                                    <div class="k-card-media">
+                                        <img src="servicios/img/sector-supermercado.webp" alt="Cesta oscura con botellas de cristal esmerilado, un jarrón verde y esferas mate" width="1080" height="1350" loading="lazy" decoding="async">
+                                    </div>
+                                    <div class="k-card-glare" aria-hidden="true"></div>
+                                    <div class="k-card-top">
+                                        <span class="k-indice">05 / 08</span>
+                                        <span class="k-estado-vivo"><i aria-hidden="true"></i>Cesta en vivo</span>
+                                    </div>
+                                    <div class="k-card-cuerpo">
+                                        <h3 class="k-card-titulo">Supermercado</h3>
+                                        <p class="k-card-desc">Compra por secciones, búsqueda de productos, cesta editable y recogida en tienda.</p>
+                                        <div class="k-card-pie">
+                                            <span>Alimentación · Tienda online</span>
+                                            <span class="k-card-flecha" aria-hidden="true">↗</span>
+                                        </div>
+                                    </div>
+                                    <a class="k-card-enlace" href="servicios/supermercado.html" data-demo="super" style="--accent:#4ce0b3" aria-label="Abrir demo interactiva de Supermercado"></a>
+                                </article>
+                                <!-- 06 · Granja -->
+                                <article class="k-card k-card--ancha" data-sector="granja" role="listitem" data-luz data-tilt data-revelar>
+                                    <div class="k-card-media">
+                                        <img src="servicios/img/sector-granja.webp" alt="Tres huevos en una bandeja de roble junto a un tarro de miel ámbar" width="1080" height="1350" loading="lazy" decoding="async">
+                                    </div>
+                                    <div class="k-card-glare" aria-hidden="true"></div>
+                                    <div class="k-card-top">
+                                        <span class="k-indice">06 / 08</span>
+                                        <span class="k-estado-vivo"><i aria-hidden="true"></i>Sensores activos</span>
+                                    </div>
+                                    <div class="k-card-cuerpo">
+                                        <h3 class="k-card-titulo">Granja</h3>
+                                        <p class="k-card-desc">La finca en 3D, cesta de temporada, reserva de visitas y lectura de sensores del campo.</p>
+                                        <div class="k-card-pie">
+                                            <span>Agro · Web App + 3D</span>
+                                            <span class="k-card-flecha" aria-hidden="true">↗</span>
+                                        </div>
+                                    </div>
+                                    <a class="k-card-enlace" href="servicios/granja.html" data-demo="granja" style="--accent:#f5c04a" aria-label="Abrir demo interactiva de Granja"></a>
+                                </article>
+                                <!-- 07 · Industria -->
+                                <article class="k-card k-card--ancha" data-sector="industria" role="listitem" data-luz data-tilt data-revelar>
+                                    <div class="k-card-media">
+                                        <img src="servicios/img/sector-industria.webp" alt="Pieza de aluminio mecanizada atravesada por una línea láser naranja" width="1080" height="1350" loading="lazy" decoding="async">
+                                    </div>
+                                    <div class="k-card-glare" aria-hidden="true"></div>
+                                    <div class="k-card-top">
+                                        <span class="k-indice">07 / 08</span>
+                                        <span class="k-estado-vivo"><i aria-hidden="true"></i>Pieza 3D</span>
+                                    </div>
+                                    <div class="k-card-cuerpo">
+                                        <h3 class="k-card-titulo">Industria</h3>
+                                        <p class="k-card-desc">Pieza paramétrica en 3D con precio y plazo al momento, pedidos por fases y la planta como gemelo digital.</p>
+                                        <div class="k-card-pie">
+                                            <span>B2B · Configurador 3D</span>
+                                            <span class="k-card-flecha" aria-hidden="true">↗</span>
+                                        </div>
+                                    </div>
+                                    <a class="k-card-enlace" href="servicios/industria.html" data-demo="industria" style="--accent:#5fb4ff" aria-label="Abrir demo interactiva de Industria"></a>
+                                </article>
+                                <!-- 08 · Logística -->
+                                <article class="k-card k-card--ancha" data-sector="logistica" role="listitem" data-luz data-tilt data-revelar>
+                                    <div class="k-card-media">
+                                        <img src="servicios/img/sector-logistica.webp" alt="Maqueta de contenedores sobre una retícula con una ruta luminosa azul" width="1080" height="1350" loading="lazy" decoding="async">
+                                    </div>
+                                    <div class="k-card-glare" aria-hidden="true"></div>
+                                    <div class="k-card-top">
+                                        <span class="k-indice">08 / 08</span>
+                                        <span class="k-estado-vivo"><i aria-hidden="true"></i>Envío en ruta</span>
+                                    </div>
+                                    <div class="k-card-cuerpo">
+                                        <h3 class="k-card-titulo">Logística</h3>
+                                        <p class="k-card-desc">Seguimiento del envío sobre un mapa 3D, tarifa calculada con una caja en 3D y app de reparto con firma.</p>
+                                        <div class="k-card-pie">
+                                            <span>Transporte · Mapa 3D</span>
+                                            <span class="k-card-flecha" aria-hidden="true">↗</span>
+                                        </div>
+                                    </div>
+                                    <a class="k-card-enlace" href="servicios/logistica.html" data-demo="logistica" style="--accent:#a08cff" aria-label="Abrir demo interactiva de Logística"></a>
+                                </article>
+                            </div>
 
-                        <!-- 02 · ROPA: etiqueta colgante sobre lino -->
-                        <li style="--i:1">
-                            <a class="sv-card sv-card--ropa" href="servicios/tienda-ropa.html" data-demo="ropa" style="--accent:#ff5e82">
-                                <span class="sv-mat" aria-hidden="true">
-                                    <span class="sv-tag">
-                                        <svg class="sv-tag-string" viewBox="0 0 20 60" preserveAspectRatio="none"><path d="M10 60C6 44 16 26 9 0"/></svg>
-                                        <span class="sv-tag-paper">
-                                            <span class="sv-tag-hole"></span>
-                                            <span class="sv-tag-brand">ALBA</span>
-                                            <span class="sv-tag-size">M</span>
-                                            <span class="sv-tag-old">39,90 €</span>
-                                            <span class="sv-tag-price">29,90 €</span>
-                                        </span>
-                                        <span class="sv-tag-sale">-25%</span>
-                                    </span>
-                                </span>
-                                <span class="sv-card-go" aria-hidden="true">↗</span>
-                                <span class="sv-card-body">
-                                    <span class="sv-card-name">Tienda de ropa</span>
-                                </span>
-                                <span class="sv-glare" aria-hidden="true"></span>
-                            </a>
-                        </li>
-
-                        <!-- 03 · CARNICERÍA: tique de turno sobre azulejo -->
-                        <li style="--i:2">
-                            <a class="sv-card sv-card--carne" href="servicios/carniceria.html" data-demo="carne" style="--accent:#ff5a5a">
-                                <span class="sv-mat" aria-hidden="true">
-                                    <span class="sv-ticket">
-                                        <span class="sv-ticket-top">Su turno</span>
-                                        <span class="sv-ticket-num"><span>07</span><span>08</span></span>
-                                        <span class="sv-ticket-foot">Carnicería Manolo</span>
-                                    </span>
-                                </span>
-                                <span class="sv-card-go" aria-hidden="true">↗</span>
-                                <span class="sv-card-body">
-                                    <span class="sv-card-name">Carnicería</span>
-                                </span>
-                                <span class="sv-glare" aria-hidden="true"></span>
-                            </a>
-                        </li>
-
-                        <!-- 04 · GIMNASIO: disco de pesas sobre suelo de caucho -->
-                        <li style="--i:3">
-                            <a class="sv-card sv-card--gym" href="servicios/gimnasio.html" data-demo="gym" style="--accent:#c8f04c">
-                                <span class="sv-mat" aria-hidden="true">
-                                    <span class="sv-plate">
-                                        <span class="sv-plate-ring"></span>
-                                        <span class="sv-plate-kg">20<small>KG</small></span>
-                                        <span class="sv-plate-hub"></span>
-                                        <span class="sv-plate-brand">IMPULSO</span>
-                                    </span>
-                                </span>
-                                <span class="sv-card-go" aria-hidden="true">↗</span>
-                                <span class="sv-card-body">
-                                    <span class="sv-card-name">Gimnasio</span>
-                                </span>
-                                <span class="sv-glare" aria-hidden="true"></span>
-                            </a>
-                        </li>
-
-                        <!-- 05 · SUPERMERCADO: tique de caja saliendo de la impresora -->
-                        <li style="--i:4">
-                            <a class="sv-card sv-card--super" href="servicios/supermercado.html" data-demo="super" style="--accent:#4ce0b3">
-                                <span class="sv-mat" aria-hidden="true">
-                                    <span class="sv-receipt">
-                                        <span class="sv-rc-head">SUPER LA PLAZA</span>
-                                        <span class="sv-rc-line"><i>PAN DE PUEBLO</i><b>1,20</b></span>
-                                        <span class="sv-rc-line"><i>LECHE FRESCA</i><b>0,95</b></span>
-                                        <span class="sv-rc-line"><i>TOMATE KG</i><b>2,30</b></span>
-                                        <span class="sv-rc-total"><i>TOTAL</i><b>4,45 €</b></span>
-                                        <span class="sv-rc-bar"></span>
-                                    </span>
-                                    <span class="sv-slot"></span>
-                                </span>
-                                <span class="sv-card-go" aria-hidden="true">↗</span>
-                                <span class="sv-card-body">
-                                    <span class="sv-card-name">Supermercado</span>
-                                </span>
-                                <span class="sv-glare" aria-hidden="true"></span>
-                            </a>
-                        </li>
-
-                        <!-- 06 · GRANJA: caja de madera con sello de tinta -->
-                        <li style="--i:5">
-                            <a class="sv-card sv-card--granja" href="servicios/granja.html" data-demo="granja" style="--accent:#f5c04a">
-                                <span class="sv-mat" aria-hidden="true">
-                                    <span class="sv-nails"></span>
-                                    <span class="sv-straw"></span>
-                                    <span class="sv-eggs"><i></i><i></i><i></i></span>
-                                    <span class="sv-stamp"><b>Las Encinas</b><small>Huevos · leche · miel</small></span>
-                                </span>
-                                <span class="sv-card-go" aria-hidden="true">↗</span>
-                                <span class="sv-card-body">
-                                    <span class="sv-card-name">Granja</span>
-                                </span>
-                                <span class="sv-glare" aria-hidden="true"></span>
-                            </a>
-                        </li>
-
-                        <!-- 07 · INDUSTRIA: placa de acero cepillado con manómetro -->
-                        <li style="--i:6">
-                            <a class="sv-card sv-card--industria" href="servicios/industria.html" data-demo="industria" style="--accent:#5fb4ff">
-                                <span class="sv-mat" aria-hidden="true">
-                                    <span class="sv-rivets"></span>
-                                    <svg class="sv-gauge" viewBox="0 0 100 100">
-                                        <defs>
-                                            <linearGradient id="sv-gauge-bezel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset=".45" stop-color="#9aa2aa"/><stop offset=".55" stop-color="#5d646b"/><stop offset="1" stop-color="#d9dde1"/></linearGradient>
-                                            <radialGradient id="sv-gauge-face" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#dcd6c6"/></radialGradient>
-                                        </defs>
-                                        <circle cx="50" cy="50" r="48" fill="url(#sv-gauge-bezel)"/>
-                                        <circle cx="50" cy="50" r="41" fill="url(#sv-gauge-face)"/>
-                                        <path class="sv-gauge-red" d="M81.5 44.4A32 32 0 0 1 77.7 66"/>
-                                        <g class="sv-gauge-ticks"><path d="M22.3 66L27.1 63.2M18.5 55.6L21.9 54.9M18.5 44.4L23.9 45.4M22.3 34L25.3 35.8M29.4 25.5L33 29.7M39.1 19.9L40.3 23.2M50 18L50 23.5M60.9 19.9L59.7 23.2M70.6 25.5L67 29.7M77.7 34L74.7 35.8M81.5 44.4L76.1 45.4M81.5 55.6L78.1 54.9M77.7 66L72.9 63.2"/></g>
-                                        <text x="50" y="72" text-anchor="middle">BAR</text>
-                                        <g class="sv-gauge-needle"><path d="M50 54L50 21"/><circle cx="50" cy="50" r="4.5"/></g>
-                                        <circle cx="50" cy="50" r="41" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/>
-                                    </svg>
-                                    <span class="sv-hazard"></span>
-                                </span>
-                                <span class="sv-card-go" aria-hidden="true">↗</span>
-                                <span class="sv-card-body">
-                                    <span class="sv-card-name">Industria</span>
-                                    <span class="sv-card-tag">Planta conectada</span>
-                                </span>
-                                <span class="sv-glare" aria-hidden="true"></span>
-                            </a>
-                        </li>
-
-                        <!-- 08 · LOGÍSTICA: contenedor de chapa ondulada con etiqueta -->
-                        <li style="--i:7">
-                            <a class="sv-card sv-card--logistica" href="servicios/logistica.html" data-demo="logistica" style="--accent:#a08cff">
-                                <span class="sv-mat" aria-hidden="true">
-                                    <span class="sv-ct-code">EBRX 482131 <b>4</b></span>
-                                    <span class="sv-ct-spec">MAX. GROSS 30.480 KG</span>
-                                    <span class="sv-ct-rods"><i></i><i></i></span>
-                                    <span class="sv-label">
-                                        <span class="sv-label-top">EXPRÉS · 24 H</span>
-                                        <span class="sv-label-bar"></span>
-                                        <span class="sv-label-to">→ PAMPLONA</span>
-                                    </span>
-                                </span>
-                                <span class="sv-card-go" aria-hidden="true">↗</span>
-                                <span class="sv-card-body">
-                                    <span class="sv-card-name">Logística</span>
-                                    <span class="sv-card-tag">Envíos en directo</span>
-                                </span>
-                                <span class="sv-glare" aria-hidden="true"></span>
-                            </a>
-                        </li>
-                    </ul>
+                            <aside class="k-cta-bloque" data-luz data-revelar>
+                                <div>
+                                    <p class="k-eyebrow">_configurador</p>
+                                    <h3 class="k-card-titulo" style="font-size:var(--k-text-xl);margin-top:6px">Define el alcance. Mira el precio al momento.</h3>
+                                </div>
+                                <a class="k-btn" href="servicios/presupuesto.html#configurador" data-magnetico data-onda>Configurar mi proyecto →</a>
+                            </aside>
+                        </div>
+                    </section>
+                    <script type="module">
+                        import { iniciarKit } from './servicios/kit/gestos.js';
+                        const vitrina = document.getElementById('casos-web');
+                        if (vitrina) {
+                            const kit = iniciarKit(vitrina);
+                            window.addEventListener('pagehide', () => kit.destruir(), { once: true });
+                        }
+                    </script>
 
                     <!-- Selector compacto de los proyectos que siguen en esta página -->
                     <div class="hs" data-zona="hero-selector" data-perfil="web">
