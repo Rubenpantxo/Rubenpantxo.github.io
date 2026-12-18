@@ -5,6 +5,7 @@ import { ARBOLES_BOLA_SAN_ISIDRO, CASAS_SAN_ISIDRO, EDIFICIOS_SAN_ISIDRO, FILA_S
 import { FILAS_PLAZA } from './casasPlaza.js';
 import { FILAS_CALLES } from './casasCalles.js';
 import { FILAS_AYUNTAMIENTO } from './casasAyuntamiento.js';
+import { FILAS_PIZARRA } from './casasPizarraCalles.js';
 
 export const FILAS_CASAS = [
   { nombre: 'san_isidro', ...FILA_SAN_ISIDRO, casas: CASAS_SAN_ISIDRO, arboles: ARBOLES_BOLA_SAN_ISIDRO,
@@ -12,6 +13,7 @@ export const FILAS_CASAS = [
   ...FILAS_PLAZA,
   ...FILAS_CALLES,
   ...FILAS_AYUNTAMIENTO,
+  ...FILAS_PIZARRA,
 ];
 
 // Edificios del Catastro que sustituyen (se quitan del mundo)
