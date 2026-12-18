@@ -535,6 +535,7 @@ function material(clave, color) {
     case 'ladrilloMarron': m = conTex(texturaLadrillo('#b47a4e', '#cdb79a'), { bumpScale: 1.0, roughness: 0.88 }); break;
     case 'ladrilloTostado': m = conTex(texturaLadrillo('#b98d66', '#cdbba0'), { bumpScale: 1.0, roughness: 0.88 }); break;
     case 'ladrilloAmarillo': m = conTex(texturaLadrillo('#dbb67a', '#e4d6b8'), { bumpScale: 1.0, roughness: 0.88 }); break;
+    case 'ladrilloSalmon': m = conTex(texturaLadrillo('#cc8460', '#dccab4'), { bumpScale: 1.0, roughness: 0.88 }); break;
     case 'ladrilloRosa': m = conTex(texturaLadrillo('#d7a487', '#e6d5c4'), { bumpScale: 1.0, roughness: 0.88 }); break;
     case 'piedraGris': m = conTex(texPiedra(['#8d8a84', '#9b978f', '#7f7c77', '#a6a198', '#8a857c', '#77736d']), { bumpScale: 1.6, roughness: 0.9 }); break;
     case 'azulejoMarron': m = conTex(texSillar(['#8a5a3c', '#946446', '#7f5236', '#9a6a4a'], 0.2, 0.2, 1.2, 0.006, '#d8cfc0', 107,
