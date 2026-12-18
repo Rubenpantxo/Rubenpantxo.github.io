@@ -31,7 +31,8 @@
         logistica: { nombre: 'Logística' }
     };
 
-    const cards = Array.from(section.querySelectorAll('.sv-card[data-demo]'));
+    // Tarjetas de la vitrina: las antiguas .sv-card o el enlace de las tarjetas Bento (.k-card-enlace)
+    const cards = Array.from(section.querySelectorAll('.sv-card[data-demo], .k-card-enlace[data-demo]'));
     const deck = document.getElementById('sv-deck');
 
     /* ---------- Acento vivo (titular, halos, WebGL) ---------- */
