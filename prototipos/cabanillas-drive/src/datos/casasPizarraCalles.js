@@ -327,4 +327,78 @@ const FILA_FN_99 = {
   }],
 };
 
-export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4, FILA_FN_89_93, FILA_FN_99];
+// ===== Calle Caballeros de Jerusalén 85 y 87 (acera norte, miran al sur). Origen en la valla,
+// en la medianera del 83 y el 85; u hacia el este.
+// Nº 85: planta baja alta de ladrillo blanco, con la entrada por una escalera de forja a la
+// terraza cubierta (porche con columna) y dos tejados a cuatro aguas; valla de forja oscura con
+// roleos y cancela de dos hojas.
+// Nº 87: ladrillo rojo; delante el cuerpo de una planta con la ventana apaisada y la vivienda
+// con el tejado de placas solares; detrás la planta alta con sus chimeneas de ladrillo. Valla
+// de pilares de ladrillo con paños de forja crema y cancelas de chapa gris.
+const CJ_ROJO = 'ladrilloRojo';
+const FILA_CJ_85_87 = {
+  nombre: 'caballeros_jerusalen_85_87', origen: [345.8, 100.08], eje: [0.99949, -0.03188],
+  edificios: [1282, 1291, 1742, 1270, 1037],
+  zona: { u: [-0.3, 24.8], w: [-1.0, 6.0] },
+  casas: [
+    {
+      numero: 85, u: [0.36, 12.41],
+      cuerpos: [
+        { u: [0.36, 6.6], w: [5.43, 15.4], alto: 4.3, mat: 'ladrilloClaro', zocalo: { mat: 'enfoscadoGris', alto: 0.3 },
+          huecos: [ventana([1.3, 2.6], [1.7, 3.3], { persiana: 0.2, colorPersiana: 'blanca' }), puerta([4.7, 5.6], [1.3, 3.45], { mat: 'blanca' })] },
+        { u: [6.6, 12.41], w: [7.68, 14.5], alto: 4.0, mat: 'ladrilloClaro',
+          huecos: [ventana([7.4, 9.1], [1.95, 3.2], { persiana: 0.25, colorPersiana: 'blanca' }), ventana([10.3, 11.5], [1.95, 3.2], { persiana: 0.6, colorPersiana: 'blanca' }),
+            // ventanuco del sótano bajo la terraza
+            ventana([7.6, 8.8], [0.35, 0.9], { marco: 'blanco' })] },
+      ],
+      plataformas: [{ u: [6.6, 12.41], w: [5.44, 7.68], y: 1.3, mat: 'baldosaRoja', lateral: 'ladrilloClaro' }],
+      escaleras: [{ u: [5.65, 6.6], w: [2.6, 5.44], y: [0, 1.3], peldanos: 7, mat: 'baldosaRoja', laterales: 'ladrilloClaro',
+        barandilla: { color: 'negro', lados: [true, false] } }],
+      porches: [{ u: [6.6, 12.41], w: [5.44, 7.68], suelo: 1.3, techo: 3.85, techoMat: 'blanco',
+        pilares: [{ u: 6.75, w: 5.6, t: 'columna', ancho: 0.24 }] }],
+      muretes: [{ de: [6.7, 5.5], a: [12.35, 5.5], y0: 1.3, alto: 0, barandilla: { alto: 0.9, color: 'negro', tipo: 'ornamental' } }],
+      valla: {
+        tramos: [{ u: [0.36, 12.41], murete: { alto: 0.12, mat: 'hormigon' }, barandilla: { alto: 1.55, color: 'negro', tipo: 'ornamental' } }],
+        pilares: [0.45, 4.85, 8.6, 12.3].map((u) => ({ u, ancho: 0.16, alto: 1.9, mat: 'negro' })),
+        puertas: [{ u: [0.6, 4.7], alto: 1.75, color: 'negro', tipo: 'vehiculo' }],
+      },
+      cajas: [{ u: [1.2, 1.7], y: [0.9, 1.4], w: 0.1, fondo: 0.1, mat: 'negro' }],
+      tejados: [
+        { u: [0.36, 6.6], w: [5.43, 15.4], alero: 4.3, pendiente: 24, vuelo: [0.6, 0.4], vueloLado: [0.4, 0], caderas: [true, false],
+          teja: '#b98557', sofito: 'blanco', cornisa: 0.1, pinon: 'ladrilloClaro', chimeneas: [{ u: 3.6, w: 10, alto: 1.2, mat: 'ladrilloClaro' }] },
+        { u: [6.6, 12.41], w: [5.44, 14.5], alero: 3.95, pendiente: 24, vuelo: [0.5, 0.4], vueloLado: [0, 0.4], caderas: [false, true],
+          teja: '#b98557', sofito: 'blanco', cornisa: 0.1, pinon: 'ladrilloClaro' },
+      ],
+    },
+    {
+      numero: 87, u: [12.39, 24.42],
+      cuerpos: [
+        { u: [12.39, 17.6], w: [3.1, 9.76], alto: 3.2, mat: CJ_ROJO, zocalo: { mat: 'enfoscadoGris', alto: 0.3 },
+          huecos: [ventana([13.0, 15.7], [1.45, 2.4], { persiana: 0.3, colorPersiana: 'blanca' })] },
+        { u: [17.6, 24.42], w: [4.9, 9.76], alto: 3.2, mat: CJ_ROJO, zocalo: { mat: 'enfoscadoGris', alto: 0.3 },
+          huecos: [ventana([18.2, 19.5], [0.95, 2.35], { persiana: 0.4, colorPersiana: 'blanca' }), puerta([20.9, 21.8], [0, 2.3], { mat: 'blanca', vidrio: true }),
+            ventana([22.6, 23.6], [0.95, 2.35], { persiana: 0.2, colorPersiana: 'blanca' })] },
+        { u: [12.37, 24.39], w: [9.76, 15.65], desde: 2.9, alto: 5.9, mat: CJ_ROJO,
+          huecos: [ventana([13.7, 14.7], [3.7, 4.9], { marco: 'blanco' }), ventana([16.6, 17.4], [3.8, 4.9], { marco: 'blanco' })] },
+      ],
+      valla: {
+        tramos: [{ u: [12.45, 24.42], murete: { alto: 0.5, mat: CJ_ROJO }, barandilla: { alto: 1.05, color: 'blanco', tipo: 'barrotes' } }],
+        pilares: [12.55, 16.3, 19.2, 20.6, 22.6, 24.3].map((u) => ({ u, ancho: 0.42, alto: 1.8, mat: CJ_ROJO })),
+        puertas: [{ u: [12.8, 16.05], alto: 1.65, color: 'gris', tipo: 'vehiculo' }, { u: [19.45, 20.35], alto: 1.65, color: 'gris', tipo: 'peaton' }],
+      },
+      // panel ciego de chapa gris en las cancelas
+      cajas: [{ u: [12.85, 16.0], y: [0.1, 0.95], w: 0.16, fondo: 0.04, mat: 'chapa', color: '#a3a89f' },
+        { u: [19.5, 20.3], y: [0.1, 0.95], w: 0.16, fondo: 0.04, mat: 'chapa', color: '#a3a89f' }],
+      tejados: [
+        { u: [12.39, 17.6], w: [3.1, 9.76], alero: 3.2, pendiente: 28, vuelo: [0.45, 0], vueloLado: [0.3, 0], caderas: [true, false],
+          teja: '#a14f35', sofito: 'blanco', cornisa: 0.1, pinon: CJ_ROJO },
+        { u: [17.6, 24.42], w: [4.9, 9.76], alero: 3.2, pendiente: 22, vuelo: [1.1, 0], vueloLado: [0, 0.5], caderas: [false, true],
+          teja: '#a14f35', sofito: 'blanco', cornisa: 0.18, pinon: CJ_ROJO, paneles: [{ u: [18.4, 23.6], w: [4.5, 8.0], tipo: 'fv' }] },
+        { u: [12.37, 24.39], w: [9.76, 15.65], alero: 5.9, pendiente: 25, vuelo: [0.4, 0.4], teja: '#a14f35', sofito: 'blanco', cornisa: 0.1, pinon: CJ_ROJO,
+          chimeneas: [{ u: 15.2, w: 10.3, alto: 1.6, mat: CJ_ROJO, ancho: 0.7 }, { u: 20.6, w: 10.3, alto: 1.8, mat: 'ladrilloRustico', ancho: 0.8, antena: true }] },
+      ],
+    },
+  ],
+};
+
+export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4, FILA_FN_89_93, FILA_FN_99, FILA_CJ_85_87];
