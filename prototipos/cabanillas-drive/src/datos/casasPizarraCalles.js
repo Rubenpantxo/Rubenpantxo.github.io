@@ -209,4 +209,122 @@ const FILA_RC_4 = fila('ramon_y_cajal_4', [-66.67, 248.2], [-0.99903, 0.04394], 
   tejados: [{ u: [0, 10.15], w: [0.35, 8.4], alero: 6.2, pendiente: 24, vuelo: [0.55, 0.3], teja: '#a65f40', sofito: 'madera', cornisa: 0.12, pinon: RC_ROJO }],
 }]);
 
-export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4];
+// ===== Calle Fueros de Navarra 89, 91 y 93 (acera norte, miran al sur). Foto desde el este:
+// el 93 con la entrada en un porche bajo la planta de arriba (puerta con el número y cancela de
+// tablas), el 91 con dos balcones de balaustres y zócalo de piedra, y el 89 (huella 706, 16 m):
+// la parte blanca con piedra y dos balconcitos, y al oeste la de ladrillo con el portón de madera.
+// Origen en la esquina oeste de la huella 706; u hacia el este.
+const FN_BLANCO = '#f3efe6';
+const balaustres = (u, y, extra = {}) => ({ u, w: 0.2, vuelo: 0.45, y, alto: 0.95, color: 'negro', tipo: 'ornamental', canto: 'madera', grueso: 0.12, ...extra });
+const FILA_FN_89_93 = {
+  nombre: 'fueros_navarra_89_93', origen: [297.12, 177.13], eje: [0.99936, -0.03579],
+  edificios: [706, 1097, 1101, 1548],
+  zona: { u: [-0.3, 32.1], w: [-1.0, 6.0] },
+  casas: [
+    // Nº 89, parte oeste: ladrillo tostado, portón alto de madera y ventanas con reja
+    {
+      numero: 89, u: [0, 8.5],
+      cuerpos: [{ u: [0, 8.5], w: [0, 9.73], alto: 6.3, mat: 'ladrilloTostado', zocalo: { mat: 'enfoscadoGris', alto: 0.4 },
+        huecos: [
+          ventana([0.5, 1.6], [0.9, 2.3], { marco: 'madera', reja: true }), puerta([2.0, 2.9], [0, 2.35], { mat: 'madera' }),
+          ventana([3.4, 4.5], [0.9, 2.3], { marco: 'madera', reja: true }),
+          { t: 'g', u: [5.6, 7.7], y: [0, 3.0], tipo: 'tablas', color: '#8a5a36' },
+          ...[[0.7, 1.5], [2.1, 2.9], [3.5, 4.3]].map((u) => ventana(u, [3.7, 5.3], { persiana: 0.6, colorPersiana: 'blanca' })),
+          ventana([6.1, 7.2], [3.6, 5.4], { marco: 'madera', persiana: 0.4, colorPersiana: 'madera', recercado: { ancho: 0.18, mat: 'ladrilloCrema' } }),
+        ] }],
+      franjas: [{ u: [0, 8.5], w: 0, y: [3.05, 3.2], vuelo: 0.04, mat: 'enfoscado', color: '#efe8da' }],
+      tejados: [{ u: [0, 8.5], w: [0, 9.73], alero: 6.3, pendiente: 22, vuelo: [0.5, 0.3], teja: T_ROJA, sofito: 'madera', cornisa: 0.12 }],
+    },
+    // Nº 89, parte este: blanca con piedra abajo, dos balconcitos de forja
+    {
+      numero: 89, u: [8.5, 15.88],
+      cuerpos: [{ u: [8.5, 15.88], w: [0, 9.73], alto: 6.5, mat: 'enfoscado', color: FN_BLANCO, zocalo: { mat: 'piedra', alto: 1.0 },
+        huecos: [
+          ventana([9.4, 10.6], [0.9, 2.4], { persiana: 0.9, colorPersiana: 'blanca' }), puerta([12.2, 13.2], [0, 2.4], { mat: 'blanca' }),
+          ventana([14.0, 15.0], [0.9, 2.4], { persiana: 0.9, colorPersiana: 'blanca' }),
+          ventana([9.6, 10.6], [3.5, 5.7], { persiana: 0.7, colorPersiana: 'blanca', sinTravesano: true }),
+          ventana([12.3, 13.3], [3.5, 5.7], { persiana: 0.7, colorPersiana: 'blanca', sinTravesano: true }),
+        ] },
+      // pilastra de piedra de la esquina
+      { u: [8.5, 8.95], w: [-0.05, 0.3], alto: 6.5, mat: 'piedra' }],
+      balcones: [balaustres([9.4, 10.8], 3.5, { w: 0, vuelo: 0.4, tipo: 'barrotes' }), balaustres([12.1, 13.5], 3.5, { w: 0, vuelo: 0.4, tipo: 'barrotes' })],
+      tejados: [{ u: [8.5, 15.88], w: [0, 9.73], alero: 6.5, pendiente: 22, vuelo: [0.5, 0.3], teja: T_ROJA, sofito: 'madera', cornisa: 0.12 }],
+    },
+    // Nº 91: blanca, zócalo alto de piedra, dos balcones de balaustres sobre losa de madera
+    {
+      numero: 91, u: [15.88, 22.95],
+      cuerpos: [{ u: [15.88, 22.95], w: [0.15, 10.8], alto: 6.9, mat: 'enfoscado', color: FN_BLANCO, zocalo: { mat: 'piedra', alto: 1.3 },
+        huecos: [
+          ventana([16.5, 17.5], [0.9, 2.5], { persiana: 1, colorPersiana: 'blanca', recercado: { ancho: 0.12, mat: 'blanco' } }),
+          ventana([19.7, 20.9], [1.0, 2.6], { marco: 'madera', persiana: 0.45, colorPersiana: 'blanca' }),
+          ventana([16.4, 17.5], [3.7, 5.9], { persiana: 0.8, colorPersiana: 'blanca', sinTravesano: true }),
+          ventana([19.6, 20.9], [3.7, 5.9], { persiana: 0.8, colorPersiana: 'blanca', sinTravesano: true }),
+        ] }],
+      balcones: [balaustres([16.15, 17.75], 3.7, { w: 0.15 }), balaustres([19.35, 21.15], 3.7, { w: 0.15 })],
+      tejados: [{ u: [15.88, 22.95], w: [0.15, 10.8], alero: 6.9, pendiente: 22, vuelo: [0.55, 0.3], teja: T_ROJA, sofito: 'oscuro', cornisa: 0.12 }],
+    },
+    // Nº 93: blanca con zócalo de piedra y contadores; balcón grande de balaustres; a la derecha
+    // el porche de entrada bajo la planta de arriba, con la puerta de madera al fondo y una
+    // cancela de tablas
+    {
+      numero: 93, u: [22.95, 31.8],
+      cuerpos: [
+        { u: [22.95, 28.6], w: [0.2, 10.8], alto: 6.9, mat: 'enfoscado', color: FN_BLANCO, zocalo: { mat: 'piedra', alto: 1.4 },
+          huecos: [ventana([25.95, 27.75], [3.7, 6.2], { persiana: 0.75, colorPersiana: 'blanca', sinTravesano: true })] },
+        { u: [28.6, 31.8], w: [0.2, 10.8], desde: 3.15, alto: 6.9, mat: 'enfoscado', color: FN_BLANCO },
+        { u: [28.6, 31.8], w: [6.4, 10.8], alto: 3.15, mat: 'enfoscado', color: FN_BLANCO,
+          huecos: [puerta([30.2, 31.2], [0, 2.4], { mat: 'madera' })] },
+        // pilastra de piedra de la derecha
+        { u: [31.5, 31.85], w: [0.1, 6.4], alto: 6.9, mat: 'piedra' },
+      ],
+      porches: [{ u: [28.6, 31.5], w: [0.2, 6.4], suelo: 0, techo: 3.05, techoMat: 'blanco' }],
+      pavimentos: [{ u: [28.6, 31.5], w: [0.2, 6.4], mat: 'baldosaGris' }],
+      balcones: [balaustres([25.6, 28.1], 3.7, { w: 0.2, vuelo: 0.55 })],
+      cajas: [{ u: [25.6, 26.1], y: [1.9, 2.4], w: 0.2, mat: 'plastico' }, { u: [25.6, 26.1], y: [0.6, 1.0], w: 0.2, mat: 'plastico' },
+        // cancela de tablas de madera del porche
+        { u: [29.6, 31.45], y: [0, 1.1], w: 2.4, fondo: 0.06, mat: 'tablas', color: '#a0633e' }],
+      tejados: [{ u: [22.95, 31.85], w: [0.2, 10.8], alero: 6.9, pendiente: 22, vuelo: [0.55, 0.3], teja: T_ROJA, sofito: 'oscuro', cornisa: 0.12 }],
+    },
+  ],
+};
+
+// ===== Calle Fueros de Navarra 99: casa moderna de bloque beige y azotea, metida en la
+// parcela tras una tapia alta del mismo bloque (con un tramo de lamas de madera en el costado
+// oeste) y la hierba delante. Cubo de dos plantas al oeste, con la terraza de arriba abierta
+// bajo la losa y un pilar en la esquina, y al este el cuerpo de una planta.
+// Origen en la tapia de la calle, esquina oeste; u hacia el este.
+const FN_BLOQUE = 'ladrilloClaro';
+const FILA_FN_99 = {
+  nombre: 'fueros_navarra_99', origen: [352.9, 174.8], eje: [0.99936, -0.03579], edificios: [1220, 1491],
+  zona: { u: [-0.5, 19.8], w: [-1.0, 9.0] },
+  casas: [{
+    numero: 99, u: [0, 19.4],
+    cuerpos: [
+      { u: [2.9, 9.15], w: [9.2, 17.7], alto: 3.3, mat: FN_BLOQUE,
+        huecos: [ventana([3.4, 4.6], [0.9, 2.5], { marco: 'aluminio' }), ventana([5.3, 8.4], [0.15, 2.55], { marco: 'aluminio', cortina: true })] },
+      { u: [4.9, 9.15], w: [9.2, 17.7], desde: 3.3, alto: 7.0, mat: FN_BLOQUE,
+        huecos: [ventana([5.4, 6.6], [3.6, 5.6], { marco: 'aluminio', cortina: true }), ventana([7.9, 8.5], [3.6, 5.8], { marco: 'aluminio' })] },
+      // fondo de la terraza abierta de arriba
+      { u: [2.9, 4.9], w: [12.5, 17.7], desde: 3.3, alto: 7.0, mat: FN_BLOQUE,
+        huecos: [ventana([3.2, 4.6], [3.4, 5.6], { marco: 'aluminio', cortina: true })] },
+      { u: [9.15, 14.58], w: [6.95, 17.7], alto: 3.6, mat: FN_BLOQUE,
+        huecos: [ventana([10.6, 11.4], [1.4, 2.4], { marco: 'aluminio' }), ventana([12.6, 13.8], [0.9, 2.4], { marco: 'aluminio' })] },
+    ],
+    // losa de la terraza y pilar de la esquina; albardillas de las azoteas
+    porches: [{ u: [2.9, 4.9], w: [9.2, 12.5], suelo: 3.3, techo: 6.75, techoMat: 'hormigon',
+      pilares: [{ u: 3.1, w: 9.4, t: 'ladrillo', ancho: 0.4 }] }],
+    franjas: [{ u: [2.9, 4.9], w: 9.2, y: [6.75, 7.0], vuelo: 0, mat: FN_BLOQUE },
+      { u: [4.9, 9.15], w: 9.2, y: [6.85, 7.05], vuelo: 0.05, mat: 'hormigon' },
+      { u: [9.15, 14.58], w: 6.95, y: [3.45, 3.65], vuelo: 0.05, mat: 'hormigon' },
+      { u: [2.9, 4.9], w: 9.2, y: [3.25, 3.4], vuelo: 0.05, mat: 'hormigon' }],
+    muretes: [
+      { de: [3.3, 9.3], a: [4.9, 9.3], y0: 3.4, alto: 0, barandilla: { alto: 1.0, color: 'gris' } },
+      // tapia de la calle y la del costado oeste, con el tramo de lamas de madera
+      { de: [0, 0.1], a: [19.4, 0.3], alto: 1.85, mat: FN_BLOQUE },
+      { de: [0, 0.1], a: [0, 3.2], alto: 1.85, mat: FN_BLOQUE },
+      { de: [0, 3.2], a: [0, 9.2], alto: 1.85, mat: 'madera' },
+    ],
+  }],
+};
+
+export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4, FILA_FN_89_93, FILA_FN_99];
