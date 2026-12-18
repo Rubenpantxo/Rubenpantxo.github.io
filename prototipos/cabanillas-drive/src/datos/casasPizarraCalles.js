@@ -164,4 +164,49 @@ FILA_SI_IMPARES.casas[5].tejados = [{
   chimeneas: [3.1, 11.6, 19.5, 27.0, 34.9, 42.3].map((u) => ({ u, w: 10.2, alto: 0.8, mat: SI_LADRILLO })),
 }];
 
-export const FILAS_PIZARRA = [FILA_SI_IMPARES];
+// Una fila de una sola casa (o de varias que comparten huella del Catastro)
+function fila(nombre, origen, eje, ancho, edificios, casas) {
+  return { nombre, origen, eje, casas, edificios, zona: { u: [-0.3, ancho + 0.3], w: [-1.0, 6.0] } };
+}
+
+// ===== Calle Ramón y Cajal nº 4 (la travesía; acera sur, mira al norte): en el Catastro y en
+// las direcciones oficiales es la huella 126 (portal por San Roque 1), en la esquina de la calle
+// que baja a San Roque. Dos plantas de ladrillo rojo con portón de madera y una logia arriba,
+// la entrada metida con tres escalones, y a la derecha la torre de tres plantas de revoco beige
+// con el ventanal de madera abajo y azotea.
+const RC_ROJO = 'ladrilloRojo';
+const FILA_RC_4 = fila('ramon_y_cajal_4', [-66.67, 248.2], [-0.99903, 0.04394], 16.6, [126], [{
+  numero: 4, u: [0, 16.6],
+  cuerpos: [
+    { u: [0, 8.75], w: [0.35, 8.4], alto: 6.2, mat: RC_ROJO, zocalo: { mat: 'enfoscadoGris', alto: 0.35 },
+      huecos: [
+        { t: 'g', u: [1.0, 3.5], y: [0, 2.65], tipo: 'tablas', color: '#c9a477' },
+        ...[[4.2, 4.75], [4.95, 5.5], [6.05, 6.6], [6.8, 7.35]].map((u) => ventana(u, [1.0, 2.25], { marco: 'madera', persiana: 0.35, colorPersiana: 'crema' })),
+        ventana([0.5, 2.6], [3.35, 5.3], { marco: 'madera', sinTravesano: true }),
+        ...[[3.3, 3.85], [4.05, 4.6], [5.0, 5.55], [5.75, 6.3], [7.0, 7.55], [7.75, 8.3]].map((u) => ventana(u, [3.6, 5.3], { marco: 'madera', persiana: 0.55, colorPersiana: 'crema', sinTravesano: true })),
+      ] },
+    // entrada metida 1,4 m, con la puerta blanca sobre tres escalones
+    { u: [8.75, 10.15], w: [1.45, 8.4], alto: 6.2, mat: RC_ROJO,
+      huecos: [puerta([8.95, 9.95], [0.5, 2.7], { mat: 'blanca' }), ventana([9.05, 9.85], [3.6, 5.3], { marco: 'madera', persiana: 0.5, colorPersiana: 'crema' })] },
+    { u: [8.75, 10.15], w: [0.35, 1.45], desde: 2.95, alto: 6.2, mat: RC_ROJO },
+    // torre de la esquina: tres plantas de revoco beige, azotea
+    { u: [10.15, 16.6], w: [0.4, 8.4], alto: 9.5, mat: 'enfoscado', color: '#e2d9c7', zocalo: { mat: 'enfoscadoGris', alto: 0.55 },
+      huecos: [
+        ventana([11.1, 14.9], [0.95, 2.35], { marco: 'madera', cortina: true }),
+        ventana([15.4, 16.1], [0.95, 2.35], { marco: 'madera', persiana: 0.6, colorPersiana: 'crema' }),
+        ...[[10.9, 11.75], [12.25, 13.1], [13.7, 14.6]].map((u) => ventana(u, [3.6, 5.2], { marco: 'madera', persiana: 0.6, colorPersiana: 'crema', sinTravesano: true })),
+        ventana([15.4, 16.1], [3.6, 5.2], { marco: 'madera', persiana: 0.3, colorPersiana: 'crema', sinTravesano: true }),
+        ventana([13.8, 14.7], [6.6, 8.2], { marco: 'madera', persiana: 0.5, colorPersiana: 'crema', sinTravesano: true }),
+        ventana([15.4, 16.1], [6.6, 8.2], { marco: 'madera', persiana: 0.4, colorPersiana: 'crema', sinTravesano: true }),
+      ] },
+  ],
+  // barandilla de la logia y albardilla de la azotea
+  balcones: [{ u: [0.5, 2.6], w: 0.35, vuelo: 0.05, y: 3.35, alto: 0.95, color: 'negro', canto: RC_ROJO, grueso: 0.05 }],
+  franjas: [{ u: [10.15, 16.6], w: 0.4, y: [9.3, 9.55], vuelo: 0.06, mat: 'hormigon' },
+    { u: [10.15, 16.6], w: 0.4, y: [0.55, 0.65], vuelo: 0.03, mat: 'hormigon' }],
+  escaleras: [{ u: [8.8, 10.1], w: [0.35, 1.45], y: [0, 0.5], peldanos: 3, mat: 'marmol' }],
+  cajas: [{ u: [7.6, 7.95], y: [1.3, 1.75], w: 0.35, mat: 'plastico' }, { u: [8.4, 8.6], y: [4.1, 4.3], w: 0.35, mat: 'plastico' }],
+  tejados: [{ u: [0, 10.15], w: [0.35, 8.4], alero: 6.2, pendiente: 24, vuelo: [0.55, 0.3], teja: '#a65f40', sofito: 'madera', cornisa: 0.12, pinon: RC_ROJO }],
+}]);
+
+export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4];
