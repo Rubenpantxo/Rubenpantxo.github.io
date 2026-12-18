@@ -401,4 +401,59 @@ const FILA_CJ_85_87 = {
   ],
 };
 
-export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4, FILA_FN_89_93, FILA_FN_99, FILA_CJ_85_87];
+// ===== Calle San Francisco Javier 111 y 113 (acera norte, miran al sur): bloque de dos plantas
+// de azotea, ladrillo claro rosado con paños blancos encima y debajo de cada ventana, imposta
+// de ladrillo, zócalo de piedra y antepecho liso arriba. Puertas de cortina blanca; en cada casa un
+// balcón (de forja marrón en el 111, gris en el 113). El 111 hace esquina con el paso de cebra.
+// Origen en la esquina oeste del 111; u hacia el este.
+const SFJ_LADRILLO = 'ladrilloCrema';
+// Paños blancos de una columna de ventanas: bajo la de arriba y sobre la de abajo
+const panos = (u) => [
+  { u: [u[0] - 0.15, u[1] + 0.15], w: 0, y: [2.4, 3.2], vuelo: 0.02, mat: 'enfoscado', color: '#f2f0ea' },
+  { u: [u[0] - 0.15, u[1] + 0.15], w: 0, y: [3.45, 4.3], vuelo: 0.02, mat: 'enfoscado', color: '#f2f0ea' },
+];
+const sfj = (numero, u, huecos, columnas, extra = {}) => ({
+  numero, u,
+  cuerpos: [{ u, w: [0, 13.5], alto: 6.25, mat: SFJ_LADRILLO, zocalo: { mat: 'piedra', alto: 0.75 }, huecos }],
+  franjas: [...columnas.flatMap(panos),
+    // antepecho de la azotea
+    { u, w: 0, y: [6.25, 6.95], vuelo: 0.12, mat: 'enfoscado', color: extra.antepecho ?? '#f2f0ea' }],
+  ...extra,
+});
+const FILA_SFJ_111_113 = {
+  nombre: 'san_francisco_javier_111_113', origen: [259.29, 31.56], eje: [0.99894, -0.04594],
+  edificios: [732, 1067],
+  zona: { u: [-0.3, 24.5], w: [-1.0, 6.0] },
+  casas: [
+    sfj(111, [0, 12.2], [
+      ventana([0.95, 2.4], [1.1, 2.35], { marco: 'madera', cortina: true }),
+      puerta([3.05, 3.85], [0, 2.4], { mat: 'blanca', vidrio: true }),
+      ventana([4.85, 6.45], [1.1, 2.35], { marco: 'madera', cortina: true }),
+      puerta([7.8, 8.75], [0, 2.4], { mat: 'blanca', vidrio: true }),
+      ventana([9.85, 11.85], [0.95, 2.35], { marco: 'madera', persiana: 1, colorPersiana: 'blanca' }),
+      ventana([1.0, 2.4], [4.3, 5.7], { marco: 'madera', persiana: 0.35, colorPersiana: 'blanca' }),
+      ventana([4.8, 6.5], [4.3, 5.9], { marco: 'madera', persiana: 0.6, colorPersiana: 'blanca' }),
+      ventana([7.9, 8.75], [4.3, 5.9], { marco: 'madera', persiana: 0.3, colorPersiana: 'blanca' }),
+      ventana([9.6, 12.05], [3.5, 6.1], { marco: 'madera', cortina: true, sinTravesano: true }),
+    ], [[0.95, 2.4], [4.85, 6.45], [7.8, 8.75]], {
+      antepecho: '#e8dcc0',
+      balcones: [{ u: [9.25, 12.15], w: 0, vuelo: 0.6, y: 3.5, alto: 1.0, color: 'granate', canto: 'hormigon', grueso: 0.18 }],
+      cajas: [{ u: [8.95, 9.25], y: [1.3, 1.65], w: 0, mat: 'negro' }],
+    }),
+    sfj(113, [12.2, 24.15], [
+      ventana([12.75, 14.95], [0.85, 2.35], { marco: 'madera', persiana: 1, colorPersiana: 'madera' }),
+      puerta([16.0, 17.25], [0, 2.4], { mat: 'blanca', vidrio: true }),
+      ventana([18.6, 21.0], [0.85, 2.35], { marco: 'madera', cortina: true }),
+      { t: 'g', u: [22.6, 24.0], y: [0, 2.3], tipo: 'chapa', color: '#9aa0a2' },
+      ventana([12.5, 15.2], [3.5, 6.1], { marco: 'madera', cortina: true, sinTravesano: true }),
+      ventana([16.2, 17.2], [4.3, 5.9], { marco: 'madera' }),
+      ventana([18.6, 20.9], [4.3, 5.9], { marco: 'madera', cortina: true }),
+      ventana([23.0, 24.0], [4.3, 5.9], { marco: 'madera', persiana: 0.4, colorPersiana: 'blanca' }),
+    ], [[16.0, 17.25], [18.6, 21.0], [22.6, 24.0]], {
+      balcones: [{ u: [12.35, 15.4], w: 0, vuelo: 0.6, y: 3.5, alto: 1.0, color: 'gris', canto: 'hormigon', grueso: 0.18 }],
+      cajas: [{ u: [17.6, 18.0], y: [1.3, 1.6], w: 0, mat: 'plastico' }, { u: [17.6, 17.85], y: [0.7, 0.95], w: 0, mat: 'plastico' }],
+    }),
+  ],
+};
+
+export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4, FILA_FN_89_93, FILA_FN_99, FILA_CJ_85_87, FILA_SFJ_111_113];
