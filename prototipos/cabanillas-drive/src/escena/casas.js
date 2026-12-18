@@ -312,6 +312,27 @@ function texPlaca(tipo) {
   return t;
 }
 
+// Friso de azulejo de rombos a dos colores (cenefa bajo el alero de Las Planas): rombos de
+// 0,2 m alternos sobre junta clara
+function texRombos(colorA, colorB) {
+  const lado = 512; const metros = 0.8; const n = 4; const t = lado / n;
+  const [c, g] = lienzo(lado);
+  const [cb, gb] = lienzo(lado);
+  g.fillStyle = '#e9e6de'; g.fillRect(0, 0, lado, lado);
+  gb.fillStyle = '#000'; gb.fillRect(0, 0, lado, lado);
+  for (let i = 0; i <= n; i++) {
+    for (let k = 0; k <= n * 2; k++) {
+      const x = i * t + (k % 2) * t / 2; const y = k * t / 2;
+      const rombo = (ctx) => {
+        ctx.beginPath(); ctx.moveTo(x, y - t / 2 + 3); ctx.lineTo(x + t / 2 - 3, y); ctx.lineTo(x, y + t / 2 - 3); ctx.lineTo(x - t / 2 + 3, y); ctx.closePath(); ctx.fill();
+      };
+      g.fillStyle = (i + Math.floor(k / 2)) % 2 ? colorA : colorB; rombo(g);
+      gb.fillStyle = '#c8c8c8'; rombo(gb);
+    }
+  }
+  return texturas(c, cb, metros);
+}
+
 // Sillares o placas a hiladas regulares (aplacado, sillería imitada en el revoco, losas)
 function texSillar(tonos, ancho, alto, metros, junta, colorJunta, semilla, opciones = {}) {
   const lado = 1024;
@@ -535,6 +556,7 @@ function material(clave, color) {
     case 'ladrilloMarron': m = conTex(texturaLadrillo('#b47a4e', '#cdb79a'), { bumpScale: 1.0, roughness: 0.88 }); break;
     case 'ladrilloTostado': m = conTex(texturaLadrillo('#b98d66', '#cdbba0'), { bumpScale: 1.0, roughness: 0.88 }); break;
     case 'ladrilloAmarillo': m = conTex(texturaLadrillo('#dbb67a', '#e4d6b8'), { bumpScale: 1.0, roughness: 0.88 }); break;
+    case 'rombos': m = conTex(texRombos(...(color ?? '#2f5d93/#f1efe8').split('/')), { bumpScale: 0.3, roughness: 0.4 }); break;
     case 'ladrilloSalmon': m = conTex(texturaLadrillo('#cc8460', '#dccab4'), { bumpScale: 1.0, roughness: 0.88 }); break;
     case 'ladrilloRosa': m = conTex(texturaLadrillo('#d7a487', '#e6d5c4'), { bumpScale: 1.0, roughness: 0.88 }); break;
     case 'piedraGris': m = conTex(texPiedra(['#8d8a84', '#9b978f', '#7f7c77', '#a6a198', '#8a857c', '#77736d']), { bumpScale: 1.6, roughness: 0.9 }); break;

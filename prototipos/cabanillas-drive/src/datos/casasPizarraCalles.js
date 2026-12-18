@@ -456,4 +456,185 @@ const FILA_SFJ_111_113 = {
   ],
 };
 
-export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4, FILA_FN_89_93, FILA_FN_99, FILA_CJ_85_87, FILA_SFJ_111_113];
+
+// ===== Calle Las Planas, 1 a 52: dos promociones de adosados en hilera, las dos aceras.
+// Tipo A (1 a 28): ladrillo rojo de dos plantas, imposta beige entre plantas, cenefa de azulejo de
+// rombos bajo un alero muy volado (azul y blanco en los impares, verde y beige en los pares) y
+// tejado casi plano. Cada casa tiene a un lado el garaje con el balcón corrido de la ventana
+// grande encima y al otro el porche hundido con su pilar beige y la puerta; las casas van
+// emparejadas en espejo. Valla de ladrillo a 1,1 m con el hueco del garaje y una cancela.
+// Tipo B (29 a 52): caravista beige, garaje con puerta seccional blanca, una franja de entrada
+// hundida enmarcada por dos aletas de ladrillo blanco que suben por encima del tejado, ventana
+// grande arriba con paño de ladrillo blanco al lado, tejado de teja de poca pendiente y valla de
+// celosía blanca sobre murete bajo. Fotos de la pizarra: 1 (esquina), 2 a 6, 21 a 27, 29 a 31,
+// 42 a 52 y la vista general. Cada casa es una fila con su huella del Catastro; el lado de la
+// puerta sale del portal de la dirección oficial. Las direcciones 6 y 8 caían en la misma
+// huella (836) y la 21 y la 23 en la 834: las huellas sin dirección de al lado (873 y 880)
+// son la 6 y la 21 (supuesto: la numeración seguida de la calle).
+// [número, huella, origen x, z (esquina delantera izquierda vista desde la calle), eje, ancho,
+//  fondo, puerta a la derecha, valla (w de la valla respecto a la fachada)]
+const PLANAS = [
+  [1, 835, -42.83, -68.61, 0.99971, -0.02413, 10.26, 11.61, true, -2.21],
+  [2, 875, -31.84, -52.02, -0.99931, 0.03712, 10.11, 11.47, false, -1.52],
+  [3, 882, -32.62, -69.03, 0.99931, -0.03712, 10.1, 11.48, false, -2.41],
+  [4, 889, -21.79, -52.44, -0.99931, 0.03712, 10.1, 11.49, true, -1.85],
+  [5, 871, -22.55, -69.43, 0.99931, -0.03712, 10.1, 11.49, true, -2.37],
+  [6, 873, -11.66, -52.81, -0.99931, 0.03712, 10.1, 11.49, false, -1.86],
+  [7, 893, -12.5, -69.85, 0.99931, -0.03712, 10.11, 11.48, false, -2.46],
+  [8, 836, -1.66, -53.26, -0.99931, 0.03712, 10.11, 11.49, true, -2.0],
+  [9, 887, -2.42, -70.25, 0.99931, -0.03712, 10.1, 11.49, true, -2.42],
+  [10, 886, 8.41, -53.66, -0.99931, 0.03712, 10.11, 11.48, false, -1.84],
+  [11, 891, 7.63, -70.67, 0.99931, -0.03712, 10.11, 11.47, false, -2.51],
+  [12, 888, 18.46, -54.08, -0.99931, 0.03712, 10.1, 11.49, true, -2.17],
+  [13, 890, 17.69, -71.07, 0.99931, -0.03712, 10.1, 11.48, true, -2.89],
+  [14, 879, 28.53, -54.48, -0.99931, 0.03712, 10.1, 11.48, false, -2.22],
+  [15, 876, 27.75, -71.49, 0.99931, -0.03712, 10.11, 11.47, false, -2.99],
+  [16, 878, 38.59, -54.9, -0.99931, 0.03712, 10.1, 11.49, true, -2.12],
+  [17, 885, 37.83, -71.88, 0.99931, -0.03712, 10.1, 11.49, true, -2.93],
+  [18, 884, 48.66, -55.29, -0.99931, 0.03712, 10.11, 11.47, false, -2.18],
+  [19, 892, 47.88, -72.31, 0.99931, -0.03712, 10.11, 11.47, false, -3.04],
+  [20, 894, 58.71, -55.71, -0.99931, 0.03712, 10.1, 11.48, true, -2.09],
+  [21, 880, 57.98, -72.69, 0.99931, -0.03712, 10.1, 11.49, true, -3.0],
+  [22, 883, 68.79, -56.11, -0.99931, 0.03712, 10.11, 11.48, false, -2.12],
+  [23, 834, 68.02, -73.11, 0.99931, -0.03712, 10.12, 11.49, false, -2.64],
+  [24, 870, 78.84, -56.53, -0.99931, 0.03712, 10.1, 11.49, true, -2.04],
+  [25, 881, 78.08, -73.52, 0.99931, -0.03712, 10.1, 11.49, true, -2.6],
+  [26, 877, 88.91, -56.93, -0.99931, 0.03712, 10.1, 11.48, false, -2.08],
+  [27, 872, 88.13, -73.94, 0.99932, -0.03688, 10.12, 11.48, false, -2.28],
+  [28, 874, 98.98, -57.35, -0.99933, 0.03648, 10.12, 11.49, true, -1.55],
+  [29, 805, 114.02, -74.88, 0.99936, -0.03568, 10.62, 11.97, true, -2.45],
+  [30, 804, 125.43, -58.32, -0.99936, 0.03568, 10.63, 11.94, false, -1.38],
+  [31, 832, 124.58, -75.32, 0.99936, -0.03568, 10.43, 11.97, true, -2.3],
+  [32, 826, 135.8, -58.76, -0.99936, 0.03568, 10.45, 11.94, false, -1.96],
+  [33, 821, 134.95, -75.75, 0.99936, -0.03568, 10.44, 11.97, true, -2.11],
+  [34, 818, 146.18, -59.19, -0.99936, 0.03568, 10.45, 11.94, false, -2.13],
+  [35, 816, 145.33, -76.19, 0.99936, -0.03568, 10.44, 11.97, true, -2.79],
+  [36, 825, 156.56, -59.62, -0.99936, 0.03568, 10.45, 11.94, false, -1.46],
+  [37, 824, 155.71, -76.62, 0.99936, -0.03568, 10.44, 11.97, true, -2.21],
+  [38, 819, 166.94, -60.05, -0.99936, 0.03568, 10.46, 11.93, false, -2.06],
+  [39, 833, 166.09, -77.05, 0.99936, -0.03568, 10.43, 11.97, true, -2.44],
+  [40, 831, 177.31, -60.49, -0.99936, 0.03568, 10.45, 11.94, true, -1.4],
+  [41, 817, 176.46, -77.49, 0.99936, -0.03568, 10.45, 11.97, true, -2.71],
+  [42, 814, 187.7, -60.92, -0.99936, 0.03568, 10.47, 11.94, false, -1.99],
+  [43, 828, 186.85, -77.92, 0.99936, -0.03568, 10.43, 11.97, true, -2.1],
+  [44, 822, 198.07, -61.35, -0.99936, 0.03568, 10.45, 11.93, true, -1.32],
+  [45, 823, 197.22, -78.35, 0.99936, -0.03568, 10.44, 11.97, true, -2.36],
+  [46, 830, 208.45, -61.79, -0.99936, 0.03568, 10.45, 11.94, true, -1.91],
+  [47, 827, 207.6, -78.79, 0.99936, -0.03568, 10.44, 11.96, true, -2.65],
+  [48, 815, 218.83, -62.22, -0.99936, 0.03568, 10.46, 11.94, true, -1.66],
+  [49, 829, 217.98, -79.22, 0.99936, -0.03568, 10.44, 11.97, true, -2.45],
+  [50, 820, 229.21, -62.65, -0.99936, 0.03568, 10.45, 11.93, false, -1.81],
+  [51, 803, 228.36, -79.65, 0.99936, -0.03568, 10.62, 11.97, true, -2.7],
+  [52, 782, 239.75, -63.36, -0.99936, 0.03568, 10.63, 12.21, false, -1.69],
+];
+
+const PL_A = { ladrillo: 'ladrilloRojo', beige: '#dcc6a0', alto: 6.0 };
+const PL_B = { ladrillo: 'ladrilloCrema', blanco: 'ladrilloClaro', alto: 6.1 };
+
+// Casa del tipo A con la puerta a la izquierda (u relativo a la casa, fachada en w = f)
+function planasA(num, W, F, rombos) {
+  const L = PL_A.ladrillo; const P = 3.3; const fondo = F + 11.5; const hondo = 1.5;
+  const g0 = W - 3.6;
+  return {
+    numero: num, u: [0, W],
+    cuerpos: [
+      // planta baja: porche hundido a la izquierda, garaje a la derecha
+      { u: [0, P], w: [F + hondo, fondo], alto: 3.0, mat: L, zocalo: { mat: 'enfoscadoGris', alto: 0.2 },
+        huecos: [puerta([0.9, 1.95], [0, 2.25], { mat: 'blanca', vidrio: true }), ventana([2.4, 2.9], [1.3, 1.9])] },
+      { u: [P, W], w: [F, fondo], alto: 3.0, mat: L, zocalo: { mat: 'enfoscadoGris', alto: 0.2 },
+        huecos: [ventana([P + 0.45, P + 0.95], [1.3, 1.9]),
+          { t: 'g', u: [g0 + 0.35, W - 0.35], y: [0, 2.45], tipo: 'seccional', color: '#efeeea' }] },
+      // planta alta corrida (vuela sobre el porche)
+      { u: [0, W], w: [F, fondo], desde: 3.0, alto: PL_A.alto, mat: L,
+        huecos: [ventana([0.7, 1.7], [3.75, 5.15], { persiana: 0.3, colorPersiana: 'blanca' }),
+          ventana([2.9, 3.9], [3.75, 5.15], { persiana: 0.3, colorPersiana: 'blanca' }),
+          ventana([g0 + 0.2, W - 0.45], [3.35, 5.4], { persiana: 0.15, colorPersiana: 'blanca' })] },
+    ],
+    franjas: [
+      // imposta beige entre plantas y paño beige entre las dos ventanas pequeñas
+      { u: [0, W], w: F, y: [2.95, 3.2], vuelo: 0.05, mat: 'enfoscado', color: PL_A.beige },
+      { u: [1.7, 2.9], w: F, y: [3.75, 5.15], vuelo: 0.02, mat: 'enfoscado', color: PL_A.beige },
+      // cenefa de azulejo de rombos bajo el alero
+      { u: [0, W], w: F, y: [5.5, 5.9], vuelo: 0.01, mat: 'rombos', color: rombos },
+    ],
+    porches: [{ u: [0, P], w: [F, F + hondo], suelo: 0.05, techo: 2.95, techoMat: 'blanco', sinTecho: false,
+      pilares: [{ u: P - 0.2, w: F + 0.2, t: 'enfoscado', ancho: 0.38 }] }],
+    balcones: [{ u: [g0, W - 0.2], w: F, vuelo: 0.55, y: 3.3, color: 'negro', canto: 'enfoscado', grueso: 0.15 }],
+    tejados: [{ u: [0, W], w: [F, fondo], alero: PL_A.alto, pendiente: 10, vuelo: [1.0, 0.6], teja: '#7a5a48', sofito: 'enfoscado', cornisa: 0.15, pinon: L,
+      chimeneas: [{ u: 1.2, w: F + 6.5, alto: 1.0, mat: L, ancho: 0.5 }] }],
+    pavimentos: [{ u: [g0, W], w: [0.24, F], mat: 'baldosaGris' }, { u: [0.6, 2.2], w: [0.24, F + hondo], mat: 'baldosaRoja' }],
+    valla: {
+      tramos: [{ u: [0, g0], murete: { alto: 1.1, mat: L } }],
+      pilares: [0.12, 0.6, 2.2, g0 - 0.12].map((u) => ({ u, ancho: 0.24, alto: 1.15, mat: L })),
+      puertas: [{ u: [0.72, 2.08], alto: 1.0, color: 'negro', tipo: 'peaton' }],
+    },
+    muretes: [{ de: [0, 0.24], a: [0, F], alto: 1.1, mat: L }],
+  };
+}
+
+// Casa del tipo B con la entrada a la izquierda
+function planasB(num, W, F) {
+  const L = PL_B.ladrillo; const B = PL_B.blanco; const fondo = F + 11.9;
+  const e1 = 2.75; const g0 = W - 3.4;
+  return {
+    numero: num, u: [0, W],
+    cuerpos: [
+      // franja de entrada hundida, entre aletas de ladrillo blanco
+      { u: [0.4, e1 - 0.4], w: [F + 0.7, fondo], alto: PL_B.alto, mat: L,
+        huecos: [puerta([0.65, 1.45], [0, 2.3], { mat: 'blanca', vidrio: true }), ventana([1.5, 1.95], [0.3, 2.3], { marco: 'aluminio' }),
+          ventana([0.75, 1.85], [3.5, 5.3], { persiana: 0.2, colorPersiana: 'blanca' })] },
+      { u: [0, 0.4], w: [F - 0.1, fondo], alto: PL_B.alto + 1.2, mat: B },
+      { u: [e1 - 0.4, e1], w: [F - 0.1, fondo], alto: PL_B.alto + 1.2, mat: B },
+      { u: [e1, W], w: [F, fondo], alto: PL_B.alto, mat: L, zocalo: { mat: 'enfoscadoGris', alto: 0.15 },
+        huecos: [ventana([e1 + 0.9, e1 + 1.8], [0.9, 2.3], { persiana: 0.3, colorPersiana: 'blanca' }),
+          { t: 'g', u: [g0 + 0.3, W - 0.4], y: [0, 2.4], tipo: 'seccional', color: '#f3f2ee' },
+          ventana([e1 + 0.6, e1 + 1.6], [3.4, 5.1], { persiana: 0.35, colorPersiana: 'blanca' }),
+          ventana([g0 - 0.2, W - 0.6], [3.4, 5.1], { persiana: 0.15, colorPersiana: 'blanca' })] },
+    ],
+    // paño de ladrillo blanco entre las ventanas de arriba y visera de la entrada
+    franjas: [{ u: [e1 + 1.6, g0 - 0.2], w: F, y: [3.4, 5.1], vuelo: 0.02, mat: B }],
+    cajas: [{ u: [0.4, e1 - 0.4], y: [2.45, 2.6], w: F + 0.7, fondo: 0.55, mat: 'blanco' }],
+    tejados: [{ u: [e1, W], w: [F, fondo], alero: PL_B.alto, pendiente: 14, vuelo: [0.55, 0.4], teja: '#b5623f', sofito: 'blanco', cornisa: 0.12, pinon: L }],
+    pavimentos: [{ u: [g0, W], w: [0.24, F], mat: 'baldosaGris' }, { u: [0.4, e1 - 0.4], w: [0.24, F + 0.7], mat: 'baldosaGris' }],
+    valla: {
+      tramos: [{ u: [0, g0], murete: { alto: 0.25, mat: 'hormigon' }, barandilla: { alto: 1.0, color: 'blanco', tipo: 'cruces' } }],
+      pilares: [{ u: e1 - 0.2, ancho: 0.45, alto: 1.5, mat: L }],
+      puertas: [{ u: [0.5, 1.5], alto: 1.25, color: 'blanco', tipo: 'peaton' }],
+    },
+  };
+}
+
+// Espejo de una casa en u (la puerta pasa a la derecha)
+function espejo(casa, W) {
+  const m = (u) => W - u;
+  const span = (s) => [m(s[1]), m(s[0])];
+  const ok = (o) => {
+    if (Array.isArray(o)) return o.map(ok);
+    if (!o || typeof o !== 'object') return o;
+    const r = {};
+    for (const [k, v] of Object.entries(o)) {
+      if (k === 'u' && Array.isArray(v)) r.u = span(v);
+      else if (k === 'u' && typeof v === 'number') r.u = m(v);
+      else if ((k === 'de' || k === 'a') && Array.isArray(v)) r[k] = [m(v[0]), v[1]];
+      else if (k === 'caderas' || k === 'vueloLado') r[k] = [v[1], v[0]];
+      else r[k] = ok(v);
+    }
+    return r;
+  };
+  return ok(casa);
+}
+
+const FILAS_PLANAS = PLANAS.map(([num, huella, ox, oz, ex, ez, W, fondo, dcha, valla]) => {
+  const F = -valla;
+  const tipoA = num <= 28;
+  let casa = tipoA ? planasA(num, W, F, num % 2 ? '#2f5d93/#eeece6' : '#4f8a3c/#e2d3a8') : planasB(num, W, F);
+  if (dcha) casa = espejo(casa, W);
+  return {
+    nombre: `las_planas_${num}`, origen: [ox + ez * valla, oz - ex * valla], eje: [ex, ez],
+    edificios: [huella],
+    zona: { u: [-0.1, W + 0.1], w: [-1.3, F + fondo * 0.6] },
+    casas: [casa],
+  };
+});
+
+export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4, FILA_FN_89_93, FILA_FN_99, FILA_CJ_85_87, FILA_SFJ_111_113, ...FILAS_PLANAS];
