@@ -637,4 +637,106 @@ const FILAS_PLANAS = PLANAS.map(([num, huella, ox, oz, ex, ez, W, fondo, dcha, v
   };
 });
 
-export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4, FILA_FN_89_93, FILA_FN_99, FILA_CJ_85_87, FILA_SFJ_111_113, ...FILAS_PLANAS];
+// ===== Colegio público San Juan de Jerusalén (calle La Vicera 14, esquina con Caballeros de
+// Jerusalén). Fotos de la pizarra: la entrada con el pórtico, la esquina, la vista de La Vicera
+// hacia el sur, el testero norte y la tapia del patio por Caballeros de Jerusalén (con la puerta
+// azul y la entrada de la escuela infantil Montessori, 67A). Huellas del Catastro: 541 (ala de
+// La Vicera y ala este–oeste), 573, 1071, 1405 (pórtico), 666 y 838 (ala de una planta de la esquina).
+// Fila de La Vicera: origen en la esquina noroeste del ala, u hacia el sur, w hacia el este.
+const CO_BLANCO = 'blanco';
+const CO_PIEDRA = 'sillarPiedra';
+const CO_ALTO = 7.3;
+const coVentanas = (us, y, extra = {}) => us.map((u) => ventana([u, u + 1.25], y, { marco: 'blanco', persiana: 0.15, colorPersiana: 'blanca', ...extra }));
+const FILA_COLEGIO_VICERA = {
+  nombre: 'colegio_vicera', origen: [121.1, 48.8], eje: [0.044, 0.999],
+  edificios: [541, 573, 1071, 1405, 666, 838, 1451],
+  zona: { u: [-0.5, 61], w: [-1.6, 14] },
+  casas: [
+    {
+      numero: 14, u: [0, 59.9],
+      cuerpos: [
+        // ala de La Vicera, dos plantas, ventanas cada 3,9 m (en los laterales y la trasera, supuestas)
+        { u: [0, 31.8], w: [0, 10], alto: CO_ALTO, mat: CO_BLANCO, zocalo: { mat: 'piedra', alto: 0.5 },
+          huecos: [...coVentanas([2.0, 5.9, 9.8, 13.7, 17.6, 21.5, 25.4], [1.0, 2.4]),
+            ...coVentanas([2.0, 5.9, 9.8, 13.7, 17.6, 21.5, 25.4, 29.3], [4.3, 5.7])] },
+        // testa del ala este–oeste, detrás del pórtico: puerta de dos hojas y ventana con reja
+        { u: [31.8, 42.9], w: [3.3, 14], alto: CO_ALTO, mat: CO_BLANCO,
+          huecos: [ventana([32.6, 32.95], [0.9, 2.4], { marco: 'aluminio' }), puerta([33.3, 34.8], [0.45, 2.75], { mat: 'blanca', hojas: 2 }),
+            ventana([36.2, 37.4], [1.2, 2.3], { marco: 'blanco', reja: true }),
+            ...coVentanas([33.0, 35.6, 38.4], [4.2, 5.6])] },
+        // ala de una planta de la esquina, con zócalo de piedra
+        { u: [42.9, 59.9], w: [3.2, 13.7], alto: 4.2, mat: CO_BLANCO, zocalo: { mat: 'piedra', alto: 0.75 },
+          huecos: coVentanas([46.2, 48.8, 51.4, 55.0], [1.25, 2.55], { persiana: 0.2 }) },
+        // pilares del pórtico, de piedra clara en las dos alturas
+        ...[32.0, 35.4, 38.8, 42.4].map((u) => ({ u: [u - 0.25, u + 0.25], w: [0.15, 0.65], desde: 0.45, alto: 7.0, mat: CO_PIEDRA })),
+      ],
+      // forjado del pórtico con el rótulo y vigas de piedra, balcón corrido arriba
+      cajas: [{ u: [31.8, 42.9], y: [3.2, 3.75], w: 3.3, fondo: 3.4, mat: CO_PIEDRA },
+        { u: [31.8, 42.9], y: [6.8, 7.15], w: 3.3, fondo: 3.4, mat: CO_PIEDRA }],
+      rotulos: [{ u: [32.5, 42.2], y: [3.3, 3.65], w: -0.1, texto: 'COLEGIO PÚBLICO SAN JUAN DE JERUSALÉN', color: '#f4f1ea', fuente: "700 64px 'Arial', sans-serif" }],
+      muretes: [{ de: [31.8, 0.2], a: [42.9, 0.2], y0: 3.75, alto: 0, barandilla: { alto: 0.95, color: 'negro', tipo: 'barrotes' } },
+        // barandilla de la rampa del ala de una planta
+        { de: [43.2, 1.4], a: [53.5, 1.4], alto: 0, barandilla: { alto: 0.9, color: 'gris', tipo: 'barrotes' } }],
+      plataformas: [{ u: [31.8, 42.9], w: [0.6, 3.3], y: 0.45, mat: 'piedra', lateral: 'piedra' }],
+      escaleras: [{ u: [31.4, 43.4], w: [-0.6, 0.6], y: [0, 0.45], peldanos: 3, mat: 'piedra' }],
+      tejados: [
+        { u: [0, 31.8], w: [0, 10], alero: CO_ALTO, pendiente: 24, vuelo: [0.45, 0.45], vueloLado: [0.45, 0], teja: '#a86a48', sofito: 'blanco', cornisa: 0.12, pinon: CO_BLANCO },
+        { u: [31.8, 42.9], w: [0.1, 14], alero: CO_ALTO, pendiente: 24, vuelo: [0.6, 0], vueloLado: [0.4, 0.4], caderas: [false, false], teja: '#a86a48', sofito: 'madera', cornisa: 0.15, pinon: CO_BLANCO },
+        { u: [42.9, 59.9], w: [3.2, 13.7], alero: 4.2, pendiente: 22, vuelo: [0.45, 0.4], vueloLado: [0, 0.45], caderas: [false, true], teja: '#a86a48', sofito: 'blanco', cornisa: 0.1, pinon: CO_BLANCO },
+      ],
+    },
+  ],
+};
+
+// Ala este–oeste del colegio vista desde el patio sur: dos plantas con las ventanas metidas en
+// huecos hondos, tejado de teja con placas solares. Origen en su esquina suroeste, u hacia el este.
+const FILA_COLEGIO_ALA = {
+  nombre: 'colegio_ala_sur', origen: [126.28, 91.51], eje: [0.999, -0.044],
+  edificios: [],
+  zona: { u: [10.5, 50.3], w: [-0.6, 11.5] },
+  casas: [
+    {
+      numero: 0, u: [0, 50.3],
+      cuerpos: [{ u: [10.5, 50.3], w: [0, 11.5], alto: CO_ALTO, mat: CO_BLANCO, zocalo: { mat: 'piedra', alto: 0.5 },
+        huecos: [...coVentanas([12.5, 17.0, 21.5, 26.0, 30.5, 35.0, 39.5, 44.0], [1.0, 2.5]),
+          ...coVentanas([12.5, 17.0, 21.5, 26.0, 30.5, 35.0, 39.5, 44.0], [4.1, 5.6])] },
+        { u: [0, 10.5], w: [0, 11.5], desde: 4.0, alto: CO_ALTO, mat: CO_BLANCO, huecos: coVentanas([2.0, 6.0], [4.6, 5.8]) }],
+      // jambas salientes de los huecos hondos
+      franjas: [12.3, 16.8, 21.3, 25.8, 30.3, 34.8, 39.3, 43.8, 48.3].map((u) => ({ u: [u - 0.35, u - 0.05], w: 0, y: [0.5, 6.0], vuelo: 0.45, mat: CO_BLANCO })),
+      tejados: [{ u: [0, 50.3], w: [0, 11.5], alero: CO_ALTO, pendiente: 22, vuelo: [0.5, 0.5], vueloLado: [0, 0.5], caderas: [false, true], teja: '#b5704c', sofito: 'blanco', cornisa: 0.12, pinon: CO_BLANCO,
+        paneles: [{ u: [6, 48], w: [0.3, 5.0], tipo: 'fv' }] }],
+    },
+  ],
+};
+
+// Tapia del patio por Caballeros de Jerusalén: murete blanco de 2,1 m sobre zócalo de piedra,
+// pilares con albardilla, puerta azul de chapa y la entrada de la escuela infantil Montessori
+// (67A) al este. Origen en la esquina con La Vicera; u hacia el este. Sitio de las puertas, supuesto.
+const FILA_COLEGIO_TAPIA = {
+  nombre: 'colegio_tapia_caballeros', origen: [126.5, 108.5], eje: [0.999, -0.0443],
+  edificios: [786, 1538],
+  zona: { u: [0, 61], w: [-0.8, 9.5] },
+  casas: [
+    {
+      numero: 1, u: [0, 60.5],
+      // pabellón de una planta detrás de la tapia (huellas 786 y 1538), tejado con placas
+      cuerpos: [{ u: [8.4, 25.0], w: [1.2, 8.8], alto: 3.6, mat: CO_BLANCO, zocalo: { mat: 'piedra', alto: 0.5 } }],
+      tejados: [{ u: [8.4, 25.0], w: [1.2, 8.8], alero: 3.6, pendiente: 22, vuelo: [0.4, 0.4], vueloLado: [0.4, 0.4], caderas: [true, true], teja: '#b5704c', sofito: 'blanco', cornisa: 0.1, pinon: CO_BLANCO,
+        paneles: [{ u: [10.5, 23.0], w: [1.4, 4.4], tipo: 'fv' }] }],
+      valla: {
+        tramos: [{ u: [0, 60.5], murete: { alto: 2.1, mat: CO_BLANCO } }],
+        pilares: [0.3, 5.5, 10.7, 15.9, 21.1, 26.6, 31.8, 37.0, 42.2, 47.4, 52.6, 55.4, 57.0, 60.3].map((u) => ({ u, ancho: 0.5, alto: 2.4, mat: CO_BLANCO })),
+        puertas: [{ u: [26.85, 31.55], alto: 2.2, color: 'gris', tipo: 'vehiculo' }, { u: [55.7, 56.7], alto: 2.0, color: 'gris', tipo: 'peaton' }],
+      },
+      franjas: [{ u: [0, 26.6], w: 0, y: [-0.3, 0.8], vuelo: 0.04, mat: 'piedra' }, { u: [31.8, 55.4], w: 0, y: [-0.3, 0.8], vuelo: 0.04, mat: 'piedra' },
+        { u: [57.0, 60.5], w: 0, y: [-0.3, 0.8], vuelo: 0.04, mat: 'piedra' }],
+      // hojas de chapa azul de la puerta del patio y rótulo de la escuela infantil
+      cajas: [{ u: [26.9, 31.5], y: [0.05, 2.2], w: 0.16, fondo: 0.06, mat: 'chapa', color: '#2a66c9' }],
+      rotulos: [{ u: [57.3, 60.2], y: [1.55, 1.95], w: -0.02, texto: 'ESCUELA INFANTIL', color: '#2a66c9', fuente: "700 120px 'Arial', sans-serif" },
+        { u: [57.3, 60.2], y: [1.2, 1.55], w: -0.02, texto: 'MONTESSORI', color: '#2a66c9', fuente: "700 130px 'Arial', sans-serif" }],
+    },
+  ],
+};
+
+export const FILAS_PIZARRA = [FILA_SI_IMPARES, FILA_RC_4, FILA_FN_89_93, FILA_FN_99, FILA_CJ_85_87, FILA_SFJ_111_113, ...FILAS_PLANAS,
+  FILA_COLEGIO_VICERA, FILA_COLEGIO_ALA, FILA_COLEGIO_TAPIA];
