@@ -7,241 +7,16 @@
     <link rel="preload" as="image" href="ui/portada.webp" fetchpriority="high" />
     <title>Cabanillas Drive</title>
     <link rel="icon" href="data:,">  <!-- sin icono: así el navegador no pide /favicon.ico (404) -->
-    <style>
-      :root { --tinta: #fff; --tenue: #c9d3de; --acento: #ffd54a; --fondo-ui: rgba(16, 22, 30, .78); }
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2430; overscroll-behavior: none; }
-      body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-        font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--tinta); }
-      #escena { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
-
-      /* Mensajes del juego (volcado, FPS en ?debug) */
-      #panel {
-        position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 56px); left: 50%; transform: translateX(-50%);
-        max-width: calc(100% - 24px); box-sizing: border-box; padding: 6px 12px; border-radius: 8px;
-        background: var(--fondo-ui); font-size: 13px; pointer-events: none; text-align: center;
-      }
-      #panel:has(#estado:empty) { display: none; }
-      /* En fiestas el marcador va arriba en el centro: los avisos del juego bajan */
-      body:has(#hud.fiestas) #panel { top: calc(max(10px, env(safe-area-inset-top)) + 140px); }
-      #panel p { margin: 0; }
-      #panel button {
-        pointer-events: auto; margin-top: 6px; padding: 5px 10px; border: 1px solid #ffe000; border-radius: 6px;
-        background: transparent; color: #ffe000; font: inherit; cursor: pointer;
-      }
-      #panel button[aria-pressed="false"] { border-color: #8a96a3; color: #8a96a3; }
-
-      /* HUD */
-      #hud[hidden] { display: none; }
-      #minimapa { position: fixed; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom));
-        width: 200px; height: 200px; cursor: pointer; }
-      #velocimetro { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
-        width: 190px; height: 190px; pointer-events: none; }
-      #aviso-salto { display: none; position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
-        width: 190px; min-height: 190px; box-sizing: border-box; place-items: center; text-align: center;
-        border-radius: 50%; border: 2px solid rgba(255, 213, 74, .75); background: rgba(16, 22, 30, .78);
-        color: #fff; font: 800 20px/1.25 system-ui, sans-serif; pointer-events: none; }
-      #aviso-salto strong { display: block; color: var(--acento); font-size: 34px; }
-      #hud.salto-avion #aviso-salto { display: grid; }
-      #hud.salto-avion #velocimetro { display: none; }
-      #hud.salto-avion #minimapa { opacity: .75; }
-      @media (pointer: coarse) {
-        #aviso-salto { display: none !important; }
-      }
-      #boton-menu { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top));
-        width: 44px; height: 44px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .3); background: var(--fondo-ui);
-        color: #fff; font-size: 20px; cursor: pointer; }
-      @media (pointer: coarse) {
-        #minimapa { top: calc(max(12px, env(safe-area-inset-top)) + 54px); bottom: auto; width: 118px; height: 118px; }
-        #velocimetro { top: calc(max(12px, env(safe-area-inset-top)) + 70px); bottom: auto; width: 116px; height: 116px; }
-        #panel { top: calc(max(12px, env(safe-area-inset-top)) + 44px); }
-      }
-      /* Esquina del minimapa (Ajustes). Si ocupa la del velocímetro, este pasa al otro lado */
-      @media (pointer: fine) {
-        [data-minimapa="si"] #minimapa { top: calc(max(12px, env(safe-area-inset-top)) + 56px); bottom: auto; }
-        [data-minimapa="sd"] #minimapa { top: max(16px, env(safe-area-inset-top)); bottom: auto; left: auto;
-          right: max(16px, env(safe-area-inset-right)); }
-        [data-minimapa="id"] #minimapa { left: auto; right: max(16px, env(safe-area-inset-right)); }
-        [data-minimapa="id"] #velocimetro { right: auto; left: max(16px, env(safe-area-inset-left)); }
-      }
-      @media (pointer: coarse) {
-        [data-minimapa="sd"] #minimapa { left: auto; right: max(12px, env(safe-area-inset-right));
-          top: calc(max(12px, env(safe-area-inset-top)) + 70px); }
-        [data-minimapa="sd"] #velocimetro { right: auto; left: max(16px, env(safe-area-inset-left));
-          top: calc(max(12px, env(safe-area-inset-top)) + 54px); }
-        [data-minimapa="ii"] #minimapa { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); }
-        [data-minimapa="id"] #minimapa { top: auto; left: auto; right: max(16px, env(safe-area-inset-right));
-          bottom: calc(max(20px, env(safe-area-inset-bottom)) + 196px); }
-      }
-
-      /* Mapa ampliado */
-      #mapa { padding: 0; place-items: stretch; background: #10161e; touch-action: none; }
-      #mapa-lienzo { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-      #mapa-lienzo:active { cursor: grabbing; }
-      .mapa-botones { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
-        display: flex; gap: 8px; }
-      .mapa-botones button, .barra-edicion button { padding: 9px 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .3);
-        background: var(--fondo-ui); color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
-      .mapa-botones button.principal, .barra-edicion button.principal { background: var(--acento); color: #1b2430; border-color: var(--acento); }
-      .mapa-ayuda { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-        margin: 0; padding: 5px 12px; border-radius: 8px; background: var(--fondo-ui); color: var(--tenue); font-size: 12px;
-        pointer-events: none; white-space: nowrap; }
-
-      /* Pantallas: inicio, pausa, controles y créditos */
-      .pantalla { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; box-sizing: border-box;
-        background: radial-gradient(ellipse at center, rgba(16, 22, 30, .55), rgba(10, 14, 20, .88)); z-index: 10; overflow-y: auto; }
-      .pantalla[hidden] { display: none; }
-      .tarjeta { width: min(420px, 100%); box-sizing: border-box; padding: 24px 22px; border-radius: 16px;
-        background: rgba(18, 25, 34, .92); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 20px 60px rgba(0, 0, 0, .45); }
-      .tarjeta h2 { margin: 0 0 4px; font-size: 22px; }
-      .tarjeta h3 { margin: 16px 0 4px; font-size: 14px; color: var(--acento); text-transform: uppercase; letter-spacing: .6px; }
-      .boton { display: block; width: 100%; padding: 13px 16px; border-radius: 10px; border: 0; background: var(--acento);
-        color: #1b2430; font: 700 17px system-ui, sans-serif; cursor: pointer; }
-      .boton[hidden] { display: none; }
-      .boton.secundario { background: transparent; color: var(--tinta); border: 1px solid rgba(255, 255, 255, .3); font-weight: 600; font-size: 15px; }
-      .boton.discreto { background: transparent; color: var(--tenue); border: 0; padding: 8px; font: 500 13px system-ui, sans-serif;
-        text-decoration: underline; text-underline-offset: 3px; }
-      .pila { display: grid; gap: 10px; }
-      .fila { display: flex; gap: 10px; align-items: end; }
-      .fila > * { flex: 1; min-width: 0; }
-      label.calidad { display: grid; gap: 4px; color: var(--tenue); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
-      label.calidad[hidden] { display: none; }
-      label.calidad select { width: 100%; min-height: 42px; padding: 8px 10px; border-radius: 8px; background: #26313f; color: #fff;
-        border: 1px solid rgba(255, 255, 255, .25); font: 15px system-ui, sans-serif; text-transform: none; letter-spacing: 0; cursor: pointer; }
-
-      /* Inicio: portada, barra de carga, Jugar, calidad y hora */
-      /* La portada es una imagen vertical (768 × 1376) con el título arriba. En horizontal se ve
-         entera a lo alto, centrada sobre ella misma desenfocada. En vertical llena la pantalla
-         desde arriba, para no cortar el título. Los mandos van abajo sobre un degradado oscuro */
-      #inicio { background: #10161e; overflow: hidden auto; place-items: end center;
-        padding-bottom: max(24px, env(safe-area-inset-bottom)); }
-      #inicio::before, #inicio::after { content: ""; position: fixed; pointer-events: none; }
-      #inicio::before { inset: -40px; background: url(ui/portada.webp) center / cover; filter: blur(22px) brightness(.6); }
-      #inicio::after { inset: 0;
-        background: linear-gradient(to bottom, rgba(8, 12, 18, 0) 55%, rgba(8, 12, 18, .78) 84%, rgba(8, 12, 18, .92)),
-          url(ui/portada.webp) center / contain no-repeat; }
-      @media (max-aspect-ratio: 1/1) {
-        #inicio::after { background: linear-gradient(to bottom, rgba(8, 12, 18, 0) 55%, rgba(8, 12, 18, .78) 84%, rgba(8, 12, 18, .92)),
-          url(ui/portada.webp) center top / cover no-repeat; }
-      }
-      .portada { position: relative; z-index: 1; display: grid; justify-items: center; gap: clamp(8px, 2.2vh, 16px); width: min(440px, 100%); }
-      .portada > :not(h1) { width: min(360px, 100%); }
-      .carga[hidden] { display: none; }
-      .barra { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .15); overflow: hidden; }
-      .barra span { display: block; height: 100%; width: 0; background: var(--acento); transition: width .3s; }
-      #estado-carga { margin: 6px 0 0; color: var(--tenue); font-size: 13px; text-align: center; min-height: 1.4em; }
-      .atasco { margin-top: 8px; display: grid; gap: 4px; }
-      .atasco[hidden] { display: none; }
-      .solo-visual { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-      /* Controles: captura del juego con marcas numeradas y leyenda */
-      #controles .tarjeta { width: min(920px, 100%); }
-      .pestanas { display: flex; gap: 6px; margin: 10px 0 12px; flex-wrap: wrap; }
-      .pestanas button { padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .3); background: transparent;
-        color: var(--tenue); font: 600 14px system-ui, sans-serif; cursor: pointer; }
-      .pestanas button[aria-selected="true"] { background: var(--acento); border-color: var(--acento); color: #1b2430; }
-      .vista[hidden] { display: none; }
-      .captura { position: relative; width: min(100%, calc(52vh * var(--proporcion))); margin: 0 auto; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .15); }
-      .captura img { display: block; width: 100%; height: auto; }
-      .marca { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%;
-        display: grid; place-items: center; background: var(--acento); color: #1b2430; font: 800 14px system-ui, sans-serif;
-        box-shadow: 0 0 0 3px rgba(0, 0, 0, .45); }
-      .leyenda { margin: 12px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-        gap: 6px 16px; color: var(--tenue); font-size: 13px; }
-      .leyenda li { display: flex; gap: 8px; align-items: baseline; }
-      .leyenda .num { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center;
-        background: var(--acento); color: #1b2430; font: 800 12px system-ui, sans-serif; }
-      .leyenda b { color: #fff; font-weight: 600; }
-      .extra { margin: 12px 0 0; color: var(--tenue); font-size: 13px; }
-      .extra summary { cursor: pointer; color: #fff; font-weight: 600; }
-      .extra p { margin: 6px 0 0; }
-      kbd { display: inline-block; min-width: 1.4em; padding: 1px 5px; border-radius: 4px; text-align: center;
-        background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .2); font: 600 12px system-ui, sans-serif; color: #fff; }
-      @media (max-width: 600px) { .marca { width: 20px; height: 20px; font-size: 11px; } }
-
-      #controles, #creditos { background: rgba(10, 14, 20, .96); }
-      #creditos .tarjeta { width: min(640px, 100%); }
-      #creditos ul { margin: 0; padding-left: 18px; color: var(--tenue); font-size: 13px; }
-      #creditos li { margin: 2px 0; }
-
-      /* Controles táctiles */
-      #tactil[hidden] { display: none; }
-      .zona-joystick { position: fixed; left: 0; bottom: 0; width: 50%; height: 60%; touch-action: none; }
-      .joystick-base {
-        position: fixed; left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%;
-        background: rgba(255, 255, 255, .12); border: 2px solid rgba(255, 255, 255, .45); pointer-events: none;
-      }
-      .joystick-base[hidden] { display: none; }
-      .joystick-mando {
-        position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%;
-        background: rgba(255, 255, 255, .7);
-      }
-      .botones { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
-        display: grid; grid-template-columns: auto auto; gap: 12px; align-items: end; }
-      .boton-tactil {
-        width: 78px; height: 78px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .55);
-        background: rgba(20, 28, 38, .55); color: #fff; font: 600 14px system-ui, sans-serif; touch-action: none;
-      }
-      .boton-tactil.grande { width: 96px; height: 96px; }
-      .boton-tactil.pulsado { background: rgba(255, 224, 0, .55); }
-      .boton-tactil.pequeno { width: 52px; height: 52px; font-size: 18px; }
-      /* Modo fiestas: fuera los mandos del coche y dentro las acciones del recortador */
-      .botones-fiestas { display: none; position: fixed; right: max(16px, env(safe-area-inset-right));
-        bottom: max(16px, env(safe-area-inset-bottom)); width: 168px; height: 296px; }
-      #tactil.fiestas .botones, #tactil.fiestas .botones-superiores { display: none; }
-      #tactil.fiestas .botones-fiestas { display: block; }
-      .botones-fiestas .boton-tactil { position: absolute; }
-      .botones-fiestas .boton-tactil[hidden] { display: none; }
-      .boton-tactil.accion { width: 76px; height: 76px; font-size: 13px; }
-      .boton-tactil.listo { border-color: var(--acento); box-shadow: 0 0 10px var(--acento); }
-      #hud.fiestas #velocimetro { display: none; }
-      /* Salto en paracaídas (PLAN_SALTO.md): un solo botón, saltar y luego abrir */
-      .botones-salto { display: none; position: fixed; right: max(16px, env(safe-area-inset-right));
-        bottom: max(24px, env(safe-area-inset-bottom)); }
-      #tactil.salto .botones, #tactil.salto .botones-superiores { display: none; }
-      /* A pie no hay freno de mano: el botón se esconde sin mover los demás */
-      #tactil.a-pie [data-mantener="frenoMano"] { visibility: hidden; pointer-events: none; }
-      #tactil.salto .botones-salto { display: block; }
-      .boton-tactil.paracaidas { width: 104px; height: 104px; font-size: 40px; border-color: var(--acento); }
-      /* Joystick fijo (Ajustes): siempre visible en su sitio; solo responde al tocarlo */
-      [data-joystick="fijo"] .zona-joystick { pointer-events: none; }
-      [data-joystick="fijo"] .joystick-base, [data-joystick="fijo"] .joystick-base[hidden] { display: block; pointer-events: auto;
-        top: auto; left: calc(max(16px, env(safe-area-inset-left)) + 40px); bottom: max(40px, env(safe-area-inset-bottom));
-        touch-action: none; }
-      /* Mover botones (Ajustes) */
-      #tactil.editando { position: fixed; inset: 0; z-index: 12; background: rgba(10, 14, 20, .35); }
-      #tactil.editando .zona-joystick { pointer-events: none; }
-      #tactil.editando [data-mantener], #tactil.editando [data-pulsar],
-      [data-joystick="fijo"] #tactil.editando .joystick-base { outline: 2px dashed var(--acento); outline-offset: 4px;
-        cursor: move; pointer-events: auto; }
-      .barra-edicion { position: fixed; z-index: 13; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%);
-        display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 12px; background: rgba(18, 25, 34, .94);
-        border: 1px solid rgba(255, 255, 255, .15); max-width: calc(100% - 24px); box-sizing: border-box; flex-wrap: wrap; justify-content: center; }
-      .barra-edicion[hidden] { display: none; }
-      .barra-edicion p { margin: 0; color: var(--tenue); font-size: 13px; }
-      .ajustes { display: grid; gap: 14px; }
-      .ajustes[hidden] { display: none; }
-      .ajustes .opcion { display: flex; gap: 10px; align-items: center; color: #fff; font-size: 15px; cursor: pointer; }
-      .ajustes .opcion input { width: 20px; height: 20px; accent-color: var(--acento); flex: none; }
-      .ajustes small { display: block; color: var(--tenue); font-size: 12px; }
-      .ajustes h3 { margin: 4px 0 0; }
-      .ajustes .acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-      .ajustes .acciones .boton { width: auto; flex: 1; min-width: 160px; }
-      .botones-superiores { position: fixed; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top));
-        display: flex; gap: 10px; }
-      .botones-superiores .boton-tactil[hidden] { display: none; }
-      .boton-tactil.entrar { width: auto; padding: 0 14px; font-size: 15px; border-color: var(--acento); box-shadow: 0 0 10px var(--acento); }
-      #inicio .acciones-inicio { display: grid; gap: 8px; }
-      /* Con el editor de personaje abierto, la portada se aparta y se ve el lienzo 3D */
-      body.editando-personaje #inicio { display: none; }
-      /* Editor abierto en mitad de la partida: sin HUD ni controles táctiles encima */
-      body.editando-personaje #hud, body.editando-personaje #tactil, body.editando-personaje .botones-superiores { visibility: hidden !important; }
-    </style>
-    <script type="module" crossorigin src="./assets/index-CWm7ejR7.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/librerias-CJXCBNRg.js">
-    <link rel="modulepreload" crossorigin href="./assets/agricultura-B9dh_AO6.js">
-    <link rel="modulepreload" crossorigin href="./assets/rapier-OnF19VgH.js">
-    <link rel="modulepreload" crossorigin href="./assets/personaje-0Dt6zHpz.js">
-    <link rel="modulepreload" crossorigin href="./assets/materiales-qtqZJvxB.js">
+    <style>:root{--tinta:#fff;--tenue:#c9d3de;--acento:#ffd54a;--fondo-ui:#10161ec7}html,body{overscroll-behavior:none;background:#1b2430;height:100%;margin:0;overflow:hidden}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--tinta);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}#escena{touch-action:none;width:100%;height:100%;display:block;position:fixed;inset:0}#panel{top:calc(max(12px, env(safe-area-inset-top)) + 56px);box-sizing:border-box;background:var(--fondo-ui);pointer-events:none;text-align:center;border-radius:8px;max-width:calc(100% - 24px);padding:6px 12px;font-size:13px;position:fixed;left:50%;transform:translate(-50%)}#panel:has(#estado:empty){display:none}body:has(#hud.fiestas) #panel{top:calc(max(10px, env(safe-area-inset-top)) + 140px)}#panel p{margin:0}#panel button{pointer-events:auto;color:#ffe000;font:inherit;cursor:pointer;background:0 0;border:1px solid #ffe000;border-radius:6px;margin-top:6px;padding:5px 10px}#panel button[aria-pressed=false]{color:#8a96a3;border-color:#8a96a3}#hud[hidden]{display:none}#minimapa{left:max(16px, env(safe-area-inset-left));bottom:max(16px, env(safe-area-inset-bottom));cursor:pointer;width:200px;height:200px;position:fixed}#velocimetro{right:max(16px, env(safe-area-inset-right));bottom:max(16px, env(safe-area-inset-bottom));pointer-events:none;width:190px;height:190px;position:fixed}#aviso-salto{right:max(16px, env(safe-area-inset-right));bottom:max(16px, env(safe-area-inset-bottom));box-sizing:border-box;text-align:center;color:#fff;pointer-events:none;background:#10161ec7;border:2px solid #ffd54abf;border-radius:50%;place-items:center;width:190px;min-height:190px;font:800 20px/1.25 system-ui,sans-serif;display:none;position:fixed}#aviso-salto strong{color:var(--acento);font-size:34px;display:block}#hud.salto-avion #aviso-salto{display:grid}#hud.salto-avion #velocimetro{display:none}#hud.salto-avion #minimapa{opacity:.75}@media (pointer:coarse){#aviso-salto{display:none!important}}#boton-menu{left:max(12px, env(safe-area-inset-left));top:max(12px, env(safe-area-inset-top));background:var(--fondo-ui);color:#fff;cursor:pointer;border:1px solid #ffffff4d;border-radius:10px;width:44px;height:44px;font-size:20px;position:fixed}@media (pointer:coarse){#minimapa{top:calc(max(12px, env(safe-area-inset-top)) + 54px);width:118px;height:118px;bottom:auto}#velocimetro{top:calc(max(12px, env(safe-area-inset-top)) + 70px);width:116px;height:116px;bottom:auto}#panel{top:calc(max(12px, env(safe-area-inset-top)) + 44px)}}@media (pointer:fine){[data-minimapa=si] #minimapa{top:calc(max(12px, env(safe-area-inset-top)) + 56px);bottom:auto}[data-minimapa=sd] #minimapa{top:max(16px, env(safe-area-inset-top));bottom:auto;left:auto;right:max(16px, env(safe-area-inset-right))}[data-minimapa=id] #minimapa{left:auto;right:max(16px, env(safe-area-inset-right))}[data-minimapa=id] #velocimetro{right:auto;left:max(16px, env(safe-area-inset-left))}}@media (pointer:coarse){[data-minimapa=sd] #minimapa{left:auto;right:max(12px, env(safe-area-inset-right));top:calc(max(12px, env(safe-area-inset-top)) + 70px)}[data-minimapa=sd] #velocimetro{right:auto;left:max(16px, env(safe-area-inset-left));top:calc(max(12px, env(safe-area-inset-top)) + 54px)}[data-minimapa=ii] #minimapa{top:auto;bottom:max(16px, env(safe-area-inset-bottom))}[data-minimapa=id] #minimapa{top:auto;left:auto;right:max(16px, env(safe-area-inset-right));bottom:calc(max(20px, env(safe-area-inset-bottom)) + 196px)}}#mapa{touch-action:none;background:#10161e;place-items:stretch stretch;padding:0}#mapa-lienzo{cursor:grab;touch-action:none;width:100%;height:100%;position:absolute;inset:0}#mapa-lienzo:active{cursor:grabbing}.mapa-botones{top:max(12px, env(safe-area-inset-top));right:max(12px, env(safe-area-inset-right));gap:8px;display:flex;position:absolute}.mapa-botones button,.barra-edicion button{background:var(--fondo-ui);color:#fff;cursor:pointer;border:1px solid #ffffff4d;border-radius:10px;padding:9px 14px;font:600 14px system-ui,sans-serif}.mapa-botones button.principal,.barra-edicion button.principal{background:var(--acento);color:#1b2430;border-color:var(--acento)}.mapa-ayuda{left:50%;bottom:max(12px, env(safe-area-inset-bottom));background:var(--fondo-ui);color:var(--tenue);pointer-events:none;white-space:nowrap;border-radius:8px;margin:0;padding:5px 12px;font-size:12px;position:absolute;transform:translate(-50%)}.pantalla{box-sizing:border-box;z-index:10;background:radial-gradient(#10161e8c,#0a0e14e0);place-items:center;padding:16px;display:grid;position:fixed;inset:0;overflow-y:auto}.pantalla[hidden]{display:none}.tarjeta{box-sizing:border-box;background:#121922eb;border:1px solid #ffffff1f;border-radius:16px;width:min(420px,100%);padding:24px 22px;box-shadow:0 20px 60px #00000073}.tarjeta h2{margin:0 0 4px;font-size:22px}.tarjeta h3{color:var(--acento);text-transform:uppercase;letter-spacing:.6px;margin:16px 0 4px;font-size:14px}.boton{background:var(--acento);color:#1b2430;cursor:pointer;border:0;border-radius:10px;width:100%;padding:13px 16px;font:700 17px system-ui,sans-serif;display:block}.boton[hidden]{display:none}.boton.secundario{color:var(--tinta);background:0 0;border:1px solid #ffffff4d;font-size:15px;font-weight:600}.boton.discreto{color:var(--tenue);text-underline-offset:3px;background:0 0;border:0;padding:8px;font:500 13px system-ui,sans-serif;text-decoration:underline}.pila{gap:10px;display:grid}.fila{align-items:end;gap:10px;display:flex}.fila>*{flex:1;min-width:0}label.calidad{color:var(--tenue);text-transform:uppercase;letter-spacing:.5px;gap:4px;font-size:12px;display:grid}label.calidad[hidden]{display:none}label.calidad select{color:#fff;text-transform:none;letter-spacing:0;cursor:pointer;background:#26313f;border:1px solid #ffffff40;border-radius:8px;width:100%;min-height:42px;padding:8px 10px;font:15px system-ui,sans-serif}#reporte{background:#0a0e14f0}#reporte .tarjeta{width:min(480px,100%)}.reporte-form{gap:12px;display:grid}.reporte-tipo{border:0;gap:8px;margin:0;padding:0;display:flex}.reporte-tipo legend{clip-path:inset(50%);width:1px;height:1px;position:absolute;overflow:hidden}.reporte-tipo label{color:#fff;cursor:pointer;border:1px solid #ffffff4d;border-radius:10px;flex:1;justify-content:center;align-items:center;gap:6px;padding:10px;font-weight:600;display:flex}.reporte-tipo label:has(input:checked){background:var(--acento);color:#1b2430;border-color:var(--acento)}.reporte-tipo input{accent-color:#1b2430}.reporte-campo{color:#fff;gap:4px;font-size:15px;font-weight:600;display:grid}.reporte-campo small,.reporte-contador{color:var(--tenue);font-size:12px;font-weight:400}.reporte-campo textarea,.reporte-campo input{box-sizing:border-box;color:#fff;background:#26313f;border:1px solid #ffffff40;border-radius:8px;width:100%;padding:10px;font:16px/1.4 system-ui,sans-serif}.reporte-campo textarea{resize:vertical;min-height:120px}.reporte-campo textarea:focus,.reporte-campo input:focus{outline:2px solid var(--acento);outline-offset:1px}.reporte-contexto{color:var(--tenue);font-size:13px}.reporte-contexto summary{cursor:pointer}.reporte-contexto pre{white-space:pre-wrap;word-break:break-word;background:#0000004d;border-radius:8px;max-height:140px;margin:6px 0 0;padding:8px;font-size:11px;overflow:auto}.reporte-trampa{position:absolute;left:-9999px}.reporte-estado{min-height:1.2em;margin:0;font-size:14px}.reporte-estado.ok{color:#9be49b}.reporte-estado.error{color:#ff9b8a}.reporte-nota{color:var(--tenue);margin:0;font-size:11px}.reporte-nota a{color:var(--tenue)}#inicio{padding-bottom:max(24px, env(safe-area-inset-bottom));background:#10161e;place-items:end center;overflow:hidden auto}#inicio:before,#inicio:after{content:"";pointer-events:none;position:fixed}#inicio:before{filter:blur(22px)brightness(.6);background:url(ui/portada.webp) 50%/cover;inset:-40px}#inicio:after{background:linear-gradient(#080c1200 55%,#080c12c7 84%,#080c12eb),url(ui/portada.webp) 50%/contain no-repeat;inset:0}@media (aspect-ratio<=1){#inicio:after{background:linear-gradient(#080c1200 55%,#080c12c7 84%,#080c12eb),url(ui/portada.webp) top/cover no-repeat}}.portada{z-index:1;justify-items:center;gap:clamp(8px,2.2vh,16px);width:min(440px,100%);display:grid;position:relative}.portada>:not(h1){width:min(360px,100%)}.carga[hidden]{display:none}.barra{background:#ffffff26;border-radius:3px;height:6px;overflow:hidden}.barra span{background:var(--acento);width:0;height:100%;transition:width .3s;display:block}#estado-carga{color:var(--tenue);text-align:center;min-height:1.4em;margin:6px 0 0;font-size:13px}.atasco{gap:4px;margin-top:8px;display:grid}.atasco[hidden]{display:none}.solo-visual{clip-path:inset(50%);width:1px;height:1px;position:absolute;overflow:hidden}#controles .tarjeta{width:min(920px,100%)}.pestanas{flex-wrap:wrap;gap:6px;margin:10px 0 12px;display:flex}.pestanas button{color:var(--tenue);cursor:pointer;background:0 0;border:1px solid #ffffff4d;border-radius:999px;padding:7px 14px;font:600 14px system-ui,sans-serif}.pestanas button[aria-selected=true]{background:var(--acento);border-color:var(--acento);color:#1b2430}.vista[hidden]{display:none}.captura{width:min(100%, calc(52vh * var(--proporcion)));border:1px solid #ffffff26;border-radius:10px;margin:0 auto;position:relative;overflow:hidden}.captura img{width:100%;height:auto;display:block}.marca{background:var(--acento);color:#1b2430;border-radius:50%;place-items:center;width:26px;height:26px;font:800 14px system-ui,sans-serif;display:grid;position:absolute;transform:translate(-50%,-50%);box-shadow:0 0 0 3px #00000073}.leyenda{color:var(--tenue);grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 16px;margin:12px 0 0;padding:0;font-size:13px;list-style:none;display:grid}.leyenda li{align-items:baseline;gap:8px;display:flex}.leyenda .num{background:var(--acento);color:#1b2430;border-radius:50%;flex:none;place-items:center;width:20px;height:20px;font:800 12px system-ui,sans-serif;display:inline-grid}.leyenda b{color:#fff;font-weight:600}.extra{color:var(--tenue);margin:12px 0 0;font-size:13px}.extra summary{cursor:pointer;color:#fff;font-weight:600}.extra p{margin:6px 0 0}kbd{text-align:center;color:#fff;background:#ffffff1a;border:1px solid #fff3;border-radius:4px;min-width:1.4em;padding:1px 5px;font:600 12px system-ui,sans-serif;display:inline-block}@media (width<=600px){.marca{width:20px;height:20px;font-size:11px}}#controles,#creditos{background:#0a0e14f5}#creditos .tarjeta{width:min(640px,100%)}#creditos ul{color:var(--tenue);margin:0;padding-left:18px;font-size:13px}#creditos li{margin:2px 0}#tactil[hidden]{display:none}.zona-joystick{touch-action:none;width:50%;height:60%;position:fixed;bottom:0;left:0}.joystick-base{pointer-events:none;background:#ffffff1f;border:2px solid #ffffff73;border-radius:50%;width:120px;height:120px;position:fixed;top:0;left:0}.joystick-base[hidden]{display:none}.joystick-mando{background:#ffffffb3;border-radius:50%;width:50px;height:50px;position:absolute;top:35px;left:35px}.botones{right:max(16px, env(safe-area-inset-right));bottom:max(20px, env(safe-area-inset-bottom));grid-template-columns:auto auto;align-items:end;gap:12px;display:grid;position:fixed}.boton-tactil{color:#fff;touch-action:none;background:#141c268c;border:2px solid #ffffff8c;border-radius:50%;width:78px;height:78px;font:600 14px system-ui,sans-serif}.boton-tactil.grande{width:96px;height:96px}.boton-tactil.pulsado{background:#ffe0008c}.boton-tactil.pequeno{width:52px;height:52px;font-size:18px}.botones-fiestas{right:max(16px, env(safe-area-inset-right));bottom:max(16px, env(safe-area-inset-bottom));width:168px;height:296px;display:none;position:fixed}#tactil.fiestas .botones,#tactil.fiestas .botones-superiores{display:none}#tactil.fiestas .botones-fiestas{display:block}.botones-fiestas .boton-tactil{position:absolute}.botones-fiestas .boton-tactil[hidden]{display:none}.boton-tactil.accion{width:76px;height:76px;font-size:13px}.boton-tactil.listo{border-color:var(--acento);box-shadow:0 0 10px var(--acento)}#hud.fiestas #velocimetro{display:none}.botones-salto{right:max(16px, env(safe-area-inset-right));bottom:max(24px, env(safe-area-inset-bottom));display:none;position:fixed}#tactil.salto .botones,#tactil.salto .botones-superiores{display:none}#tactil.a-pie [data-mantener=frenoMano]{visibility:hidden;pointer-events:none}#tactil.salto .botones-salto{display:block}.boton-tactil.paracaidas{border-color:var(--acento);width:104px;height:104px;font-size:40px}[data-joystick=fijo] .zona-joystick{pointer-events:none}[data-joystick=fijo] .joystick-base,[data-joystick=fijo] .joystick-base[hidden]{pointer-events:auto;top:auto;left:calc(max(16px, env(safe-area-inset-left)) + 40px);bottom:max(40px, env(safe-area-inset-bottom));touch-action:none;display:block}#tactil.editando{z-index:12;background:#0a0e1459;position:fixed;inset:0}#tactil.editando .zona-joystick{pointer-events:none}#tactil.editando [data-mantener],#tactil.editando [data-pulsar],[data-joystick=fijo] #tactil.editando .joystick-base{outline:2px dashed var(--acento);outline-offset:4px;cursor:move;pointer-events:auto}.barra-edicion{z-index:13;left:50%;top:max(12px, env(safe-area-inset-top));box-sizing:border-box;background:#121922f0;border:1px solid #ffffff26;border-radius:12px;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:8px 10px;display:flex;position:fixed;transform:translate(-50%)}.barra-edicion[hidden]{display:none}.barra-edicion p{color:var(--tenue);margin:0;font-size:13px}.ajustes{gap:14px;display:grid}.ajustes[hidden]{display:none}.ajustes .opcion{color:#fff;cursor:pointer;align-items:center;gap:10px;font-size:15px;display:flex}.ajustes .opcion input{width:20px;height:20px;accent-color:var(--acento);flex:none}.ajustes small{color:var(--tenue);font-size:12px;display:block}.ajustes h3{margin:4px 0 0}.ajustes .acciones{flex-wrap:wrap;align-items:center;gap:10px;display:flex}.ajustes .acciones .boton{flex:1;width:auto;min-width:160px}.botones-superiores{right:max(12px, env(safe-area-inset-right));top:max(12px, env(safe-area-inset-top));gap:10px;display:flex;position:fixed}.botones-superiores .boton-tactil[hidden]{display:none}.boton-tactil.entrar{border-color:var(--acento);width:auto;box-shadow:0 0 10px var(--acento);padding:0 14px;font-size:15px}#inicio .acciones-inicio{gap:8px;display:grid}body.editando-personaje #inicio{display:none}body.editando-personaje #hud,body.editando-personaje #tactil,body.editando-personaje .botones-superiores{visibility:hidden!important}</style>
+    <script type="module" crossorigin src="./assets/index-CT0JUxED.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/librerias-CdHZw3Mg.js">
+    <link rel="modulepreload" crossorigin href="./assets/calidad-DcrJkJMy.js">
+    <link rel="modulepreload" crossorigin href="./assets/agricultura-kW8wQ3IP.js">
+    <link rel="modulepreload" crossorigin href="./assets/rapier-fydst1je.js">
+    <link rel="modulepreload" crossorigin href="./assets/coche-SAb7745G.js">
+    <link rel="modulepreload" crossorigin href="./assets/pose-DLyCqJd7.js">
+    <link rel="modulepreload" crossorigin href="./assets/personaje-DIZJeZp1.js">
+    <link rel="modulepreload" crossorigin href="./assets/materiales-CZP0FSiH.js">
   </head>
   <body>
     <canvas id="escena"></canvas>
@@ -337,6 +112,7 @@
         <button class="boton" type="button" data-cierra="pausa">Continuar</button>
         <button id="omitir-salto" class="boton secundario" type="button" hidden>⏭ Saltarse el salto</button>
         <button class="boton secundario" type="button" data-abre="controles">Controles y ajustes</button>
+        <button class="boton secundario" type="button" data-abre="reporte">🐞 Enviar fallo o idea</button>
         <label class="calidad ir-a" hidden>Ir a <select id="ir-a"><option value="">Elige un lugar…</option></select></label>
         <label class="calidad">Vehículo <select id="vehiculo"></select></label>
         <label class="calidad">Fiestas <select id="fiestas">
@@ -490,6 +266,38 @@
       </div>
     </section>
 
+    <section id="reporte" class="pantalla" hidden aria-labelledby="titulo-reporte">
+      <div class="tarjeta">
+        <h2 id="titulo-reporte">Enviar fallo o idea</h2>
+        <p style="margin: 0 0 14px; color: var(--tenue)">¿Has visto algo raro o se te ocurre una mejora? Cuéntamelo y lo apunto.</p>
+        <form id="reporte-form" class="reporte-form" novalidate>
+          <fieldset class="reporte-tipo">
+            <legend>Tipo</legend>
+            <label><input type="radio" name="tipo" value="fallo" checked /> 🐞 Un fallo</label>
+            <label><input type="radio" name="tipo" value="idea" /> 💡 Una idea</label>
+          </fieldset>
+          <label class="calidad">¿De qué parte del juego? <select name="categoria"></select></label>
+          <label class="reporte-campo"><span data-etiqueta-descripcion>¿Qué ha pasado? *</span>
+            <small data-ayuda-descripcion></small>
+            <textarea name="descripcion" required rows="5"></textarea>
+            <span class="reporte-contador" aria-live="polite"></span></label>
+          <label class="reporte-campo">Tu correo <small>Opcional, solo si quieres que te conteste.</small>
+            <input type="email" name="email" autocomplete="email" inputmode="email" placeholder="nombre@correo.com" /></label>
+          <label class="opcion" style="display: flex; gap: 10px; align-items: center; color: #fff; cursor: pointer">
+            <input type="checkbox" name="incluirContexto" checked style="width: 20px; height: 20px; accent-color: var(--acento)" />
+            <span>Adjuntar datos del juego<small style="display: block; color: var(--tenue); font-size: 12px">Dónde estabas, el vehículo y tu aparato. Ayudan, pero lo importante es lo que escribas.</small></span></label>
+          <details class="reporte-contexto"><summary>Ver qué se adjunta</summary><pre></pre></details>
+          <input class="reporte-trampa" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <p class="reporte-estado" role="status" aria-live="polite"></p>
+          <div class="fila">
+            <button class="boton secundario" type="button" data-cierra="reporte">Volver</button>
+            <button class="boton" type="submit">Enviar</button>
+          </div>
+          <p class="reporte-nota">Se envía por Web3Forms a mi correo. <a href="/legal/privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
+        </form>
+      </div>
+    </section>
+
     <section id="creditos" class="pantalla" hidden aria-labelledby="titulo-creditos">
       <div class="tarjeta">
         <h2 id="titulo-creditos">Créditos</h2>
@@ -541,6 +349,6 @@
         <p id="fallo-detalle" class="extra"></p>
       </div>
     </section>
-
+
   </body>
 </html>
