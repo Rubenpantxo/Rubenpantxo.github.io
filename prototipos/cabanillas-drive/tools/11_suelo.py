@@ -1,9 +1,9 @@
 """Paso R3.5 — Detalle del suelo de cerca: qué es cada metro (calzada, acera, tierra) y
 texturas de detalle para quitar lo borroso de la ortofoto a ras de suelo.
 
-- tipos.png (0,5 m/px, fila 0 = norte): R = calzada (calles OSM con media calzada según el
-  tipo de vía), G = acera (franja de 1,8 m a cada lado, más calles peatonales y senderos
-  urbanos), B = tierra (caminos agrícolas sin asfaltar). Suavizado para que no haya escalones.
+- tipos.png (0,5 m/px, fila 0 = norte): R = calzada (calles OSM; en el casco hasta 1,3 m de las
+  fachadas, calzadas.py), G = acera (de ahí a las fachadas; donde no hay fachadas cerca, franja
+  de 1,8 m), más calles peatonales y senderos urbanos), B = tierra (caminos agrícolas sin asfaltar). Suavizado para que no haya escalones.
 - asfalto.png, baldosa.png, tierra.png: detalle en gris (128 = sin cambio), que el juego
   multiplica sobre el color de la ortofoto solo cerca de la cámara. Salen de las texturas
   CC0 de ambientCG descargadas en <raw>/externos/texturas/ (color × oclusión, en gris y
@@ -11,7 +11,9 @@ texturas de detalle para quitar lo borroso de la ortofoto a ras de suelo.
 
 Requiere 04_osm.py y 08_arboles.py (anchos de calzada).
 
-Salidas: <assets>/suelo/{tipos.png, asfalto.png, baldosa.png, tierra.png, suelo.json}
+Salidas: <assets>/suelo/{tipos.png, asfalto.png, baldosa.png, tierra.png, suelo.json}, y con
+calzadas.py: <assets>/osm/aceras.json (peatones) y farolas, árboles, señales y coches aparcados
+apartados de la calzada nueva
 
 Uso: conda run -n cabdrive python tools/11_suelo.py
 """
@@ -224,8 +226,11 @@ def main() -> int:
     calzada_v = unary_union(formas_calzada + [g.buffer(MEDIA_TRAVESIA_M, cap_style="flat").intersection(casco_v) for g in travesia])
     Image.fromarray(distancia_bordillo(calzada_v, calzada, acera, filas, columnas, origin)).save(
         salida / "bordillo.png", optimize=True)
-    # Los coches aparcados que quedaban sobre la acera de esas calles pasan a la calzada
+    # Los coches aparcados que quedaban sobre la acera de esas calles pasan a la calzada, y las
+    # farolas, árboles y señales que quedan en la calzada nueva, a la acera
     calzadas.recoloca_coches(assets, variables)
+    calzadas.recoloca_en_acera(assets, variables, calzada_v)
+    calzadas.guarda_aceras(assets, variables)
 
     # Dirección de la vía más cercana (para alinear juntas de acera, desgaste y rodadas):
     # R, G = cos 2θ, sin 2θ (eje sin sentido) y B = distancia al eje de la vía (0,1 m por nivel)

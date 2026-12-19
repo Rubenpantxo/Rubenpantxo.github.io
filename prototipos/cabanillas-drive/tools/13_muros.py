@@ -15,6 +15,11 @@ Dos fuentes, sin inventar nada:
    cerramiento a la calle (el LiDAR no las ve cuando hay árboles encima, son bajas o finas). Se
    ponen salvo sobre la calzada, en parques y zonas peatonales de OSM y en tramos cortos.
    Altura: la que mide el LiDAR a ±1 m si se ve en buena parte del tramo; si no, 2 m (f: catastro).
+   Solo entre parcelas edificadas: si ninguna de las dos parcelas del lindero tiene un edificio
+   (solar, era, explanada o campo dentro del casco), la tapia se pone únicamente si el LiDAR la
+   ve en casi todo el tramo; si no, ahí no hay muro (antes salían tapias inventadas en el campo).
+   Y las que el LiDAR no ve se quedan solo a menos de TAPIA_JUNTO_CASA_M de un edificio (corrales y
+   patios pegados a las casas): en las explanadas y patios grandes de las naves no se inventan.
 Junto a pistas deportivas y piscinas (OSM leisure=pitch, sports_centre, swimming_pool) los
 tramos altos (> 2,2 m) se marcan como valla metálica.
 
@@ -58,6 +63,9 @@ TAPIA_POR_DEFECTO_M = 2.0
 TAPIA_TRAMO_MIN_M = 1.5
 TAPIA_BUSQUEDA_M = 1.0
 TAPIA_MEDIDA_MIN = 0.4       # fracción del tramo que el LiDAR tiene que ver para usar su altura
+TAPIA_SIN_CASA_MIN = 0.7     # entre parcelas sin edificio: fracción que el LiDAR tiene que ver
+TAPIA_JUNTO_CASA_M = 8.0     # sin ver en el LiDAR: solo esta distancia alrededor de los edificios
+EDIFICADA_M2 = 12.0          # una parcela con al menos esta superficie de edificio está edificada
 LIBRES_OSM = {"park", "playground", "garden", "pitch", "dog_park"}
 MEDIA_CALZADA_M = {"primary": 4.0, "primary_link": 3.5, "secondary": 4.0, "tertiary": 3.5, "residential": 3.0,
                    "unclassified": 3.0, "living_street": 2.5, "service": 2.2, "pedestrian": 2.0, "track": 2.0}
@@ -290,7 +298,8 @@ def main() -> int:
 
     # 3. Tapias del casco: linderos sin muro, fuera de la calzada y de los espacios abiertos
     capa_casco = busca_capa(dir_raw(config) / "catastro", "CATASTPolCascoUrbano")
-    n_cat, largo_cat, medidas_cat = 0, 0.0, 0
+    n_cat, largo_cat, medidas_cat, sin_casa, lejos_casa = 0, 0.0, 0, 0, 0.0
+    junto_casa = huellas.buffer(TAPIA_JUNTO_CASA_M)
     if capa_casco is None:
         print("No está la capa de casco urbano del Catastro: sin tapias del paso 3")
     else:
@@ -298,6 +307,11 @@ def main() -> int:
         ya = unary_union([LineString(m["p"]) for m in muros]).buffer(1.0)
         fuera = unary_union([huellas.buffer(0.4), ya, *[c for c in calles_osm], *[l.buffer(1.5) for l in libres]])
         todos = unary_union([transforma(a_local_geom, g).boundary for g in parcelas.geometry if g is not None])
+        # Parcelas con edificio (casas, naves, corrales cubiertos): sus linderos sí llevan tapia
+        import shapely
+        polis = [transforma(a_local_geom, g) for g in parcelas.geometry if g is not None]
+        edificada = np.array([p.is_valid and p.intersection(huellas).area >= EDIFICADA_M2 for p in polis])
+        arbol_parcelas = shapely.STRtree(polis)
         candidatos = todos.intersection(casco).difference(fuera)
         candidatos = linemerge(candidatos) if not isinstance(candidatos, LineString) else candidatos
         partes3 = list(candidatos.geoms) if hasattr(candidatos, "geoms") else [candidatos]
@@ -315,17 +329,30 @@ def main() -> int:
                 h, verde = muestreo.en(q[:, 0], q[:, 1])
                 mejor = np.maximum(mejor, np.where((~verde) & (h >= 0.4) & (h <= ALTURA_MAX_M), h, -1.0))
             vistas = mejor > 0
+            medio = linea.interpolate(0.5, normalized=True)
+            vecinas = arbol_parcelas.query(medio.buffer(0.5))
+            con_casa = any(edificada[k] for k in vecinas if polis[k].boundary.distance(medio) < 0.5)
+            if not con_casa and vistas.mean() < TAPIA_SIN_CASA_MIN:
+                sin_casa += 1
+                continue
+            trozos = [linea]
             if vistas.mean() >= TAPIA_MEDIDA_MIN:
                 altura = float(np.clip(np.median(mejor[vistas]), 1.0, 3.5))
                 medidas_cat += 1
             else:
                 altura = TAPIA_POR_DEFECTO_M
-            muros.append({"t": "muro", "h": round(altura, DECIMALES), "f": "catastro",
-                          "p": [[round(x, DECIMALES), round(z, DECIMALES)] for x, z in simplifica(list(linea.coords), 0.1)]})
-            n_cat += 1
-            largo_cat += linea.length
+                cerca = linea.intersection(junto_casa)
+                trozos = [t for t in getattr(cerca, "geoms", [cerca])
+                          if isinstance(t, LineString) and t.length >= TAPIA_TRAMO_MIN_M]
+                lejos_casa += linea.length - sum(t.length for t in trozos)
+            for t in trozos:
+                muros.append({"t": "muro", "h": round(altura, DECIMALES), "f": "catastro",
+                              "p": [[round(x, DECIMALES), round(z, DECIMALES)] for x, z in simplifica(list(t.coords), 0.1)]})
+                n_cat += 1
+                largo_cat += t.length
         print(f"Tapias del casco (Catastro): {n_cat} tramos, {largo_cat / 1000:.2f} km "
-              f"({medidas_cat} con altura del LiDAR, el resto {TAPIA_POR_DEFECTO_M} m)")
+              f"({medidas_cat} con altura del LiDAR, el resto {TAPIA_POR_DEFECTO_M} m); "
+              f"{sin_casa} quitados entre parcelas sin edificio, {lejos_casa / 1000:.2f} km sin LiDAR lejos de los edificios")
 
     # Solo dentro de la zona: fuera no hay terreno del juego (el muro flotaría a la altura del borde
     # encima del horizonte). El casco urbano del Catastro incluye trozos lejanos del término.

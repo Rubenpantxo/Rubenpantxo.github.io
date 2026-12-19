@@ -48,7 +48,7 @@ const DISTANCIAS_COCHES = {
 export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render = null }) {
   ui.estado.textContent = 'Cargando Cabanillas…';
   creaReflejos(renderer, escena);
-  const [mundo, geoCalles, modelosCoches, aparcados, modelosArboles, datosArboles, vegetacion, geoPoi, geoCaminos, murosLidar, personas, datosElementos, modelosSalto, horizonte] = await Promise.all([
+  const [mundo, geoCalles, modelosCoches, aparcados, modelosArboles, datosArboles, vegetacion, geoPoi, geoCaminos, murosLidar, personas, datosElementos, modelosSalto, horizonte, datosAceras] = await Promise.all([
     cargaMundo(renderer, ESCENA, {
       alProgresar: (f) => { ui.estado.textContent = `Cargando escena… ${Math.round(f * 100)} %`; },
     }),
@@ -65,6 +65,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     cargaElementos(ESCENA.rutaElementos),
     cargaModelosSalto(),                       // avión y mochila-paracaídas (nunca falla: null si no están)
     cargaHorizonte(ESCENA.rutaHorizonte),      // relieve y ortofoto de alrededor (null si no está)
+    cargaGeoJSON(ESCENA.rutaAceras).catch(() => null),   // dónde va la acera de cada calle (peatones)
   ]);
   let modeloInicialId = VEHICULO.modelo;
   try {
@@ -118,7 +119,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   });
   const peaton = creaPeaton(fisica, mundo.terreno);
   const peatones = creaPeatones({
-    calles: geoCalles, caminos: geoCaminos, edificios: mundo.geoEdificios, muros: datosMuros, terreno: mundo.terreno, personas,
+    calles: geoCalles, caminos: geoCaminos, aceras: datosAceras, edificios: mundo.geoEdificios, muros: datosMuros, terreno: mundo.terreno, personas,
   });
   escena.add(peatones.raiz);
   let obstaculosPeatones = [];

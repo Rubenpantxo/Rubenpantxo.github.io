@@ -4,6 +4,7 @@ export const ESCENA = {
   rutaTerreno: 'assets/terrain/',
   rutaCalles: 'assets/osm/calles.geojson',
   rutaCaminos: 'assets/osm/caminos.geojson',
+  rutaAceras: 'assets/osm/aceras.json',          // centro de la acera de cada calle (tools/11_suelo.py)
   rutaAgua: 'assets/osm/agua.geojson',
   rutaMarcas: 'assets/osm/marcas.json',
   rutaFarolas: 'assets/farolas.json',
