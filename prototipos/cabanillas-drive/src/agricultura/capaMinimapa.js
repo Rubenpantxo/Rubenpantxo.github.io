@@ -27,7 +27,7 @@ export function estadoParcela(p, dia) {
 }
 
 // maquina(): null o { x, z, fx, fz, ancho } de lo que se conduce (y su anchura de trabajo)
-export function creaCapaMinimapa({ registro, labranza, reloj, maquina }) {
+export function creaCapaMinimapa({ registro, labranza, reloj, maquina, esPropia = () => true }) {
   const cache = new Map();            // ref → { t, color }
   const lista = registro.datos.parcelas;
   const colorDe = (p, ahora) => {
@@ -59,13 +59,28 @@ export function creaCapaMinimapa({ registro, labranza, reloj, maquina }) {
       for (const info of lista) {
         const [x0, z0, x1, z1] = info.caja;
         if (x1 < x - radioM || x0 > x + radioM || z1 < z - radioM || z0 > z + radioM) continue;
-        if (labranza.parcelas.has(info.ref)) continue;
+        if (labranza.parcelas.has(info.ref) && esPropia(info.ref)) continue;
         traza(ctx, info, aPunto);
         ctx.stroke();
       }
     }
-    // Parcelas trabajadas, por su estado
+    // Parcelas tuyas aún sin trabajar: como rastrojo
+    for (const info of lista) {
+      if (!esPropia(info.ref) || labranza.parcelas.has(info.ref)) continue;
+      const [x0, z0, x1, z1] = info.caja;
+      if (x1 < x - radioM || x0 > x + radioM || z1 < z - radioM || z0 > z + radioM) continue;
+      traza(ctx, info, aPunto);
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = COLORES_ESTADO.rastrojo;
+      ctx.fill('evenodd');
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6 * u;
+      ctx.stroke();
+    }
+    // Parcelas tuyas trabajadas, por su estado (las ajenas no se marcan, aunque se hayan trabajado)
     for (const p of labranza.parcelas.values()) {
+      if (!esPropia(p.ref)) continue;
       const [x0, z0, x1, z1] = p.info.caja;
       if (x1 < x - radioM || x0 > x + radioM || z1 < z - radioM || z0 > z + radioM) continue;
       traza(ctx, p.info, aPunto);

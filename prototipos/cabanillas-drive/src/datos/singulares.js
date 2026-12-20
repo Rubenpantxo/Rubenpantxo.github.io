@@ -33,6 +33,32 @@ export const SINGULARES = {
     // El pórtico del Catastro (451) se sustituye por el modelo
     sustituye: [451],
   },
+  // Islote de la NA-126 con la calle San Roque, delante de la Peluquería Isabel (fotos de Rubén,
+  // 2026-12-20): bordillo de hormigón, tierra con hierba, matas de gramínea (estipa), una piedra
+  // grande de granito, un arbolito pelado, el poste con las cuatro placas de dirección (centro villa,
+  // ayuntamiento, sala de cultura y biblioteca, las dos últimas en magenta) mirando al oeste (a quien
+  // viene por la NA-126) y una señal redonda en la punta este. El contorno es la cuña que el suelo
+  // del juego ya deja sin asfaltar entre la NA-126 y el ramal de San Roque (medida en la vista
+  // cenital del juego, ±0,3 m). Lo construye src/escena/singulares.js (creaIslote).
+  islote: {
+    contorno: [[-102.4, 249.75], [-101.2, 248.75], [-95.2, 248.65], [-93.9, 249.1], [-93.3, 249.9], [-93.9, 250.5],
+      [-101.2, 250.55]],
+    bordilloAlto: 0.16,
+    bordilloAncho: 0.16,
+    señal: { postes: [[-100.3, 249.65], [-99.1, 249.65]], mira: [-1, 0],
+      placas: [
+        { texto: 'centro villa', fondo: '#f2f0ea', tinta: '#5a5650', icono: 'diana' },
+        { texto: 'ayuntamiento', fondo: '#f2f0ea', tinta: '#5a5650', icono: 'edificio' },
+        { texto: 'sala de cultura', fondo: '#c8418a', tinta: '#ffffff', icono: 'sala' },
+        { texto: 'biblioteca', fondo: '#c8418a', tinta: '#ffffff', icono: 'libro' },
+      ] },
+    piedra: { en: [-99.6, 249.9], tamaño: [1.3, 0.55, 0.75] },
+    arbol: { en: [-96.4, 249.55], alto: 2.1 },
+    señalRedonda: { en: [-94.2, 249.85], alto: 2.2, radio: 0.3, mira: [1, 0] },
+    matas: [[-101.7, 249.8], [-101.1, 249.25], [-101.0, 250.2], [-100.3, 250.25], [-99.9, 249.1], [-98.9, 249.3], [-98.6, 250.2],
+      [-98.1, 249.6], [-97.6, 250.1], [-97.2, 249.1], [-96.8, 250.0], [-96.0, 250.15], [-95.7, 249.15], [-95.2, 249.8], [-94.6, 249.4],
+      [-94.4, 250.2]],
+  },
 };
 
 // Edificios del Catastro que se quitan del mundo (dibujo, física, peatones): los que sustituye un

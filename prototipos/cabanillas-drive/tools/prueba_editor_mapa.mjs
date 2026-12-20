@@ -1,4 +1,4 @@
-// El editor de personaje solo se abre desde los sitios «Tu personaje» del mapa (no en la portada ni al empezar).
+// El editor de personaje solo se abre desde las tres peluquerías del mapa (no en la portada ni al empezar).
 //   1. La portada no tiene «Crea tu personaje» y «Jugar» entra directo (sin editor).
 //   2. Los tres sitios están en «Ir a…» y, estando en uno y pulsando E, se abre el editor (HUD oculto).
 //   3. «Cancelar» y «Guardar» cierran el editor y el juego sigue. Sin errores de consola.
@@ -21,7 +21,7 @@ await p.evaluate(() => document.getElementById('jugar').click());
 await fr(10);
 comprueba(await p.evaluate(() => !document.getElementById('editor-personaje') && !document.body.classList.contains('editando-personaje')), '«Jugar» entra directo, sin editor');
 const lugares = await p.evaluate(() => window.__juego.lugares.map((l) => l.nombre));
-const mios = lugares.filter((n) => n.startsWith('Tu personaje'));
+const mios = lugares.filter((n) => n.startsWith('Peluquería'));
 comprueba(mios.length === 3, `3 sitios en «Ir a…»: ${mios.join(' | ')}`);
 for (const nombre of mios) {
   await p.evaluate((n) => window.__juego.irA(n), nombre);

@@ -34,6 +34,7 @@ export const CONTROLES = {
     apero: ['KeyQ'],                  // modo agricultura: bajar y subir el apero del tractor
     tajadera: ['KeyG'],               // modo agricultura: abrir o cerrar la tajadera de una boquera (riego)
     descargar: ['KeyX'],              // modo agricultura: sacar o recoger el tubo de descarga de la cosechadora
+    subcontratar: ['KeyB'],           // modo agricultura: dejar que un tractorista trabaje tu parcela
   },
   // Modo fiestas (PLAN_FIESTAS.md §4b): mismas teclas de movimiento (WASD, Mayús y Ctrl) y estas acciones.
   // E, F y Espacio dejan de ser «bajarse» y «freno de mano» mientras dura el modo.

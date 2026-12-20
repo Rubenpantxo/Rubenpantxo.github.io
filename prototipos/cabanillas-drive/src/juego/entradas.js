@@ -33,7 +33,7 @@ export function creaEntradas({ terreno, lista = ENTRADAS }) {
   return {
     raiz,
     // Para el minimapa y «Ir a…»
-    lugares: conSitio.map((e) => ({ nombre: e.nombre, tipo: 'entrada', icono: e.icono, x: e.en[0], z: e.en[1], entrada: e.id })),
+    lugares: conSitio.map((e) => ({ nombre: e.nombre, tipo: 'entrada', icono: e.icono, x: e.en[0], z: e.en[1], entrada: e.id, aPie: Boolean(e.aPie) })),
     // La entrada en la que está (x, z), o null
     en(x, z) {
       let mejor = null; let d0 = ENTRADA.radioM;

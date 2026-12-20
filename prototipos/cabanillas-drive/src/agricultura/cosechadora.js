@@ -168,7 +168,8 @@ export async function creaCosechadora({ fisica, escena, terreno, registro, labra
         alCortar: (q, k) => {
           const l = k * 4;
           const prep = Math.max(q.laboreo[l], q.laboreo[l + 1]) / 255;
-          kg += kgPixel * vigorMedio(Math.min(1, prep * 1.4), q.laboreo[l + 2] / 255, q.agua[k] / 255);
+          // Solo da grano lo de las parcelas tuyas (registradas en la COPE); en las demás se siega igual
+          if (labranza.esPropia?.(p.ref) ?? true) kg += kgPixel * vigorMedio(Math.min(1, prep * 1.4), q.laboreo[l + 2] / 255, q.agua[k] / 255);
           m2 += p.mpp * p.mpp;
           if (!contenido || tolvaKg <= 0) contenido = p.siembra.cultivo;
         },
