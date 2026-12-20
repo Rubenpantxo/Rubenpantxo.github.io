@@ -1,4 +1,4 @@
-import{Gt as e,H as t,St as n,Wt as r}from"./librerias-CdHZw3Mg.js";import{n as i,t as a}from"./agricultura-kW8wQ3IP.js";import{t as o}from"./calidad-DcrJkJMy.js";import{a as s,c as ee,i as te,n as ne,o as c,t as re,y as ie}from"./registro-CPEkTl0Q.js";var ae=`
+import{Gt as e,H as t,St as n,Wt as r}from"./librerias-CdHZw3Mg.js";import{n as i,t as a}from"./agricultura-DzXfVSzO.js";import{t as o}from"./calidad-DcrJkJMy.js";import{a as s,c as ee,i as te,n as ne,o as c,t as re,y as ie}from"./registro-Dhm7_q6-.js";var ae=`
 #agri-panel { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 30; color: var(--tinta, #fff);
   background: var(--fondo-ui, rgba(16,22,30,.78)); border-radius: 12px; padding: 8px 10px; font: 500 13px system-ui, sans-serif;
   backdrop-filter: blur(6px); max-width: 980px; margin: 0 auto; user-select: none; -webkit-user-select: none; }
