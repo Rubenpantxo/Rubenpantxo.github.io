@@ -23,6 +23,7 @@ import { cargaFarolas, creaFarolas } from '../escena/farolas.js';
 import { creaSingulares, sinArbolesSustituidos, sinMurosSustituidos } from '../escena/singulares.js';
 import { creaCasas } from '../escena/casas.js';
 import { ENTRADA } from '../config/entradas.js';
+import { AGRICULTURA, agriculturaActiva } from '../config/agricultura.js';
 import { creaEntradas } from './entradas.js';
 import { creaTrafico } from './trafico.js';
 import { creaPeaton } from './peaton.js';
@@ -156,15 +157,19 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       const x = e.posicion.x + h.x;
       const z = e.posicion.z + h.z;
       if (!peaton.libre(x, z)) continue;
-      peaton.activa(x, z, Math.atan2(-f.x, -f.z));
-      aPie = true;
-      botonBajar.textContent = '🚗';
-      camara.fov = PEATON.fov;
-      camara.updateProjectionMatrix();
+      ponAPie(x, z, Math.atan2(-f.x, -f.z));
       avisa('A pie · E (o 🚗) junto a un vehículo para subir', 3);
       return;
     }
     avisa('No hay sitio para bajarse aquí');
+  }
+  // El jugador pasa a ir andando en (x, z), mirando a «guinada»; el vehículo se queda donde está
+  function ponAPie(x, z, guinada) {
+    peaton.activa(x, z, guinada);
+    aPie = true;
+    botonBajar.textContent = '🚗';
+    camara.fov = PEATON.fov;
+    camara.updateProjectionMatrix();
   }
 
   // Modo agricultura (PLAN_AGRICULTURA.md): su código se descarga la primera vez que se entra en
@@ -180,6 +185,26 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   async function entraAgricultura(e) {
     await cargaAgricultura();
     await agricultura.entra(e);
+  }
+  // Piloto automático de un vehículo (el tractor subcontratado del modo agricultura): en cada paso
+  // de física, si nadie lo conduce, sus mandos los da la función (dt) → mandos. null lo quita
+  const pilotos = new Map();
+  function ponPiloto(v, fn) {
+    if (fn) pilotos.set(v, fn); else pilotos.delete(v);
+  }
+  const mandosDe = (v, dt) => pilotos.get(v)?.(dt) ?? PARADO;
+  // Cerca de la COPE se carga el modo agricultura (si está activo) para que los tractores estén
+  // aparcados en su patio y se puedan coger sin entrar en ningún menú
+  const COPE_XZ = AGRICULTURA.cope.sitioTractor;
+  let relojCope = 0;
+  function miraCope(dt, centro) {
+    if (cargandoAgricultura || !agriculturaActiva()) return;
+    relojCope -= dt;
+    if (relojCope > 0) return;
+    relojCope = 1;
+    if (Math.hypot(centro.x - COPE_XZ[0], centro.z - COPE_XZ[1]) < AGRICULTURA.cope.radioCargaM) {
+      cargaAgricultura().catch((error) => console.error('[agricultura] no se pudo cargar', error));
+    }
   }
   // Un vehículo que no se conduce: queda en la física, frenado, donde se dejó
   function aparcaVehiculo(v) {
@@ -278,13 +303,14 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   function subirse() {
     if (enFiestas()) return;
     const p = peaton.estado().posicion;
-    let elegido = coche;
-    let dMin = distanciaAVehiculo(coche, p);
-    for (const v of vehiculosAparcados) {
+    let elegido = null;
+    let dMin = Infinity;
+    for (const v of [coche, ...vehiculosAparcados]) {
+      if (pilotos.has(v)) continue;           // lo lleva otro (el tractor subcontratado)
       const d = distanciaAVehiculo(v, p);
       if (d < dMin) { dMin = d; elegido = v; }
     }
-    if (dMin > PEATON.distanciaSubirM - 1) { avisa('Acércate a un vehículo para subir'); return; }
+    if (!elegido || dMin > PEATON.distanciaSubirM - 1) { avisa('Acércate a un vehículo para subir'); return; }
     if (elegido !== coche) cambiaVehiculo(elegido);
     peaton.desactiva();
     aPie = false;
@@ -298,6 +324,15 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     const lugar = lugares.find((l) => l.nombre === nombre);
     if (!lugar) return;
     if (enFiestas()) { avisa('Estás en las fiestas: en la pausa, «Volver al pueblo»', 4); return; }
+    if (lugar.aPie) {
+      // Zona sin coches: el coche se queda en la calle más cercana y se aparece andando en el sitio
+      llevaA(lugar.x, lugar.z, false);
+      const c = coche.estado().posicion;
+      ponAPie(lugar.x, lugar.z, Math.atan2(-(lugar.x - c.x), -(lugar.z - c.z)));
+      colisiones.fuerza({ x: lugar.x, z: lugar.z });
+      avisa(`${lugar.icono} ${lugar.nombre} · aquí no se entra en coche: lo tienes en la calle de al lado`, 5);
+      return;
+    }
     llevaA(lugar.x, lugar.z, Boolean(lugar.entrada));
     avisa(`${lugar.icono} ${lugar.nombre}`, 3);
   }
@@ -445,6 +480,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     return peaton.libre(x, z);
   }
   const zonaTactil = document.getElementById('tactil');
+  const elementoHud = document.getElementById('hud');
   // Dónde está aparcado el coche (para «Mi coche» en el minimapa cuando vas a pie o saltando)
   function posicionCoche() {
     const t = coche.cuerpo.translation();
@@ -595,6 +631,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     const estadoPie = aPie ? peaton.estado() : null;
     const centro = aPie ? estadoPie.posicion : posCoche;
     colisiones.actualiza(centro, aPie ? { x: 0, z: 0 } : coche.cuerpo.linvel(), dt);
+    miraCope(dt, centro);
     const otros = [{ x: posCoche.x, z: posCoche.z, radio: 2.5 }];
     if (aPie) otros.push({ x: centro.x, z: centro.z, radio: 0.6 });
     otros.push(...obstaculosPeatones);
@@ -603,9 +640,9 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     if (!fiesta) trafico.actualiza(dt, { jugador: centro, camara, otros });
     acumulado += Math.min(dt, PASO_FISICA * MAX_PASOS_POR_FOTOGRAMA);
     while (acumulado >= PASO_FISICA) {
-      coche.aplicaEntrada(aPie ? PARADO : mandos, PASO_FISICA);
+      coche.aplicaEntrada(aPie ? mandosDe(coche, PASO_FISICA) : mandos, PASO_FISICA);
       coche.paso(PASO_FISICA);
-      for (const v of vehiculosAparcados) { v.aplicaEntrada(PARADO, PASO_FISICA); v.paso(PASO_FISICA); }
+      for (const v of vehiculosAparcados) { v.aplicaEntrada(mandosDe(v, PASO_FISICA), PASO_FISICA); v.paso(PASO_FISICA); }
       agricultura?.paso(PASO_FISICA);
       if (fiesta) fiestas.paso(mandos, PASO_FISICA);
       else if (aPie) peaton.paso(mandos, PASO_FISICA);
@@ -645,6 +682,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     entradas.actualiza(dt);
     // A pie, los mandos táctiles sin el freno de mano (no hay coche que frenar)
     zonaTactil?.classList.toggle('a-pie', aPie && !fiesta);
+    elementoHud.classList.toggle('a-pie', aPie && !fiesta);          // andando no hay velocímetro
     repartoDetalle(dt);
     cuentaFps(dt);
     hud.actualiza(fiesta ? fiestas.estadoJugador() : aPie ? { ...peaton.estado(), miCoche: posicionCoche() } : e, dt, fiesta ? [] : trafico.posiciones());
@@ -660,8 +698,10 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     get aPie() { return aPie; }, bajarse, subirse, irA, avisa, entraFiestas, saleFiestas,
     get fiestas() { return fiestas; },
     get modoFiestas() { return enFiestas() ? fiestas.modo : null; }, carteles, luces, ciclo, peatones, muros, elementos, farolas,
-    lugares: lugares.map(({ nombre, icono }) => ({ nombre, icono })),
+    lugares: lugares.map(({ nombre, icono, aPie: andando }) => ({ nombre, icono, aPie: andando })),
     entradas, aparece, empiezaSalto, omiteSalto, cambiaVehiculo, aparcaVehiculo, cocheJugador, entraAgricultura, cargaAgricultura,
+    ponPiloto, ponAPie,
+    get vehiculosAparcados() { return vehiculosAparcados; },
     vehiculosConducibles: Object.values(modelosCoches).filter((m) => m.info.jugador)
       .map((m) => ({ id: m.id, nombre: m.info.nombre ?? m.id })),
     get vehiculoSeleccionado() { return modeloCocheSeleccionado; },
@@ -730,6 +770,23 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       return salto.fase;
     };
     api.esSitioValido = esSitioValido;
+    // Para las pruebas (tools/prueba_cope.mjs): avanza el juego sin dibujar (vehículos, pilotos
+    // automáticos y modo agricultura), a «cada» segundos por fotograma
+    api.simula = (segundos, cada = 0.1) => {
+      for (let t = 0; t < segundos; t += cada) {
+        for (let k = 0; k < Math.round(cada / PASO_FISICA); k++) {
+          coche.aplicaEntrada(aPie ? mandosDe(coche, PASO_FISICA) : PARADO, PASO_FISICA);
+          coche.paso(PASO_FISICA);
+          for (const v of vehiculosAparcados) { v.aplicaEntrada(mandosDe(v, PASO_FISICA), PASO_FISICA); v.paso(PASO_FISICA); }
+          agricultura?.paso(PASO_FISICA);
+          if (aPie) peaton.paso(PARADO, PASO_FISICA);
+          fisica.mundo.step();
+        }
+        coche.sincroniza();
+        for (const v of vehiculosAparcados) v.sincroniza();
+        agricultura?.actualiza(cada, PARADO);
+      }
+    };
     api.techoEn = (x, z) => indiceTejados.techoEn(x, z);
   }
   if (import.meta.env.DEV) window.__juego = Object.assign(api, { THREE, renderer, camara, escena, colocaEn });

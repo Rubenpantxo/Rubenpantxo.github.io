@@ -10,6 +10,9 @@ export const AGRICULTURA = {
   // la fachada sur de la nave (z ≈ −24) y la calle San Isidro, lejos de las casetas. [x, z, rumbo°]
   // (0 = norte, 90 = este). El aro de entrada está en src/config/entradas.js
   cope: {
+    // Los tractores y la cosechadora están siempre aparcados en el patio (Rubén, 2026-12-20: la COPE
+    // no es un modo en el que haya que entrar): el modo se carga solo al acercarse a menos de esto
+    radioCargaM: 450,
     sitioTractor: [-306, -10, 180],     // mirando a la calle
     sitiosTractores: {
       tractor: [-306, -10, 180],
@@ -29,6 +32,22 @@ export const AGRICULTURA = {
       cosechadora_nh_cx790: [-371, -8, 180],
       cosechadora_claas_lexion7700: [-387, -8, 180],
     },
+  },
+  // Subcontratar el trabajo de una parcela propia (Rubén, 2026-12-20): un tractorista (bot) hace la
+  // labor del apero en toda la parcela él solo (src/agricultura/subcontrata.js)
+  subcontrata: {
+    pasoRutaM: 0.5,           // la ruta se muestrea cada esto
+    pasadaMinM: 3,            // pasadas más cortas no se hacen
+    solapeAncho: 0.92,        // separación de pasadas = anchura de trabajo × esto (un poco de solape)
+    radioVueltaM: 6.5,        // radio de las vueltas en la cabecera (tractor con apero)
+    entradaM: 3,              // metros en recto antes de la linde al empezar cada pasada
+    salidaM: 1.5,             // y después (además de lo que va la línea de trabajo por detrás)
+    anticipacionM: 3.5,       // seguimiento de la ruta: punto al que se apunta
+    velVueltaKmh: 6,
+    velSalidaKmh: 9,
+    atascoS: 6,               // sin avanzar este tiempo: se recoloca unos metros más adelante
+    saltoAtascoM: 6,
+    maxVelocidadParaDejarKmh: 4,   // para subcontratar hay que parar el tractor
   },
   // Reloj agrícola (A6). Decisión de Rubén (2026-11-25): un día de cultivo dura una hora de juego
   // (con el juego en marcha, no en pausa). En la COPE se pueden pasar días; ?agricultura&dia=N

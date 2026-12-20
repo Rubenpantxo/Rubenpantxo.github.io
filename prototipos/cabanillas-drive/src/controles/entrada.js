@@ -39,6 +39,7 @@ export function creaEntrada(raizTactil) {
         if (teclas.apero?.includes(e.code)) pendientes.apero = true;
         if (teclas.tajadera?.includes(e.code)) pendientes.tajadera = true;
         if (teclas.descargar?.includes(e.code)) pendientes.descargar = true;
+        if (teclas.subcontratar?.includes(e.code)) pendientes.subcontratar = true;
       }
       if (teclas.hora.includes(e.code)) pendientes.hora = true;
     }

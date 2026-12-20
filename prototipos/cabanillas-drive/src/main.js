@@ -159,7 +159,7 @@ window.addEventListener('resize', ajustaTamano);
 ajustaTamano();
 
 // --- Editor de personaje (PLAN_PERSONAJE.md). Ya no sale al empezar ni en la portada: solo se abre
-// desde los tres sitios del mapa marcados «Tu personaje» (src/config/entradas.js), en mitad de la
+// desde las tres peluquerías del mapa (src/config/entradas.js), en mitad de la
 // partida. Sin personaje guardado se juega con el de por defecto; con el último guardado, ese.
 // ?personaje (sin más) abre solo el editor, como herramienta; ?personaje=0 se mantiene por las
 // pruebas. Comparte el renderer: mientras está abierto, el juego espera.
@@ -197,6 +197,24 @@ const modo = parametros.has('visor') ? iniciaVisor : parametros.has('arboles') ?
   : soloPersonaje ? async () => { abrePersonaje(); return { actualiza() {} }; } : iniciaJuego;
 const reloj = new THREE.Clock();
 let actualiza = () => {};
+// Mientras carga el juego, la portada (opaca) tapa el lienzo: dibujar el pueblo a medio montar en
+// cada fotograma solo quitaba tiempo a la carga (y compilaba los sombreadores uno a uno en el hilo
+// principal). Se dibuja a partir de preparaPrimerFotograma(); los visores, desde el principio.
+let dibujaEscena = !esJuego;
+async function preparaPrimerFotograma() {
+  // Compila todos los sombreadores a la vez (en paralelo si la gráfica lo permite) y dibuja un
+  // fotograma oculto para subir texturas y sombras: así «Saltar» no se congela al pulsarlo
+  try {
+    await renderer.compileAsync(escena, camara);
+  } catch (error) {
+    console.warn('[render] no se pudieron precompilar los sombreadores', error);
+  }
+  ajustaTamano();
+  actualiza(0);          // juego en pausa: solo coloca la cámara (avión del salto u órbita)
+  ciclo.actualiza(0);
+  render.render();
+  dibujaEscena = true;
+}
 
 // Resolución dinámica: ventanas de 2 s; por debajo del objetivo baja la proporción de píxeles
 // (hasta el mínimo de la calidad), y con margen de sobra la recupera poco a poco
@@ -238,6 +256,8 @@ renderer.setAnimationLoop(() => {
     editor.render();
     return;
   }
+  // Tampoco con la portada delante ya cargado (esperando a Saltar, Conducir o Fiestas): no se ve
+  if (!dibujaEscena || (esJuego && pantallas.estado === 'inicio')) return;
   gobiernaResolucion(dtReal);
   actualiza(dt);
   ciclo.actualiza(dt);
@@ -316,10 +336,12 @@ modo({ renderer, escena, camara, ui, ciclo, render })
         const { iniciaPincel } = await import('./agricultura/pincelPruebas.js');
         const agri = await iniciaPincel({ api, escena, camara, renderer, refParcela: parametros.get('parcela') || null });
         pantallas.omite();
+        dibujaEscena = true;
         const actualizaJuego = actualiza;
         actualiza = (dt) => { actualizaJuego(dt); agri.actualiza(dt); };
         return;
       }
+      await preparaPrimerFotograma();
       pantallas.listo();
     }
   })

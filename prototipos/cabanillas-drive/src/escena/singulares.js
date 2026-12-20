@@ -1,6 +1,6 @@
 // Elementos singulares modelados a mano (datos en src/datos/singulares.js): el campanario de la
 // Parroquia de la Asunción, el pino piñonero de la entrada y la fachada este y la terraza de
-// la Sala de Cultura. Texturas procedurales en <canvas> (ladrillo, bloque, celosía, rótulo) con
+// la Sala de Cultura, y el islote de San Roque frente a la Peluquería Isabel. Texturas procedurales en <canvas> (ladrillo, bloque, celosía, rótulo) con
 // relieve (bumpMap) y UV en metros; materiales PBR con luz, como los edificios.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -659,6 +659,264 @@ function creaSalaCultura(datos, terreno) {
   return raiz;
 }
 
+// ---------- Islote de la NA-126 con San Roque (delante de la Peluquería Isabel)
+// Placa de dirección: texto, pictograma sencillo en un recuadro y flecha a la derecha
+function texturaPlaca({ texto, fondo, tinta, icono }) {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 192;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8c8a86';
+  g.fillRect(0, 0, c.width, c.height);
+  const r = 22;
+  g.fillStyle = fondo;
+  g.beginPath();
+  g.roundRect(8, 8, c.width - 16, c.height - 16, r);
+  g.fill();
+  g.strokeStyle = tinta;
+  g.lineWidth = 6;
+  g.beginPath();
+  g.roundRect(20, 20, c.width - 40, c.height - 40, r - 8);
+  g.stroke();
+  g.fillStyle = tinta;
+  g.font = "600 80px 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
+  g.textBaseline = 'middle';
+  g.fillText(texto, 48, 98);
+  // Recuadro blanco del pictograma
+  const px = 720; const py = 46; const pl = 100;
+  g.fillStyle = '#ffffff';
+  g.fillRect(px, py, pl, pl);
+  g.strokeStyle = '#5a5650';
+  g.lineWidth = 4;
+  g.strokeRect(px, py, pl, pl);
+  g.save();
+  g.translate(px + pl / 2, py + pl / 2);
+  g.strokeStyle = '#4a4744';
+  g.fillStyle = '#4a4744';
+  g.lineWidth = 5;
+  if (icono === 'diana') {
+    for (const rr of [36, 24, 12]) { g.beginPath(); g.arc(0, 0, rr, 0, Math.PI * 2); g.stroke(); }
+  } else if (icono === 'edificio') {
+    g.beginPath(); g.moveTo(-34, -6); g.lineTo(0, -32); g.lineTo(34, -6); g.closePath(); g.fill();
+    for (let k = -2; k <= 2; k++) g.fillRect(k * 13 - 4, -2, 8, 28);
+    g.fillRect(-36, 28, 72, 6);
+  } else if (icono === 'sala') {
+    g.fillStyle = '#7d6b9e'; g.fillRect(-34, -28, 68, 56);
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-8, 2, 14, 0, Math.PI * 2); g.fill();
+  } else if (icono === 'libro') {
+    g.strokeRect(-34, -24, 32, 46); g.strokeRect(2, -24, 32, 46);
+    for (let k = -14; k <= 10; k += 8) { g.beginPath(); g.moveTo(-28, k); g.lineTo(-8, k); g.moveTo(8, k); g.lineTo(28, k); g.stroke(); }
+  }
+  g.restore();
+  // Flecha a la derecha
+  g.save();
+  g.translate(905, 96);
+  g.strokeStyle = tinta;
+  g.lineWidth = 16;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(-50, 0); g.lineTo(44, 0); g.moveTo(10, -36); g.lineTo(46, 0); g.lineTo(10, 36); g.stroke();
+  g.restore();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+// Mata de gramínea (estipa): hojas finas que salen en abanico, verde abajo y pajizo arriba
+function geometriaMata(azar) {
+  const hojas = [];
+  const n = 44;
+  for (let i = 0; i < n; i++) {
+    const largo = 0.55 + azar() * 0.45;
+    const h = new THREE.PlaneGeometry(0.025, largo, 1, 3).translate(0, largo / 2, 0);
+    // Se doblan hacia fuera
+    const pos = h.attributes.position;
+    for (let k = 0; k < pos.count; k++) {
+      const y = pos.getY(k);
+      pos.setZ(k, pos.getZ(k) + (y / largo) ** 2 * largo * 0.55);
+    }
+    h.rotateX(-0.15 - azar() * 0.35);
+    h.rotateY((i / n) * Math.PI * 2 + azar() * 0.4);
+    // Color por vértice: verde en la base, paja en la punta
+    const colores = [];
+    for (let k = 0; k < pos.count; k++) {
+      const t = Math.min(1, Math.max(0, h.attributes.position.getY(k) / 0.5));
+      colores.push(0.38 + 0.42 * t, 0.42 + 0.3 * t, 0.2 + 0.25 * t);
+    }
+    h.setAttribute('color', new THREE.Float32BufferAttribute(colores, 3));
+    hojas.push(h);
+  }
+  return mergeGeometries(hojas);
+}
+
+function creaIslote(datos, terreno, fisica) {
+  const raiz = new THREE.Group();
+  raiz.name = 'islote_sanroque';
+  // El contorno con un vértice cada medio metro, para que el islote siga bien los baches de la calle
+  const anillo = [];
+  datos.contorno.forEach((p, i) => {
+    const q = datos.contorno[(i + 1) % datos.contorno.length];
+    const k = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.5));
+    for (let j = 0; j < k; j++) anillo.push([p[0] + ((q[0] - p[0]) * j) / k, p[1] + ((q[1] - p[1]) * j) / k]);
+  });
+  // Bordillo: el contorno con un agujero un poco más adentro (desplazado hacia el centro)
+  const cx = anillo.reduce((a, p) => a + p[0], 0) / anillo.length;
+  const cz = anillo.reduce((a, p) => a + p[1], 0) / anillo.length;
+  const forma = new THREE.Shape(anillo.map(([x, z]) => new THREE.Vector2(x - cx, -(z - cz))));
+  // Contorno interior: cada vértice desplazado hacia dentro el ancho del bordillo (por la bisectriz)
+  const n = anillo.length;
+  const area = anillo.reduce((acc, p, i) => { const q = anillo[(i + 1) % n]; return acc + p[0] * q[1] - q[0] * p[1]; }, 0);
+  const sentido = area > 0 ? 1 : -1;
+  const interior = anillo.map((p, i) => {
+    const a0 = anillo[(i - 1 + n) % n]; const a1 = anillo[(i + 1) % n];
+    const normal = (u, v) => { const dx = v[0] - u[0]; const dz = v[1] - u[1]; const l = Math.hypot(dx, dz) || 1; return [-dz / l * sentido, dx / l * sentido]; };
+    const n0 = normal(a0, p); const n1 = normal(p, a1);
+    let bx = n0[0] + n1[0]; let bz = n0[1] + n1[1];
+    const bl = Math.hypot(bx, bz) || 1; bx /= bl; bz /= bl;
+    const coseno = Math.max(0.35, bx * n1[0] + bz * n1[1]);
+    const d = datos.bordilloAncho / coseno;
+    return new THREE.Vector2(p[0] + bx * d - cx, -(p[1] + bz * d - cz));
+  });
+  const agujero = new THREE.Path(interior);
+  forma.holes.push(agujero);
+  // Prisma que sigue la pendiente de la calle: la cara de arriba a «sobre» metros del terreno y la de
+  // abajo enterrada
+  const extruye = (f, sobre) => {
+    const g = new THREE.ExtrudeGeometry(f, { depth: 1, bevelEnabled: false }).rotateX(-Math.PI / 2);
+    const p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const h = terreno.alturaEn(p.getX(k) + cx, p.getZ(k) + cz);
+      p.setY(k, p.getY(k) > 0.5 ? h + sobre : h - 0.1);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const matBordillo = new THREE.MeshStandardMaterial({ color: 0xa9a6a0, roughness: 0.9 });
+  const bordillo = new THREE.Mesh(extruye(forma, datos.bordilloAlto), matBordillo);
+  bordillo.position.set(cx, 0, cz);
+  raiz.add(bordillo);
+  // Tierra con hierba dentro, un poco por debajo del canto del bordillo
+  const tierra = new THREE.Mesh(extruye(new THREE.Shape(interior), datos.bordilloAlto - 0.03),
+    new THREE.MeshStandardMaterial({ color: 0x6f7d3e, roughness: 1 }));
+  tierra.position.set(cx, 0, cz);
+  raiz.add(tierra);
+  const sueloEn = (x, z) => terreno.alturaEn(x, z) + datos.bordilloAlto - 0.03;
+  // Piedra de granito
+  const P = datos.piedra;
+  // Se sueldan los vértices antes de deformarla, para que no se abra por las aristas
+  const gPiedra = mergeVertices(new THREE.IcosahedronGeometry(0.5, 2).deleteAttribute('normal').deleteAttribute('uv'));
+  let semilla = 7;
+  const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
+  const pos = gPiedra.attributes.position;
+  for (let k = 0; k < pos.count; k++) {
+    const f = 0.85 + azar() * 0.3;
+    pos.setXYZ(k, pos.getX(k) * f, Math.max(-0.1, pos.getY(k) * f), pos.getZ(k) * f);
+  }
+  gPiedra.computeVertexNormals();
+  const piedra = new THREE.Mesh(gPiedra, new THREE.MeshStandardMaterial({ color: 0xa7a39a, roughness: 0.95 }));
+  piedra.scale.set(P.tamaño[0], P.tamaño[1] * 2, P.tamaño[2]);
+  piedra.position.set(P.en[0], sueloEn(P.en[0], P.en[1]) + P.tamaño[1] * 0.35, P.en[1]);
+  piedra.rotation.y = 0.25;
+  raiz.add(piedra);
+  // Matas de estipa
+  const matMata = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
+  const gMata = geometriaMata(azar);
+  for (const [x, z] of datos.matas) {
+    const m = new THREE.Mesh(gMata, matMata);
+    m.position.set(x, sueloEn(x, z), z);
+    m.rotation.y = azar() * Math.PI * 2;
+    m.scale.setScalar(0.85 + azar() * 0.4);
+    raiz.add(m);
+  }
+  // Arbolito pelado: tronco que se abre en ramas finas
+  const A = datos.arbol;
+  const madera = new THREE.MeshStandardMaterial({ color: 0x6d5a47, roughness: 1 });
+  const ramas = [new THREE.CylinderGeometry(0.05, 0.07, A.alto * 0.45, 7).translate(0, A.alto * 0.225, 0)];
+  const ramifica = (x, y, z, dir, largo, grosor, nivel) => {
+    const g = new THREE.CylinderGeometry(grosor * 0.6, grosor, largo, 5).translate(0, largo / 2, 0);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    g.applyQuaternion(q).translate(x, y, z);
+    ramas.push(g);
+    if (nivel <= 0) return;
+    const fin = new THREE.Vector3(x, y, z).addScaledVector(dir, largo);
+    for (let k = 0; k < 2; k++) {
+      const d = dir.clone().add(new THREE.Vector3((azar() - 0.5) * 1.1, 0.25, (azar() - 0.5) * 1.1)).normalize();
+      ramifica(fin.x, fin.y, fin.z, d, largo * 0.72, grosor * 0.65, nivel - 1);
+    }
+  };
+  for (let k = 0; k < 3; k++) {
+    const ang = (k / 3) * Math.PI * 2 + 0.4;
+    ramifica(0, A.alto * 0.42, 0, new THREE.Vector3(Math.cos(ang) * 0.55, 1, Math.sin(ang) * 0.55).normalize(), A.alto * 0.3, 0.04, 2);
+  }
+  const arbol = new THREE.Mesh(mergeGeometries(ramas), madera);
+  arbol.position.set(A.en[0], sueloEn(A.en[0], A.en[1]), A.en[1]);
+  raiz.add(arbol);
+  // Poste con las cuatro placas, mirando a «mira»
+  const S = datos.señal;
+  const acero = new THREE.MeshStandardMaterial({ color: 0xc4c7c9, metalness: 0.6, roughness: 0.45 });
+  const [mx, mz] = S.mira;
+  const giro = Math.atan2(mx, mz);           // +z local de la placa hacia «mira»
+  const altoPoste = 2.75;
+  for (const [x, z] of S.postes) {
+    const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, altoPoste, 10).translate(0, altoPoste / 2, 0), acero);
+    poste.position.set(x, sueloEn(x, z) - 0.1, z);
+    raiz.add(poste);
+  }
+  const [a, b] = S.postes;
+  const centroSeñal = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const sueloSeñal = sueloEn(centroSeñal[0], centroSeñal[1]);
+  const anchoPlaca = 1.55; const altoPlaca = 0.29;
+  S.placas.forEach((pl, i) => {
+    const mat = new THREE.MeshStandardMaterial({ map: texturaPlaca(pl), roughness: 0.5 });
+    const dorso = new THREE.MeshStandardMaterial({ color: 0x8c8a86, roughness: 0.6, metalness: 0.4 });
+    const placa = new THREE.Mesh(new THREE.BoxGeometry(anchoPlaca, altoPlaca, 0.03), [dorso, dorso, dorso, dorso, mat, dorso]);
+    placa.position.set(centroSeñal[0] + mx * 0.06, sueloSeñal + 2.55 - i * (altoPlaca + 0.035), centroSeñal[1] + mz * 0.06);
+    placa.rotation.y = giro;
+    raiz.add(placa);
+  });
+  // Señal redonda en la punta este: poste de madera y disco (dirección obligatoria, de cara al este)
+  const R = datos.señalRedonda;
+  const posteR = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, R.alto, 8).translate(0, R.alto / 2, 0),
+    new THREE.MeshStandardMaterial({ color: 0x7a5c3e, roughness: 0.9 }));
+  const sueloR = sueloEn(R.en[0], R.en[1]);
+  posteR.position.set(R.en[0], sueloR - 0.1, R.en[1]);
+  raiz.add(posteR);
+  const cDisco = document.createElement('canvas');
+  cDisco.width = cDisco.height = 256;
+  const gd = cDisco.getContext('2d');
+  gd.fillStyle = '#ffffff'; gd.beginPath(); gd.arc(128, 128, 126, 0, Math.PI * 2); gd.fill();
+  gd.fillStyle = '#1f5fb4'; gd.beginPath(); gd.arc(128, 128, 116, 0, Math.PI * 2); gd.fill();
+  gd.strokeStyle = '#ffffff'; gd.lineWidth = 22; gd.lineCap = 'round'; gd.lineJoin = 'round';
+  gd.beginPath(); gd.moveTo(90, 170); gd.lineTo(170, 90); gd.moveTo(110, 86); gd.lineTo(172, 88); gd.lineTo(170, 150); gd.stroke();
+  const tDisco = new THREE.CanvasTexture(cDisco);
+  tDisco.colorSpace = THREE.SRGBColorSpace;
+  const disco = new THREE.Group();
+  const cara = new THREE.Mesh(new THREE.CircleGeometry(R.radio, 32), new THREE.MeshStandardMaterial({ map: tDisco, roughness: 0.5 }));
+  cara.position.z = 0.012;
+  const espalda = new THREE.Mesh(new THREE.CylinderGeometry(R.radio, R.radio, 0.02, 32).rotateX(Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x9a9b9c, metalness: 0.5, roughness: 0.5 }));
+  disco.add(cara, espalda);
+  disco.position.set(R.en[0] + R.mira[0] * 0.06, sueloR - 0.1 + R.alto - R.radio, R.en[1] + R.mira[1] * 0.06);
+  disco.rotation.y = Math.atan2(R.mira[0], R.mira[1]);
+  raiz.add(disco);
+  sombras(raiz);
+  // Colisión: el islote como una caja baja a lo largo de su eje, y los postes
+  if (fisica?.mundo) {
+    const { RAPIER, mundo } = fisica;
+    const xs = datos.contorno.map((p) => p[0]); const zs = datos.contorno.map((p) => p[1]);
+    const hx = (Math.max(...xs) - Math.min(...xs)) / 2 - 0.3; const hz = (Math.max(...zs) - Math.min(...zs)) / 2 - 0.1;
+    const mxc = (Math.max(...xs) + Math.min(...xs)) / 2; const mzc = (Math.max(...zs) + Math.min(...zs)) / 2;
+    const yc = terreno.alturaEn(mxc, mzc);
+    const col = mundo.createCollider(RAPIER.ColliderDesc.cuboid(hx, 0.2, hz).setTranslation(mxc, yc + datos.bordilloAlto - 0.2, mzc));
+    registraEstatico(fisica, col, mxc, mzc, hx);
+    for (const [x, z] of [...S.postes, R.en]) {
+      const c2 = mundo.createCollider(RAPIER.ColliderDesc.cylinder(1.3, 0.06).setTranslation(x, sueloEn(x, z) + 1.2, z));
+      registraEstatico(fisica, c2, x, z, 0.1);
+    }
+  }
+  return raiz;
+}
+
 export function creaSingulares(terreno, fisica) {
   const raiz = new THREE.Group();
   raiz.name = 'singulares';
@@ -666,6 +924,7 @@ export function creaSingulares(terreno, fisica) {
   raiz.add(creaPlazaCampanario(SINGULARES.campanario, terreno, fisica));
   raiz.add(creaPino(SINGULARES.pino, terreno, fisica));
   raiz.add(creaSalaCultura(SINGULARES.salaCultura, terreno));
+  raiz.add(creaIslote(SINGULARES.islote, terreno, fisica));
   return raiz;
 }
 
