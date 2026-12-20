@@ -4,6 +4,7 @@
 // En calidad baja, la mitad de vértices y la textura de 1024 px.
 import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
+import { leeBinario } from '../datos/binarioComprimido.js';
 
 const FALDA_RADIO_M = 15000;
 
@@ -13,7 +14,7 @@ export async function cargaHorizonte(ruta) {
     if (!meta) return null;
     const bajo = CALIDAD.nivel === 'bajo';
     const [alturas, textura] = await Promise.all([
-      fetch(`${ruta}horizonte.f32`).then((r) => r.arrayBuffer()).then((b) => new Float32Array(b)),
+      leeBinario(`${ruta}horizonte.f32`, 4).then((b) => new Float32Array(b)),
       new THREE.TextureLoader().loadAsync(`${ruta}${bajo ? meta.texturas.bajo : meta.texturas.alta}`),
     ]);
     textura.colorSpace = THREE.SRGBColorSpace;

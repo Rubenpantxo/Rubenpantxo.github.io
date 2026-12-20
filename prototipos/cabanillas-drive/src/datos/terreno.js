@@ -2,29 +2,25 @@
 // Alturas: terrain.u16 (tools/variantes_movil.mjs, la mitad de peso, paso < 1 mm) si existe;
 // si no, terrain.f32. Lo usan el visor, la física (heightfield) y todo lo que se apoya en el suelo.
 
-async function binario(ruta) {
-  const respuesta = await fetch(ruta);
-  if (!respuesta.ok) throw new Error(`No se pudo leer ${ruta}`);
-  return respuesta.arrayBuffer();
-}
+import { leeBinario } from './binarioComprimido.js';
 
 async function leeAlturas(base) {
   const compacto = await fetch(`${base}terrain_u16.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (compacto) {
-    const u16 = new Uint16Array(await binario(`${base}${compacto.archivo}`));
+    const u16 = new Uint16Array(await leeBinario(`${base}${compacto.archivo}`, 2));
     const alturas = new Float32Array(u16.length);
     for (let i = 0; i < u16.length; i++) alturas[i] = compacto.minimo + u16[i] * compacto.escala;
     return alturas;
   }
-  return new Float32Array(await binario(`${base}terrain.f32`));
+  return new Float32Array(await leeBinario(`${base}terrain.f32`, 4));
 }
 
 export async function cargaTerreno(base) {
-  const respuestaMeta = await fetch(`${base}terrain.json`);
+  // Índice y alturas a la vez (las alturas no dependen de terrain.json)
+  const [respuestaMeta, alturas] = await Promise.all([fetch(`${base}terrain.json`), leeAlturas(base)]);
   if (!respuestaMeta.ok) throw new Error(`No se pudo leer ${base}terrain.json`);
   const meta = await respuestaMeta.json();
 
-  const alturas = await leeAlturas(base);
   if (alturas.length !== meta.filas * meta.columnas) {
     throw new Error(`Las alturas tienen ${alturas.length} valores; se esperaban ${meta.filas * meta.columnas}`);
   }

@@ -16,8 +16,9 @@ export const NIVELES = {
     // (con 4096 px los reflejos ocupan ~200 MB de memoria gráfica; con 2048, ~50 MB)
     cielo: { anchoFondo: 4096, anchoReflejos: 2048 },
     niebla: null, camaraLejos: 6000,
-    // Descarga aproximada (MB): la barra de carga no baja de aquí hasta conocer los tamaños reales
-    descargaEstimadaMB: 22,
+    // Descarga aproximada (MB): la barra de carga no baja de aquí hasta conocer los tamaños reales.
+    // Medido el 20-12-2026 (sin contar la compresión del servidor, que el contador no ve): 35 MB
+    descargaEstimadaMB: 35,
     // Resolución dinámica: si los FPS caen del objetivo, baja la resolución interna (hasta el mínimo)
     resolucionDinamica: { objetivoFps: 45, minimo: 0.75 },
   },
@@ -31,7 +32,7 @@ export const NIVELES = {
     distanciaEdificiosDetalle: 400, sombrasEdificios: true, unirMaterialesCoche: false,
     terreno: 'assets/cabanillas.glb', atlasTejados: 'assets/tejados.jpg',
     cielo: { anchoFondo: 4096, anchoReflejos: 1024 },
-    niebla: null, camaraLejos: 6000, descargaEstimadaMB: 22,
+    niebla: null, camaraLejos: 6000, descargaEstimadaMB: 35,
     resolucionDinamica: { objetivoFps: 35, minimo: 0.7 },
   },
   // Móvil: terreno simplificado con ortofoto a 768 px, atlas de tejados a la mitad, niebla
@@ -51,7 +52,7 @@ export const NIVELES = {
     cielo: { anchoFondo: 1024, anchoReflejos: 512 },
     // Texturas de coches, personas y árboles reducidas a este lado máximo (px)
     texturaMax: 512,
-    niebla: { cerca: 450, lejos: 1300 }, camaraLejos: 1400, descargaEstimadaMB: 13,
+    niebla: { cerca: 450, lejos: 1300 }, camaraLejos: 1400, descargaEstimadaMB: 22,
     resolucionDinamica: { objetivoFps: 30, minimo: 0.6 },
   },
 };

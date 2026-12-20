@@ -7,13 +7,12 @@ import { creaEdificios } from './edificios.js';
 import { aplicaDetalleSuelo, cargaDetalleSuelo } from './suelo.js';
 import { EDIFICIOS_SUSTITUIDOS } from '../datos/singulares.js';
 import { corrigeTerreno } from '../datos/correccionesTerreno.js';
+import { leeBinario } from '../datos/binarioComprimido.js';
 
 // Tejados del LiDAR (tools/09_tejados.py): índice JSON + binario con vértices e índices
 async function cargaTejados(ruta) {
   const indice = await json(`${ruta}tejados.json`);
-  const respuesta = await fetch(`${ruta}${indice.binario.archivo}`);
-  if (!respuesta.ok) throw new Error(`No se pudo leer ${indice.binario.archivo}`);
-  const datos = await respuesta.arrayBuffer();
+  const datos = await leeBinario(`${ruta}${indice.binario.archivo}`, 2);   // Int16 e Uint16
   const { vertices, indices } = indice.binario;
   return {
     edificios: indice.edificios,

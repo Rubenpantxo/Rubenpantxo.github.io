@@ -699,3 +699,12 @@ Rubén mandó una captura con los dos frontones y los dos caminos de entrada. Lo
 - Envío por Web3Forms con la misma clave que el formulario de servicios; asunto `[Cabanillas Drive] <Tipo> · <Categoría>` para filtrar en Gmail. Antispam: casilla trampa y tiempo mínimo.
 - Escribiendo en un campo, las teclas ya no mueven el coche ni pausan (`entrada.js`, `pantallas.js`).
 - Pendiente: `npm run publica` en el PC de Rubén para que llegue a `juegos/cabanillas-drive/`.
+
+## Carga inicial más rápida (2026-12-20, a petición de Rubén)
+- Medido: el juego descargaba 38 MB y, mientras cargaba, dibujaba el pueblo a medio montar en cada fotograma detrás de la portada (que es opaca). Eso compilaba los sombreadores uno a uno y quitaba tiempo a la carga.
+- `main.js`: no se dibuja la escena mientras carga ni con la portada delante; antes de mostrar Saltar/Conducir/Fiestas se precompilan todos los sombreadores (`renderer.compileAsync`) y se dibuja un fotograma oculto, para que el botón no se congele.
+- `vite.config.js` (`comprimeBinarios`) escribe `.shz` (bytes reordenados + gzip, sin pérdida) de `terrain.u16` (4,0 → 2,3 MB), `tejados.bin` (1,9 → 0,8) y `horizonte.f32` (0,6 → 0,2). Los lee `src/datos/binarioComprimido.js`; si faltan o el navegador no sabe descomprimir, lee el original.
+- `terreno.js`: `terrain.json` y las alturas se piden a la vez.
+- `calidad.js`: la estimación de la barra pasa a 35 MB (alta/media) y 22 MB (baja), lo que se descarga de verdad.
+- Prueba local (HTTP/2, 30 Mbit/s, gráfica por software): de 57 s a 24 s hasta que salen los botones; los tres modos arrancan bien.
+- Siguiente paso posible: cargar en segundo plano lo que no hace falta para empezar (peatones, coches del tráfico, horizonte, hierba: unos 11 MB).
