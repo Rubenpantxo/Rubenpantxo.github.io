@@ -170,7 +170,9 @@ def main() -> int:
         lado = 1.0 if (s["x"] - q.x) * nx + (s["z"] - q.y) * nz > 0 else -1.0
         hacia_cruce = math.sin(s["rumbo"]) * tx + math.cos(s["rumbo"]) * tz   # la señal mira a los coches
         cx, cz = q.x + tx * hacia_cruce * 1.0, q.y + tz * hacia_cruce * 1.0
-        m = c["media"] - 0.2
+        # Hasta el bordillo de ese lado (en las calles de calzada variable, más allá de la media)
+        cv = variables.get(calzadas_var.id_osm(c["id"]))
+        m = (float(cv.bordillo[0 if lado > 0 else 1][cv.bordillo_en(cx, cz)[3]]) if cv else c["media"]) - 0.2
         doble = c["tags"].get("oneway") not in ("yes", "1", "-1")
         desde = 0.15 if doble else -m
         detenciones.append({"tipo": s["tipo"], "p": [[r2(cx + nx * lado * desde), r2(cz + nz * lado * desde)],

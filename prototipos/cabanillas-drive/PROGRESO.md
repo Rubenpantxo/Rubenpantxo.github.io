@@ -699,3 +699,9 @@ Rubén mandó una captura con los dos frontones y los dos caminos de entrada. Lo
 - Envío por Web3Forms con la misma clave que el formulario de servicios; asunto `[Cabanillas Drive] <Tipo> · <Categoría>` para filtrar en Gmail. Antispam: casilla trampa y tiempo mínimo.
 - Escribiendo en un campo, las teclas ya no mueven el coche ni pausan (`entrada.js`, `pantallas.js`).
 - Pendiente: `npm run publica` en el PC de Rubén para que llegue a `juegos/cabanillas-drive/`.
+
+## Aceras y muros del pueblo (2026-12-19, a petición de Rubén)
+- Aceras: la calzada de todas las calles del casco (secondary, tertiary, residential, unclassified, living_street) llega ahora hasta 1,3 m de las fachadas, tapias y vallas (`tools/calzadas.py`, `ACERA_M`); antes era una media calzada fija (3 m) y quedaban aceras de 2,5–4 m con los coches aparcados encima. Bocacalles y huecos de menos de 18 m toman el ancho de los lados; en tramos sin casas se queda la media normal. San Isidro mantiene su ajuste (1,8 / 2,0 m). Calzada 9,8 → 12,3 ha, acera 6,0 → 4,4 ha.
+- Con la calzada nueva se apartan a la acera las farolas (147), árboles (101) y señales que quedaban dentro, y se arriman al bordillo los coches aparcados (hasta 2,5 m). Los peatones andan por el centro de la acera medida (`assets/osm/aceras.json`, que escribe `11_suelo.py`). Las líneas de STOP llegan al bordillo nuevo.
+- Muros: las tapias del Catastro (`13_muros.py`, paso 3) ya no se ponen entre parcelas sin edificio salvo que el LiDAR las vea en el 70 % del tramo, y las que el LiDAR no ve solo a menos de 8 m de un edificio. De 20 km de tapias a 4,8 km: fuera las de solares, explanadas, campos y patios de naves.
+- Orden para regenerar: `13_muros` → `11_suelo` → `16_marcas_viales` → `npm run publica`.

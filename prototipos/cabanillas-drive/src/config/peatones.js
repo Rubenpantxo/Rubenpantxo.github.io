@@ -1,5 +1,6 @@
 // Peatones (personas de MakeHuman, tools/build_personas.py) paseando por las aceras. Ajustar aquí.
-// Las aceras son las mismas que dibuja el suelo (tools/11_suelo.py): franja de 1,8 m junto a la
+// Las aceras son las mismas que dibuja el suelo (tools/11_suelo.py): en las calles del casco, la
+// franja de 1,3 m junto a las fachadas (assets/osm/aceras.json); en el resto, 1,8 m junto a la
 // calzada de cada calle OSM, más las calles peatonales y sendas urbanas.
 export const PEATONES = {
   activo: true,

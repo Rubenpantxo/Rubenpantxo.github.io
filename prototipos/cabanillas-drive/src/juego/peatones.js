@@ -111,7 +111,7 @@ function indiceMuros(datos) {
 }
 
 // Grafo no dirigido de aceras y sendas
-function creaCaminos(calles, caminos, edificios, muros) {
+function creaCaminos(calles, caminos, edificios, muros, aceras) {
   const nodos = new Map();
   const aristas = [];
   const nodo = (x, z) => {
@@ -131,7 +131,8 @@ function creaCaminos(calles, caminos, edificios, muros) {
     }
     return true;
   };
-  const une = (pa, pb, desplazamiento) => {
+  // porLado: {1: izquierda, -1: derecha} = centro de la acera medido (aceras.json); si no, desplazamiento
+  const une = (pa, pb, desplazamiento, porLado = null) => {
     const a = nodo(pa[0], pa[1]);
     const b = nodo(pb[0], pb[1]);
     const largo = Math.hypot(b.x - a.x, b.z - a.z);
@@ -145,12 +146,15 @@ function creaCaminos(calles, caminos, edificios, muros) {
     const lados = [];
     if (desplazamiento > 0) {
       for (const l of [1, -1]) {
-        const d = [0, 0.35, 0.7].map((m) => desplazamiento - m).find((d) => libre(a, dx, dz, largo, l * d));
+        const base = porLado?.[l] ?? desplazamiento;
+        const d = [0, 0.35, 0.7].map((m) => base - m).find((d) => libre(a, dx, dz, largo, l * d));
         if (d !== undefined) { despPorLado[l] = d; lados.push(l); }
       }
     } else if (libre(a, dx, dz, largo, 0)) lados.push(0);
     if (!lados.length) return;
-    const arista = { a, b, largo, dx, dz, desplazamiento, despPorLado, lados, mediaCalzada: Math.max(0, desplazamiento - PEATONES.mediaAceraM) };
+    // Bordillo: el más cercano de los dos lados (para el tráfico, los que cruzan)
+    const centroMin = porLado ? Math.min(porLado[1], porLado[-1]) : desplazamiento;
+    const arista = { a, b, largo, dx, dz, desplazamiento, despPorLado, lados, mediaCalzada: Math.max(0, centroMin - PEATONES.mediaAceraM) };
     aristas.push(arista);
     a.aristas.push(arista);
     b.aristas.push(arista);
@@ -159,7 +163,14 @@ function creaCaminos(calles, caminos, edificios, muros) {
     const media = PEATONES.mediaCalzadaM[f.properties.tipo];
     if (media === undefined) continue;
     const desplazamiento = media > 0 ? media + PEATONES.mediaAceraM : 0;
-    for (const l of lineasDe(f.geometry)) for (let i = 0; i + 1 < l.length; i++) une(l[i], l[i + 1], desplazamiento);
+    // Calles con calzada hasta cerca de las fachadas (tools/calzadas.py): la acera medida, por tramo
+    const medida = f.geometry.type === 'LineString' ? aceras?.calles?.[String(f.properties.id).replace(/^w/, '')] : null;
+    for (const l of lineasDe(f.geometry)) {
+      for (let i = 0; i + 1 < l.length; i++) {
+        const porLado = medida && media > 0 && medida[0][i] !== undefined ? { 1: medida[0][i], '-1': medida[1][i] } : null;
+        une(l[i], l[i + 1], desplazamiento, porLado);
+      }
+    }
   }
   for (const f of caminos?.features ?? []) {
     if (!PEATONES.sendas.includes(f.properties.tipo)) continue;
@@ -193,8 +204,8 @@ export async function cargaPersonas(ruta) {
   return { metrosPorCiclo: manifiesto.metros_por_ciclo, modelos: modelos.filter((m) => m.andar && m.quieto) };
 }
 
-export function creaPeatones({ calles, caminos, edificios, muros, terreno, personas, azar = Math.random }) {
-  const aristas = creaCaminos(calles, caminos, indiceEdificios(edificios), indiceMuros(muros));
+export function creaPeatones({ calles, caminos, aceras = null, edificios, muros, terreno, personas, azar = Math.random }) {
+  const aristas = creaCaminos(calles, caminos, indiceEdificios(edificios), indiceMuros(muros), aceras);
   const total = PEATONES.cantidad[CALIDAD.nivel] ?? PEATONES.cantidad.medio;
   const raiz = new THREE.Group();
   raiz.name = 'peatones';

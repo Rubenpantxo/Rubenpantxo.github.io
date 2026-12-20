@@ -1,10 +1,13 @@
-"""Calzada de ancho variable para las calles con aparcamiento en los dos lados, común a
-11_suelo.py (asfalto, acera y bordillo nítido) y 16_marcas_viales.py (bordillos y pasos).
+"""Calzada de ancho variable para todas las calles del pueblo, común a 11_suelo.py (asfalto,
+acera y bordillo nítido), 16_marcas_viales.py (bordillos y pasos) y la recolocación de coches
+aparcados, farolas y árboles.
 
-En esas calles la media calzada fija (3 m) dejaba los coches aparcados encima de la acera: la
-calzada llega hasta `acera` metros de las fachadas, vallas y parcelas de cada lado, y la acera
-rellena ese hueco hasta ellas. Donde no hay nada cerca (cruces, solares) se queda la media
-calzada normal.
+Con la media calzada fija por tipo de vía (3 m en las calles) las aceras salían el doble de anchas
+que las de verdad y los coches aparcados quedaban encima (Rubén, 2026-12-19): la calzada llega
+ahora hasta `acera` metros de las fachadas, tapias y vallas de cada lado (ACERA_M, salvo las
+calles de AJUSTES), y la acera rellena ese hueco hasta ellas. Los huecos cortos sin fachada
+(bocacalles, portales) toman el ancho de los lados; donde no hay nada cerca en un tramo largo
+(campo, solares) se queda la media calzada normal.
 """
 from __future__ import annotations
 
@@ -26,10 +29,16 @@ from comun import dir_raw
 AJUSTES = {
     "314836559": {"nombre": "Calle San Isidro", "acera": [1.8, 2.0]},
 }
+# Acera de las demás calles del casco: la de Cabanillas, de bordillo a fachada (Rubén, 2026-12-19:
+# las de 1,8 m más el hueco hasta las casas eran demasiado anchas)
+ACERA_M = 1.3
+TIPOS_VARIABLES = {"secondary", "tertiary", "residential", "unclassified", "living_street"}
+MAX_ENSANCHE_M = 5.0          # la calzada no crece más que esto sobre la media del tipo de vía
+HUECO_RELLENO_M = 18.0        # huecos sin fachada más cortos: se rellenan con los lados
 PASO_M = 1.0
 ALCANCE_M = 14.0
 MARGEN_COCHE_M = 0.25
-MAX_DESPLAZAMIENTO_M = 1.25
+MAX_DESPLAZAMIENTO_M = 2.5
 
 
 def id_osm(valor):
@@ -65,9 +74,31 @@ def _suaviza(v, base, ventana_min, ventana_med, ventana_media):
     return ndimage.uniform_filter1d(v, ventana_media, mode="nearest")
 
 
+def _rellena_huecos(v, maximo):
+    """Rellena los tramos NaN de hasta `maximo` muestras interpolando entre sus extremos (en los
+    bordes del array, con el valor más cercano)."""
+    v = v.copy()
+    n = len(v)
+    i = 0
+    while i < n:
+        if not np.isnan(v[i]):
+            i += 1
+            continue
+        j = i
+        while j < n and np.isnan(v[j]):
+            j += 1
+        if j - i <= maximo and (i > 0 or j < n):
+            a = v[i - 1] if i > 0 else v[j]
+            b = v[j] if j < n else v[i - 1]
+            v[i:j] = np.linspace(a, b, j - i + 2)[1:-1]
+        i = j
+    return v
+
+
 class CalzadaVariable:
     def __init__(self, linea, media, acera, geoms):
         self.linea = linea
+        self.media = media
         n = max(2, int(math.ceil(linea.length / PASO_M)) + 1)
         self.s = np.linspace(0, linea.length, n)
         pts = [linea.interpolate(s) for s in self.s]
@@ -75,7 +106,8 @@ class CalzadaVariable:
         t = np.gradient(self.p, axis=0)
         t /= np.linalg.norm(t, axis=1, keepdims=True)
         self.normal = np.stack([-t[:, 1], t[:, 0]], axis=1)       # izquierda del sentido de la vía
-        arbol = STRtree(geoms)
+        arbol = geoms if isinstance(geoms, STRtree) else STRtree(geoms)
+        geoms = arbol.geometries
         self.bordillo = []
         self.fachada = []
         for k, lado in enumerate((1, -1)):
@@ -91,8 +123,9 @@ class CalzadaVariable:
                         d = Point(a).distance(cruce)
                         if d > media * 0.8 and (np.isnan(f[i]) or d < f[i]):
                             f[i] = d
+            f = _rellena_huecos(f, int(HUECO_RELLENO_M / PASO_M))
             fach = _suaviza(f, np.nan, 5, 1, 1)
-            borde = np.maximum(media, np.where(np.isnan(f), media, f - acera[k]))
+            borde = np.clip(np.where(np.isnan(f), media, f - acera[k]), media, media + MAX_ENSANCHE_M)
             borde = _suaviza(np.where(np.isnan(f), np.nan, borde), media, 5, 13, 7)
             borde = np.maximum(borde, media)
             self.bordillo.append(borde)
@@ -124,18 +157,25 @@ class CalzadaVariable:
 
 
 def calzadas_variables(calles, medias, assets, config, origin):
-    """{id: CalzadaVariable} para las calles de AJUSTES presentes en `calles` (lista de
-    (id, LineString, tipo))."""
-    elegidas = [(i, l, t) for i, l, t in calles if id_osm(i) in AJUSTES]
+    """{id: CalzadaVariable} para las calles de AJUSTES y las de TIPOS_VARIABLES presentes en
+    `calles` (lista de (id, LineString, tipo))."""
+    elegidas = [(i, l, t) for i, l, t in calles if id_osm(i) in AJUSTES or t in TIPOS_VARIABLES]
     if not elegidas:
         return {}
-    geoms = obstaculos(assets, config, origin)
+    geoms = STRtree(obstaculos(assets, config, origin))
     salida = {}
+    ensanches = []
     for i, linea, tipo in elegidas:
-        cv = CalzadaVariable(linea, medias.get(tipo, 3.0), AJUSTES[id_osm(i)]["acera"], geoms)
+        ajuste = AJUSTES.get(id_osm(i))
+        cv = CalzadaVariable(linea, medias.get(tipo, 3.0), ajuste["acera"] if ajuste else [ACERA_M, ACERA_M], geoms)
         salida[id_osm(i)] = cv
-        print(f"  calzada variable {AJUSTES[id_osm(i)]['nombre']}: bordillo {cv.bordillo[0].min():.1f}–{cv.bordillo[0].max():.1f} m (izq.), "
-              f"{cv.bordillo[1].min():.1f}–{cv.bordillo[1].max():.1f} m (der.)")
+        ensanches += [b - cv.media for b in cv.bordillo]
+        if ajuste:
+            print(f"  calzada variable {ajuste['nombre']}: bordillo {cv.bordillo[0].min():.1f}–{cv.bordillo[0].max():.1f} m (izq.), "
+                  f"{cv.bordillo[1].min():.1f}–{cv.bordillo[1].max():.1f} m (der.)")
+    ensanche = np.concatenate(ensanches)
+    print(f"  calzada variable en {len(salida)} calles: ensanche medio {ensanche.mean():.2f} m por lado "
+          f"(máx. {ensanche.max():.1f} m)")
     return salida
 
 
@@ -167,3 +207,100 @@ def recoloca_coches(assets, variables):
     ruta.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"  coches aparcados metidos en la calzada: {movidos}")
     return movidos
+
+
+MAX_APARTA_M = 3.5            # más lejos dentro de la calzada no se aparta (plaza, mediana, isleta)
+
+
+def recoloca_en_acera(assets, variables, calzada=None):
+    """Con la calzada más ancha, lo que estaba en la franja que antes era acera (farolas y árboles
+    del LiDAR, señales de STOP y ceda) se aparta hacia fuera hasta la acera nueva: las farolas a
+    0,35 m del bordillo, los árboles a 0,6 m (alcorque) y las señales a 0,4 m. Idempotente."""
+    if not variables:
+        return 0
+    lista = list(variables.values())
+    indice = STRtree([cv.linea for cv in lista])
+
+    def aparta(x, z, margen):
+        # En las esquinas, al salir de una calle puede caer en la de al lado: hasta 3 pasos
+        q = None
+        for _ in range(3):
+            r = aparta_una(*(q or (x, z)), margen)
+            if r is None:
+                break
+            q = r
+        return q
+
+    def aparta_una(x, z, margen):
+        p = Point(x, z)
+        if calzada is not None and not calzada.contains(p):
+            return None
+        for k in indice.query(p.buffer(12.0)):
+            cv = lista[k]
+            if cv.linea.distance(p) > 12.0:
+                continue
+            lado, d, borde, i = cv.bordillo_en(x, z)
+            falta = borde + margen - d
+            # Solo lo que está en la calzada nueva y cerca de su bordillo (no en mitad de la calle)
+            if 0.02 < falta <= MAX_APARTA_M and d > cv.media * 0.5:
+                n = cv.normal[i] * lado
+                return round(x + n[0] * falta, 2), round(z + n[1] * falta, 2)
+        return None
+
+    movidos = {}
+    ruta = assets / "farolas.json"
+    if ruta.is_file():
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        n = 0
+        for f in datos["farolas"]:
+            q = aparta(f["x"], f["z"], 0.35)
+            if q:
+                f["x"], f["z"] = q
+                n += 1
+        ruta.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        movidos["farolas"] = n
+    ruta = assets / "arboles.json"
+    if ruta.is_file():
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        n = 0
+        for a in datos["arboles"]:
+            q = aparta(a[0], a[1], 0.6)
+            if q:
+                a[0], a[1] = q
+                n += 1
+        ruta.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        movidos["árboles"] = n
+    ruta = assets / "osm" / "elementos.json"
+    if ruta.is_file():
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        n = 0
+        for s in datos.get("senales", []):
+            q = aparta(s["x"], s["z"], 0.4)
+            if q:
+                s["x"], s["z"] = q
+                n += 1
+        ruta.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        movidos["señales"] = n
+    print("  apartados a la acera nueva: " + ", ".join(f"{v} {k}" for k, v in movidos.items()))
+    return movidos
+
+
+def guarda_aceras(assets, variables):
+    """<assets>/osm/aceras.json para los peatones (src/juego/peatones.js): por calle, en cada tramo
+    entre dos vértices de su línea y a cada lado [izquierda, derecha], la distancia del eje al centro
+    de la acera (mediana del tramo)."""
+    calles = {}
+    for i, cv in variables.items():
+        coords = list(cv.linea.coords)
+        hitos = np.concatenate([[0.0], np.cumsum([math.dist(a, b) for a, b in zip(coords[:-1], coords[1:])])])
+        lados = []
+        for k in (0, 1):
+            centro = (cv.bordillo[k] + cv.fachada[k]) / 2
+            lados.append([round(float(np.median(centro[(cv.s >= a - 0.5) & (cv.s <= b + 0.5)])), 2)
+                          for a, b in zip(hitos[:-1], hitos[1:])])
+        calles[i] = lados
+    (assets / "osm" / "aceras.json").write_text(json.dumps({
+        "sistema": "por calle (id de OSM): [izquierda, derecha] según el sentido de la línea; por tramo entre "
+                   "vértices, distancia del eje al centro de la acera (m)",
+        "calles": calles}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"  aceras.json: {len(calles)} calles")
