@@ -124,11 +124,11 @@ comprueba(s.aparcados.arado && s.aparcados.cultivador, 'el arado y el cultivador
 await captura(p, '1_patio');
 await entrar(p);
 s = await estado(p);
-const opciones = await p.evaluate(() => [...document.querySelectorAll('#menu-cope .aperos label')].map((l) => l.textContent));
-comprueba(s.menu && opciones.some((x) => x.includes('Arado')) && opciones.some((x) => x.includes('Cultivador')), `el menú de la COPE ofrece los aperos (${opciones.join(', ')})`);
-await p.evaluate(() => [...document.querySelectorAll('#menu-cope .aperos label')].find((l) => l.textContent.includes('Arado')).querySelector('input').click());
-await captura(p, '2_menu_aperos');
-await pulsaMenu(p, 'Coger el tractor');
+// Desde el 2026-12-20 el tractor no se coge en el menú (se sube a pie): aquí, directo, con el arado,
+// y la 2-700 registrada a tu nombre para que el panel enseñe la parcela
+comprueba(s.menu, 'E abre el menú de la COPE');
+await captura(p, '2_menu_cope');
+await p.evaluate(() => { const a = window.__juego.agricultura; a.cogeTractor(undefined, 'arado'); a.compraParcela('2-700'); });
 await fotogramas(p, 4);
 s = await estado(p);
 comprueba(s.llevaTractor && s.apero === 'arado', 'arado enganchado al tractor');

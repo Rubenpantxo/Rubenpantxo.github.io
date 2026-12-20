@@ -1,8 +1,8 @@
 // Prueba de la fase A3 del modo agricultura (PLAN_AGRICULTURA.md): el tractor y la COPE, en un
 // navegador sin ventana.
 //   1. Con ?agricultura se empieza en el aro de la COPE con el tractor aparcado en el patio.
-//   2. E (o «Entrar») abre el menú de la COPE; «Coger el tractor» con otro color: se conduce el
-//      tractor y el coche se queda aparcado en el patio.
+//   2. E (o «Entrar») abre el menú de la COPE. Desde el 2026-12-20 el tractor se coge a pie (bajarse,
+//      acercarse y subir); con él en el aro, el menú lo pinta de otro color.
 //   3. El tractor anda hacia delante y hacia atrás sin volcar; cámaras de persecución y de cabina.
 //   4. Por la parcela de pruebas (2-700): entra desde su linde y anda por dentro.
 //   5. De vuelta en la COPE, «Dejar el tractor» devuelve el coche y deja el tractor en su sitio.
@@ -96,10 +96,24 @@ await entrar(p);
 s = await estado(p);
 comprueba(s.menu, 'E (o «Entrar») abre el menú de la COPE');
 await captura(p, '2_menu');
+// Desde el 2026-12-20 el tractor está aparcado y se coge a pie: bajarse, acercarse y subir (E);
+// luego, con el tractor en el aro, el menú de la COPE lo pinta de verde
 await p.evaluate(() => {
+  const j = window.__juego;
+  document.getElementById('menu-cope').hidden = true;
+  const [x, z] = j.agricultura ? [-291, -4] : [0, 0];          // el coche, en su sitio del patio
+  j.coche.recoloca(x, j.mundo.terreno.alturaEn(x, z) + 1.2, z, 0, 1);
+  j.bajarse();
+  const t = j.agricultura.tractores.tractor.estado().posicion;
+  j.ponAPie(t.x + 2.6, t.z, 0);
+  j.subirse();
+});
+await fotogramas(p, 3);
+await p.evaluate(() => {
+  window.__juego.agricultura.entra();
   const l = [...document.querySelectorAll('#menu-cope .colores label')].find((x) => x.textContent.includes('Verde'));
   l.querySelector('input').click();
-  [...document.querySelectorAll('#menu-cope button')].find((x) => x.textContent.includes('Coger el tractor')).click();
+  document.getElementById('menu-cope').hidden = true;
 });
 await fotogramas(p, 6);
 s = await estado(p);
@@ -176,9 +190,11 @@ await fotogramas(p, 6);
 s = await estado(p);
 comprueba(!s.llevaTractor, 'vuelves al coche');
 comprueba(dist(s.tractor, cope.sitioTractor) < 2.5, 'el tractor vuelve a su sitio del patio');
+const cocheAntes = s.coche;
 await conduce(p, 'KeyW', 20);
 s = await estado(p);
-comprueba(Math.abs(s.coche.kmh) > 1 && dist(s.tractor, cope.sitioTractor) < 2.5, 'se conduce el coche y el tractor se queda');
+// (a unos metros delante del coche esperan aperos del patio: se mira lo que anda, no la velocidad final)
+comprueba(dist(s.coche, [cocheAntes.x, cocheAntes.z]) > 1.5 && dist(s.tractor, cope.sitioTractor) < 2.5, `se conduce el coche y el tractor se queda (anda ${dist(s.coche, [cocheAntes.x, cocheAntes.z]).toFixed(1)} m)`);
 comprueba(errores.length === 0, `sin errores en la consola${errores.length ? `: ${errores.slice(0, 5).join(' | ')}` : ''}`);
 await p.close();
 
@@ -189,7 +205,9 @@ q.on('request', (r) => { if (/src\/agricultura\/|assets\/agricultura|assets\/maq
 await q.goto(`http://localhost:${puerto}/?calidad=${calidad}&personaje=0&salto=0`);
 await q.waitForFunction(() => window.__juego && !document.getElementById('jugar').hidden, null, { timeout: 300000 });
 const lugares = await q.evaluate(() => window.__juego.lugares.map((x) => x.nombre));
-comprueba(!lugares.some((x) => x.includes('COPE')), 'sin ?agricultura no está la COPE en «Ir a…»');
+// Con el modo publicado (AGRICULTURA.activo) la COPE está siempre; si no, solo con ?agricultura
+const activo = await q.evaluate(async () => (await import('/src/config/agricultura.js')).AGRICULTURA.activo);
+comprueba(lugares.some((x) => x.includes('COPE')) === activo, `sin ?agricultura la COPE ${activo ? 'está' : 'no está'} en «Ir a…» (modo ${activo ? 'publicado' : 'sin publicar'})`);
 comprueba(pedidos.length === 0, `sin ?agricultura no se descarga nada del modo${pedidos.length ? `: ${pedidos.join(', ')}` : ''}`);
 await q.close();
 

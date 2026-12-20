@@ -7,7 +7,13 @@
 // tajadera de cada boquera G (o 💧) la abre o la cierra y el agua entra y avanza por el relieve (riego.js).
 // La cosechadora (A8) espera en el patio: se coge en el menú; Q baja el cabezal y siega lo maduro, X
 // saca el tubo para pasar el grano al remolque del tractor (cosechadora.js); en la COPE se descarga.
-// Lo carga juego.js con import() la primera vez que hace falta (solo con el modo activo).
+// Lo carga juego.js con import() al acercarse a la COPE (solo con el modo activo): desde el
+// 2026-12-20 la COPE no es un modo en el que entrar. Los tractores y las cosechadoras están siempre
+// aparcados en el patio y se cogen a pie como cualquier vehículo (E junto a ellos). En la COPE (su aro)
+// se registran las parcelas como tuyas (comprar y vender), se enganchan los aperos, se llenan las
+// tolvas y se vende la cosecha. Cualquier parcela se puede trabajar, pero solo las tuyas enseñan su
+// panel y dan beneficio al cosecharlas; en las tuyas, con un apero, B (o el botón) subcontrata el
+// trabajo: un tractorista termina la labor él solo y tú sigues a pie (subcontrata.js).
 import { AGRICULTURA } from '../config/agricultura.js';
 import * as THREE from 'three';
 import { APEROS, COLORES_TRACTOR, COSECHADORAS, SEMILLAS, TRACTORES } from '../config/maquinaria.js';
@@ -30,6 +36,7 @@ import { pinta as pintaLabor } from './pincel.js';
 import { ECONOMIA, euros } from '../config/economia.js';
 import { borraPartida, cargaParcela, guardaGeneral, guardaParcela, leePartida } from './partida.js';
 import { creaCapaMinimapa, estadoParcela, NOMBRE_ESTADO } from './capaMinimapa.js';
+import { creaConductor, rutaDe } from './subcontrata.js';
 
 const CLAVE_COLOR = 'cabdrive.agricultura.colorTractor';
 const CLAVE_SEMILLA = 'cabdrive.agricultura.semilla';
@@ -73,8 +80,14 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
   const guardado = guardaActivo ? leePartida() : null;
   const reloj = creaReloj(Number.isFinite(diaPedido) && diaPedido >= 0 ? { dia: diaPedido } : guardado ? { dia: guardado.dia } : {});
   const economia = { dinero: guardado?.dinero ?? ECONOMIA.dineroInicial };
+  // Parcelas registradas como tuyas en la COPE (solo de ellas se saca beneficio)
+  const propias = new Set(guardado?.propias ?? []);
+  const esPropia = (ref) => Boolean(ref) && propias.has(ref);
+  // Trabajo subcontratado en marcha (un tractorista con el tractor): null o { … }
+  let bot = null;
   const labranza = creaLabranza({ api, escena, camara, renderer, registro, tractor, enganche,
-    getTractor: () => tractor, getEnganche: () => enganche, raiz, reloj });
+    getTractor: () => tractor, getEnganche: () => enganche, raiz, reloj, trabajaSolo: () => Boolean(bot) });
+  labranza.esPropia = esPropia;
   const recoleccion = creaRecoleccion({ labranza, reloj });
   const cultivos = new Map();               // ref → cultivo (dosel y matas) de las parcelas sembradas
   const sol = escena.getObjectByName('sol');
@@ -112,7 +125,7 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
       cambio = true;
     }
     if (!cambio && !forzar) return false;
-    guardaGeneral({ dia: reloj.dia, dinero: economia.dinero, granero, parcelas: [...labranza.parcelas.keys()] });
+    guardaGeneral({ dia: reloj.dia, dinero: economia.dinero, granero, parcelas: [...labranza.parcelas.keys()], propias: [...propias] });
     sucioGeneral = false;
     diaGuardado = reloj.dia;
     return true;
@@ -165,7 +178,8 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
   try { const g = localStorage.getItem(CLAVE_SEMILLA); if (g && SEMILLAS[g]) semilla = g; } catch { /* sin almacenamiento */ }
   const hud = creaHudAgricultura({ tactil: document.getElementById('tactil') });
   // Minimapa: parcelas trabajadas por estado y la máquina con su anchura de trabajo
-  const capaMapa = creaCapaMinimapa({ registro, labranza, reloj, maquina: () => {
+  const capaMapa = creaCapaMinimapa({ registro, labranza, reloj, esPropia, maquina: () => {
+    if (api.aPie) return null;
     const conduce = api.coche === tractor ? tractor : api.coche === combinada ? combinada : null;
     if (!conduce) return null;
     const e = conduce.estado();
@@ -212,6 +226,7 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
   function cogeTractorModelo(id, idApero = enganche.apero?.id ?? null, indice = indiceColor) {
     const nuevo = tractores[id];
     if (!nuevo) throw new Error(`No existe el tractor «${id}»`);
+    if (bot && tractores[id] !== bot.maquina) { api.avisa('El tractorista tiene un tractor: espera a que acabe para coger otro', 4); return; }
     const anterior = tractor;
     const engancheAnterior = enganche;
     const coche = api.coche;
@@ -353,6 +368,157 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
   }
   const xz = (v) => [v.x, v.z];
 
+  // Si el jugador se ha subido a pie a otro tractor o cosechadora del patio (E junto a él), ese pasa a
+  // ser el que se lleva, con su enganche
+  function sincronizaVehiculo() {
+    const c = api.coche;
+    if (c === tractor || c === combinada) return;
+    for (const [id, m] of Object.entries(tractores)) {
+      if (m !== c) continue;
+      tractor = m;
+      enganche = enganches[id];
+      sonido ??= creaSonidoMotor();
+      api.avisa(enganche.apero
+        ? `🚜 ${tractor.config.nombre} con ${enganche.apero.config.nombre.toLowerCase()} · ${conTeclado ? 'Q' : '⬇'}: bajarlo en la parcela`
+        : `🚜 ${tractor.config.nombre} · en la COPE (E en su aro) le enganchas un apero`, 6);
+      return;
+    }
+    for (const control of Object.values(cosechadoras)) {
+      if (control.maquina !== c) continue;
+      cosechadora = control;
+      combinada = c;
+      sonido ??= creaSonidoMotor();
+      api.avisa(`🌾 ${combinada.config.nombre} · ${conTeclado ? 'Q' : '⬇'}: bajar el cabezal · ${conTeclado ? 'X' : '🌾'}: tubo de descarga`, 6);
+      return;
+    }
+  }
+
+  // ---- Parcelas propias: se registran (compran) y se venden en la COPE
+  const P = ECONOMIA.parcela;
+  const esRegadio = (info) => info?.sigpac?.explotacion === 'regadio' || Boolean(info?.regadio);
+  const precioParcela = (info) => Math.max(P.minimo, Math.round((info.superficie_ha * (esRegadio(info) ? P.regadioHa : P.secanoHa)) / 10) * 10);
+  function compraParcela(ref) {
+    const info = registro.porRef(ref);
+    if (!info) { api.avisa(`No hay ninguna parcela ${ref} en Cabanillas`, 4); return false; }
+    if (propias.has(ref)) { api.avisa(`La ${ref} ya es tuya`, 3); return false; }
+    const precio = precioParcela(info);
+    if (economia.dinero < precio) { api.avisa(`💶 La ${ref} cuesta ${euros(precio)} y tienes ${euros(economia.dinero)}`, 5); return false; }
+    economia.dinero -= precio;
+    propias.add(ref);
+    sucioGeneral = true;
+    api.avisa(`📜 La parcela ${ref}${info.paraje ? ` (${info.paraje})` : ''} ya es tuya: ${euros(precio)}`, 6);
+    return true;
+  }
+  function vendeParcela(ref) {
+    const info = registro.porRef(ref);
+    if (!info || !propias.has(ref)) return false;
+    if (bot?.ref === ref) { api.avisa('El tractorista aún está trabajando esa parcela', 4); return false; }
+    const importe = precioParcela(info) * P.ventaParte;
+    economia.dinero += importe;
+    propias.delete(ref);
+    sucioGeneral = true;
+    api.avisa(`📜 Vendida la parcela ${ref} por ${euros(importe)}`, 5);
+    return true;
+  }
+  // Parcelas que se ofrecen en la COPE: las trabajadas, las tuyas y las más cercanas a la COPE
+  function parcelasEnVenta() {
+    const [cx, cz] = C.sitioTractor;
+    const cerca = registro.datos.parcelas
+      .map((info) => ({ info, d: Math.hypot(info.centro[0] - cx, info.centro[1] - cz) }))
+      .sort((a, b) => a.d - b.d).slice(0, 12).map((x) => x.info.ref);
+    const refs = [...new Set([...labranza.parcelas.keys(), ...cerca])].filter((r) => !propias.has(r));
+    return refs.map((ref) => registro.porRef(ref)).filter(Boolean).map((info) => ({
+      ref: info.ref, paraje: info.paraje, ha: info.superficie_ha, regadio: esRegadio(info), precio: precioParcela(info),
+      trabajada: labranza.parcelas.has(info.ref) }));
+  }
+
+  // ---- Subcontratar: el tractorista trabaja la parcela propia con el tractor y el apero que llevas
+  const SB = AGRICULTURA.subcontrata;
+  // ¿Se puede subcontratar ahora? Devuelve la parcela o null
+  function parcelaSubcontratable() {
+    if (bot || api.aPie || api.coche !== tractor || !enganche.apero?.config.labor) return null;
+    const e = tractor.estado();
+    const info = registro.parcelaEn(e.posicion.x, e.posicion.z) ?? registro.parcelaEn(...xz(enganche.puntoTrabajo()));
+    return info && esPropia(info.ref) ? info : null;
+  }
+  // Los otros tractores no se pueden coger mientras el tractorista lleva uno (el trabajo va con el
+  // enganche del que lleva él)
+  const PARADO = { acelerador: 0, freno: 0, direccion: 0, frenoMano: true, analogica: false };
+  function subcontrata() {
+    const info = parcelaSubcontratable();
+    if (!info) return false;
+    const e = tractor.estado();
+    if (Math.abs(e.velocidadKmh) > SB.maxVelocidadParaDejarKmh) { api.avisa('Para el tractor para dejárselo al tractorista', 3); return false; }
+    const ap = enganche.apero;
+    if (ap.config.tolva && ap.carga <= 0) { api.avisa('La tolva está vacía · llénala en la COPE antes', 4); return false; }
+    // Lo que va la línea de trabajo por detrás del centro del tractor
+    const pt = enganche.puntoTrabajo();
+    const f = e.adelante;
+    const atras = Math.max(0, -((pt.x - e.posicion.x) * f.x + (pt.z - e.posicion.z) * f.z));
+    const ruta = rutaDe(info, ap.anchoTrabajo * SB.solapeAncho, [e.posicion.x, e.posicion.z], atras);
+    if (!ruta) { api.avisa('Esta parcela es demasiado pequeña para el tractorista', 4); return false; }
+    // Salida: de donde acabe a la entrada de la parcela y unos metros fuera
+    const salida = () => {
+      const p = tractor.estado().posicion;
+      const ent = info.entrada ?? { x: info.centro[0], z: info.centro[1] };
+      const fx = ent.x - info.centro[0]; const fz = ent.z - info.centro[1]; const fl = Math.hypot(fx, fz) || 1;
+      const fuera = [ent.x + (fx / fl) * 8, ent.z + (fz / fl) * 8];
+      const puntos = [];
+      const n = Math.max(2, Math.ceil(Math.hypot(fuera[0] - p.x, fuera[1] - p.z) / SB.pasoRutaM));
+      for (let i = 1; i <= n; i++) puntos.push([p.x + ((fuera[0] - p.x) * i) / n, p.z + ((fuera[1] - p.z) * i) / n, 0]);
+      return puntos;
+    };
+    const [vMin, vMax] = ap.config.trabajoKmh ?? [6, 9];
+    const conductor = creaConductor({ maquina: tractor, ruta, velTrabajoKmh: (vMin + vMax) / 2, salida });
+    api.bajarse();
+    if (!api.aPie) return false;            // no había sitio para bajarse
+    bot = { ref: info.ref, info, maquina: tractor, enganche, conductor, apero: ap, labor: ap.config.labor, tiempoVacia: 0 };
+    api.ponPiloto(tractor, () => conductor.mandos());
+    for (const otro of Object.values(tractores)) if (otro !== tractor) api.ponPiloto(otro, () => PARADO);
+    enganche.pon(false);
+    sonido?.para();
+    const nombreLabor = { arar: 'arar', gradear: 'pasar el cultivador por', abonar: 'abonar', sembrar: 'sembrar', arrancar: 'arrancar la cebolla de' }[bot.labor] ?? 'trabajar';
+    api.avisa(`🧑‍🌾 Un tractorista se queda con el tractor para ${nombreLabor} la ${info.ref} · cuando acabe lo devuelve a la COPE`, 7);
+    return true;
+  }
+  function acabaBot(motivo = '') {
+    if (!bot) return;
+    const { maquina, enganche: eng, ref } = bot;
+    eng.pon(false);
+    api.ponPiloto(maquina, null);
+    for (const otro of Object.values(tractores)) api.ponPiloto(otro, null);
+    // De vuelta en la COPE, en su sitio del patio (si el jugador no lo lleva)
+    if (api.coche !== maquina || api.aPie) colocaEn(maquina, sitioTractor(maquina));
+    const r = labranza.parcelas.get(ref)?.recuento();
+    const clave = { arar: 'arado', gradear: 'gradeado', abonar: 'abonado', sembrar: 'sembrado' }[bot.labor];
+    const pct = r && clave ? ` (${Math.round(r[clave] ?? 0)} %)` : '';
+    bot = null;
+    sucioGeneral = true;
+    api.avisa(`🧑‍🌾 El tractorista ha terminado la ${ref}${pct}${motivo} y ha dejado el tractor en la COPE`, 7);
+  }
+  function actualizaBot(dt) {
+    if (!bot) return;
+    const { conductor, enganche: eng, info, apero } = bot;
+    conductor.actualiza(dt);
+    if (conductor.fase === 'hecho') { acabaBot(bot.motivo ?? ''); return; }
+    // El apero, bajado solo en las pasadas y con la línea de trabajo dentro de la parcela
+    const pt = eng.puntoTrabajo();
+    const dentro = registro.parcelaEn(pt.x, pt.z)?.ref === info.ref;
+    const quiere = conductor.trabajando && dentro;
+    if (quiere !== eng.bajado) eng.pon(quiere);
+    // Tolva vacía: se acaba lo que se pueda y vuelve
+    if (apero.config.tolva && apero.carga <= 0) {
+      bot.tiempoVacia += dt;
+      if (bot.tiempoVacia > 1 && conductor.fase === 'trabajo') { conductor.acaba(); bot.motivo = ' · se quedó sin carga en la tolva'; }
+    }
+    // Atascado (una vuelta que no le sale, un ribazo): unos metros más adelante por la ruta
+    if (conductor.sinAvanzar > SB.atascoS) {
+      const q = conductor.salta();
+      const l = Math.hypot(q.dx, q.dz) || 1;
+      colocaEn(bot.maquina, [q.x, q.z, (Math.atan2(q.dx / l, -q.dz / l) * 180) / Math.PI]);
+    }
+  }
+
   // Tajadera junto al vehículo que se lleva (coche o tractor): abrirla o cerrarla
   function alternaTajadera(t = tajaderaCerca) {
     if (!t) return null;
@@ -387,7 +553,7 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
   const maduras = new Set();
   let relojAvisos = 0;
   function avisosParcela(info, x, z) {
-    const p = info ? labranza.parcelas.get(info.ref) : null;
+    const p = info && esPropia(info.ref) ? labranza.parcelas.get(info.ref) : null;
     if (!p?.siembra) return;
     const ahora = performance.now();
     const dicho = (k) => { const t = ultimoAviso.get(`${info.ref}:${k}`) ?? -Infinity; if (ahora - t < 60000) return true; ultimoAviso.set(`${info.ref}:${k}`, ahora); return false; };
@@ -424,8 +590,9 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
     // Llamado al entrar por el aro de la COPE
     async entra() {
       if (recoleccion.cesta.kg > 0.5) { const c = recoleccion.vacia(); entrega(c.kg, c.id); }
-      const enTractor = api.coche === tractor;
-      const enCosechadora = api.coche === combinada;
+      sincronizaVehiculo();
+      const enTractor = !api.aPie && api.coche === tractor;
+      const enCosechadora = !api.aPie && api.coche === combinada;
       const rem = enganche.apero?.config.grano || enganche.apero?.config.recolector ? enganche.apero : null;
       menu.abre({
         en: enTractor ? 'tractor' : enCosechadora ? 'cosechadora' : 'coche',
@@ -444,12 +611,18 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
         precios: { compra: ECONOMIA.compra, venta: ECONOMIA.venta },
         granero: { kg: Object.values(granero).reduce((a, b) => a + b, 0),
           items: Object.entries(granero).filter(([, kg]) => kg > 0).map(([id, kg]) => ({ id, nombre: nombreGrano(id), kg, precio: ECONOMIA.venta[id] ?? 0, fuente: ECONOMIA.fuente?.[id] })) },
-        parcelas: [...labranza.parcelas.values()].map((p) => {
+        // Tus parcelas (las registradas aquí), con su estado si se han trabajado
+        parcelas: [...propias].map((ref) => registro.porRef(ref)).filter(Boolean).map((info) => {
+          const p = labranza.parcelas.get(info.ref);
+          const base = { ref: info.ref, paraje: info.paraje, ha: info.superficie_ha, venta: precioParcela(info) * P.ventaParte,
+            subcontratada: bot?.ref === info.ref ? Math.round(bot.conductor.progreso * 100) : null };
+          if (!p) return { ...base, estado: NOMBRE_ESTADO.rastrojo, id: 'rastrojo', cultivo: null, faltan: null, cosechado: 0, abonado: 0 };
           const e = estadoParcela(p, reloj.dia);
           const r = p.recuento();
-          return { ref: p.ref, paraje: p.info.paraje, ha: p.info.superficie_ha, estado: NOMBRE_ESTADO[e.id], id: e.id, cultivo: e.cultivo ?? null,
+          return { ...base, estado: NOMBRE_ESTADO[e.id], id: e.id, cultivo: e.cultivo ?? null,
             faltan: e.faltan ?? null, cosechado: Math.round(r.cosechado), abonado: Math.round(r.abonado) };
         }),
+        enVenta: parcelasEnVenta(),
         guardado: guardaActivo,
         colores: COLORES_TRACTOR,
         colorElegido: indiceColor,
@@ -470,6 +643,10 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
           semilla: (id) => { semilla = id; try { localStorage.setItem(CLAVE_SEMILLA, id); } catch { /* sin almacenamiento */ } },
           llena: () => { llenaTolva(undefined, true); },
           vende,
+          compraParcela, vendeParcela,
+          pinta: (i) => { if (tractor === tractores.tractor) pinta(i); },
+          buscaParcela: (ref) => { const info = registro.porRef(ref.trim()); return info && !propias.has(info.ref)
+            ? { ref: info.ref, paraje: info.paraje, ha: info.superficie_ha, regadio: esRegadio(info), precio: precioParcela(info), trabajada: labranza.parcelas.has(info.ref) } : null; },
           nueva: () => { borraPartida(); guardaActivo2 = false; location.reload(); } },
       });
     },
@@ -477,7 +654,14 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
     paso(dt) { labranza.paso(dt); },
     // Cada fotograma, después de mover los vehículos
     actualiza(dt, mandos) {
-      if (api.entrada.consume('apero')) alternaApero();
+      sincronizaVehiculo();
+      actualizaBot(dt);
+      if (api.entrada.consume('subcontratar')) {
+        if (bot) api.avisa(`🧑‍🌾 El tractorista sigue con la ${bot.ref} (${Math.round(bot.conductor.progreso * 100)} %)`, 3);
+        else if (parcelaSubcontratable()) subcontrata();
+        else if (!api.aPie && api.coche === tractor) api.avisa('Solo se puede subcontratar en una parcela tuya y con un apero de labor (regístrala en la COPE)', 4);
+      }
+      if (!api.aPie && api.entrada.consume('apero')) alternaApero();
       if (!api.aPie && api.entrada.consume('descargar')) alternaTubo();
       reloj.avanza(dt);
       // Recolección a mano (A10): a pie, junto a un cultivo de mano, X (o la cesta) corta lo maduro
@@ -516,7 +700,7 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
         c.actualiza(dt, camara);
       }
       // Cosechadora: cabezal, siega, tubo y descarga
-      const enCosechadora = api.coche === combinada;
+      const enCosechadora = api.coche === combinada && !api.aPie;
       cosechadora.actualiza(dt, enCosechadora);
       relojAvisos += dt;
       if (relojAvisos >= 2 && (enCosechadora || api.coche === tractor) && !labranza.tolvaVacia && !labranza.sinPreparar) {
@@ -524,7 +708,7 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
         const pv2 = posicionVehiculo();
         if (pv2) avisosParcela(registro.parcelaEn(pv2.x, pv2.z), pv2.x, pv2.z);
       }
-      const enTractor = api.coche === tractor;
+      const enTractor = api.coche === tractor && !api.aPie;
       if (enCosechadora) {
         const e = combinada.estado();
         const ahora = performance.now();
@@ -546,7 +730,9 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
         }
         sonido?.actualiza(dt, { velocidadKmh: e.velocidadKmh, acelerador: mandos?.acelerador ?? 0,
           esfuerzo: cosechadora.segando ? 1 : cosechadora.cabezalBajado ? 0.35 : 0, distancia: camara.position.distanceTo(e.posicion) });
-        const info = registro.parcelaEn(e.posicion.x, e.posicion.z);
+        // En una parcela que no es tuya no se enseña nada de ella
+        const infoAqui = registro.parcelaEn(e.posicion.x, e.posicion.z);
+        const info = infoAqui && esPropia(infoAqui.ref) ? infoAqui : null;
         const activaP = info ? labranza.parcelas.get(info.ref) : null;
         hud.cosechadora({
           bajado: cosechadora.cabezalBajado, velocidadKmh: e.velocidadKmh, conTeclado, tuboFuera: cosechadora.tuboFuera,
@@ -576,17 +762,22 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
         const esfuerzo = ap && enganche.subida < 0.5 ? carga * Math.min(1, Math.abs(e.velocidadKmh) / 3) : 0;
         sonido?.actualiza(dt, { velocidadKmh: e.velocidadKmh, acelerador: mandos?.acelerador ?? 0, esfuerzo,
           distancia: camara.position.distanceTo(e.posicion) });
+        // En una parcela que no es tuya no sale ningún indicador (se trabaja igual)
+        const pisada = labranza.parcelaPisada && esPropia(labranza.parcelaPisada.ref) ? labranza.parcelaPisada : null;
         hud.actualiza({ apero: ap, bajado: enganche.bajado, tdf: enganche.tdf, velocidadKmh: e.velocidadKmh,
-          parcela: labranza.parcelaPisada, recuento: labranza.recuento, conTeclado,
+          parcela: pisada, recuento: pisada ? labranza.recuento : null, conTeclado,
           dia: reloj.dia, minutosParaManana: Math.ceil(reloj.segundosParaManana / 60),
-          cultivo: cultivoEn(labranza.parcelaPisada, e.posicion.x, e.posicion.z),
-          suelo: sueloEn(labranza.parcelaPisada),
-          riego: labranza.parcelaPisada ? riego.estado(labranza.parcelaPisada.ref) : null,
+          cultivo: cultivoEn(pisada, e.posicion.x, e.posicion.z),
+          suelo: sueloEn(pisada),
+          riego: pisada ? riego.estado(pisada.ref) : null,
+          subcontratar: Boolean(parcelaSubcontratable()),
           tolva: ap?.config.tolva ? { nombre: nombreCarga(ap), llenado: ap.llenado, kg: ap.carga } : null });
       } else {
         sonido?.para();
         hud.actualiza(null);
       }
+      // Mientras el tractorista trabaja, cómo va (aunque el jugador vaya a pie o en coche)
+      hud.subcontrata(bot && !enTractor && !enCosechadora ? { ref: bot.ref, progreso: bot.conductor.progreso, fase: bot.conductor.fase } : null);
       return r;
     },
     pausa() { sonido?.para(); guarda(true); },
@@ -595,6 +786,8 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
     vende,
     get guardaActivo() { return guardaActivo2; },
     cogeTractor: (indice = indiceColor, idApero) => cogeTractor(indice, idApero),
+    compraParcela, vendeParcela, subcontrata, esPropia, propias, tractores, cosechadoras,
+    get bot() { return bot; },
     cogeCosechadora,
     dejaCosechadora,
     granero,

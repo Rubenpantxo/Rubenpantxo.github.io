@@ -37,6 +37,7 @@ export function creaRecoleccion({ labranza, reloj }) {
         if (!p.siembra) continue;
         const c = CULTIVOS[p.siembra.cultivo];
         if (c?.recoleccion !== 'mano') continue;
+        const propia = labranza.esPropia?.(p.ref) ?? true;     // en las parcelas ajenas se recoge, pero no llena la cesta
         const i0 = Math.max(0, Math.floor((cx - r - p.ox) / p.mpp));
         const i1 = Math.min(p.ancho - 1, Math.ceil((cx + r - p.ox) / p.mpp));
         const j0 = Math.max(0, Math.floor((cz - r - p.oz) / p.mpp));
@@ -57,9 +58,11 @@ export function creaRecoleccion({ labranza, reloj }) {
             if (cesta.kg >= RECOLECCION.cestaKg) { resultado.llena = true; continue; }
             const prep = Math.max(p.laboreo[l], p.laboreo[l + 1]) / 255;
             const kg = kgPixel * vigorMedio(Math.min(1, prep * 1.4), p.laboreo[l + 2] / 255, p.agua[k] / 255);
-            cesta.kg = Math.min(RECOLECCION.cestaKg, cesta.kg + kg);
-            cesta.id = p.siembra.cultivo;
-            resultado.kg += kg;
+            if (propia) {
+              cesta.kg = Math.min(RECOLECCION.cestaKg, cesta.kg + kg);
+              cesta.id = p.siembra.cultivo;
+              resultado.kg += kg;
+            }
             if (c.perenne) p.cultivo[l + 1] = ((((reloj.dia - c.edadRebrote) % 255) + 255) % 255) + 1;
             else { p.cultivo[l + 1] = 0; p.cultivo[l + 2] = 255; p.agua[k] = 128; }
             toco = true;

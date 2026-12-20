@@ -220,7 +220,7 @@
       .botones-fiestas .boton-tactil[hidden] { display: none; }
       .boton-tactil.accion { width: 76px; height: 76px; font-size: 13px; }
       .boton-tactil.listo { border-color: var(--acento); box-shadow: 0 0 10px var(--acento); }
-      #hud.fiestas #velocimetro { display: none; }
+      #hud.fiestas #velocimetro, #hud.a-pie #velocimetro { display: none; }
       /* Salto en paracaídas (PLAN_SALTO.md): un solo botón, saltar y luego abrir */
       .botones-salto { display: none; position: fixed; right: max(16px, env(safe-area-inset-right));
         bottom: max(24px, env(safe-area-inset-bottom)); }
@@ -294,6 +294,7 @@
         <button class="boton-tactil pequeno apero" type="button" data-pulsar="apero" aria-label="Bajar el apero" hidden></button>
         <button class="boton-tactil pequeno tajadera" type="button" data-pulsar="tajadera" aria-label="Abrir la tajadera" hidden></button>
         <button class="boton-tactil pequeno descargar" type="button" data-pulsar="descargar" aria-label="Sacar el tubo de descarga" hidden></button>
+        <button class="boton-tactil pequeno subcontratar" type="button" data-pulsar="subcontratar" aria-label="Subcontratar el trabajo de la parcela" hidden></button>
       </div>
       <!-- Salto en paracaídas (PLAN_SALTO.md) -->
       <div class="botones-salto">

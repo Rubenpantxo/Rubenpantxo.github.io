@@ -191,12 +191,12 @@ comprueba(preparada.gradeado > 30, `la mitad central de la 2-700, cultivada para
 // --- 1. COPE: abonadora y semilla de trigo
 await entrar(p);
 let s = await estado(p);
-const etiquetas = await p.evaluate(() => [...document.querySelectorAll('#menu-cope .aperos label')].map((l) => l.textContent));
-comprueba(s.menu && ['Abonadora', 'Sembradora', 'Trigo', 'Cebada'].every((x) => etiquetas.some((l) => l.includes(x))), `el menú ofrece la abonadora, la sembradora y la semilla (${etiquetas.join(', ')})`);
-await eligeEnMenu(p, 'Abonadora');
-await eligeEnMenu(p, 'Trigo');
+// Desde el 2026-12-20 el tractor no se coge en el menú (se sube a pie): aquí, directo, con la
+// abonadora y semilla de trigo, y la 2-700 registrada a tu nombre para que el panel la enseñe
+comprueba(s.menu, 'E abre el menú de la COPE');
 await captura(p, '1_menu');
-await pulsaMenu(p, 'Coger el tractor');
+await p.evaluate(() => { const a = window.__juego.agricultura; a.semilla = 'trigo'; a.cogeTractor(undefined, 'abonadora'); a.compraParcela('2-700'); });
+await fotogramas(p, 4);
 s = await estado(p);
 comprueba(s.llevaTractor && s.apero === 'abonadora', 'tractor con la abonadora');
 comprueba(s.carga === aperos.abonadora.capacidadKg && s.contenido === 'abono', `la tolva sale llena (${s.carga} kg de ${s.contenido})`);

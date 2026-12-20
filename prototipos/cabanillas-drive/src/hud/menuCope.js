@@ -46,6 +46,12 @@ const ESTILO = `
 #menu-cope .fila-dias button { flex: 1; margin-top: 6px; }
 #menu-cope .tolva .barra { height: 8px; border-radius: 4px; background: rgba(255,255,255,.18); overflow: hidden; margin-top: 4px; }
 #menu-cope .tolva .barra i { display: block; height: 100%; background: var(--acento, #ffd54a); }
+#menu-cope .estado-parcela { flex-wrap: wrap; }
+#menu-cope button.mini { display: inline-block; width: auto; margin: 0 0 0 auto; padding: 4px 8px; font-size: 12px; }
+#menu-cope .busca-parcela { display: flex; gap: 6px; margin-top: 8px; }
+#menu-cope .busca-parcela input { flex: 1; min-width: 0; padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3);
+  background: rgba(255,255,255,.08); color: inherit; font: 500 14px system-ui, sans-serif; }
+#menu-cope .busca-parcela button { width: auto; margin: 0; }
 #menu-cope .aperos span.icono { height: auto; padding: 6px 0; font-size: 20px; background: rgba(255,255,255,.08); }
 `;
 
@@ -108,7 +114,7 @@ export function creaMenuCope() {
     abre({ en, colores, colorElegido, tractores = [], modeloTractor = 'tractor', cosechadoras = [],
       modeloCosechadora = 'cosechadora',
       aperos = [], semillas = [], semilla = null, tolva = null, sonido = null, reloj = null,
-      cosecha = null, remolque = null, granero = null, dinero = 0, precios = null, parcelas = [], guardado = false, acciones }) {
+      cosecha = null, remolque = null, granero = null, dinero = 0, precios = null, parcelas = [], enVenta = [], guardado = false, acciones }) {
       caja.replaceChildren();
       raiz.hidden = false;
       document.exitPointerLock?.();
@@ -121,56 +127,17 @@ export function creaMenuCope() {
         cartera.title = `Semilla: trigo ${precios.compra.trigo} €/kg, cebada ${precios.compra.cebada} €/kg · abono ${precios.compra.abono} €/kg`;
         crea('small', '', cartera, ` · semilla ${fmtPrecio(precios.compra.trigo)} €/kg · abono ${fmtPrecio(precios.compra.abono)} €/kg`);
       }
-      let elegido = colorElegido;
       if (en === 'coche') {
-        const fila = crea('div', 'colores', caja);
-        colores.forEach((c, i) => {
-          const l = crea('label', '', fila);
-          const r = crea('input', '', l);
-          r.type = 'radio';
-          r.name = 'color-tractor';
-          r.checked = i === elegido;
-          r.addEventListener('change', () => { elegido = i; });
-          const muestra = crea('span', '', l);
-          muestra.style.background = `#${c.color.toString(16).padStart(6, '0')}`;
-          l.append(c.nombre);
-        });
-        // Con qué apero sale (los que esperan en el patio)
-        let aperoElegido = aperos.find((a) => a.enganchado)?.id ?? null;
-        if (aperos.length) {
-          crea('h3', '', caja, 'Apero');
-          const filaA = crea('div', 'colores aperos', caja);
-          for (const a of [{ id: null, nombre: 'Sin apero', icono: 'tractor' }, ...aperos]) {
-            const l = crea('label', '', filaA);
-            const r = crea('input', '', l);
-            r.type = 'radio';
-            r.name = 'apero-tractor';
-            r.value = a.id ?? '';
-            r.checked = a.id === aperoElegido;
-            r.addEventListener('change', () => { aperoElegido = a.id; });
-            crea('span', 'icono', l).innerHTML = iconoHtml(ICONO_APERO[a.icono] ?? a.icono, 42);
-            l.append(a.nombre);
-          }
-        }
-        if (semillas.length) eligeSemilla(semillas, semilla, (id) => acciones.semilla(id));
-        boton('Coger el tractor', '', () => { raiz.hidden = true; acciones.tractor(elegido, aperoElegido); }, 'tractor');
-        for (const t of tractores.filter((x) => x.id !== 'tractor')) {
-          const b = boton(`Coger ${t.nombre}`, '', () => { raiz.hidden = true; acciones.tractorModelo(t.id, aperoElegido); }, 'tractor');
-          crea('small', '', b, `${t.potenciaCV} CV · ${t.transmision}`);
-        }
-        if (acciones.cosechadora) {
-          const b = boton('Coger la cosechadora', '', () => { raiz.hidden = true; acciones.cosechadora(); }, 'cosechadora');
-          crea('small', '', b, 'cabezal de 5,4 m · para el trigo y la cebada maduros');
-        }
-        for (const c of cosechadoras.filter((x) => x.id !== 'cosechadora')) {
-          const b = boton(`Coger ${c.nombre}`, '', () => { raiz.hidden = true; acciones.cosechadoraModelo(c.id); }, 'cosechadora');
-          crea('small', '', b, `${c.potenciaCV} CV · cabezal de ${c.anchoCabezalM} m · tolva de ${c.tolvaL.toLocaleString('es-ES')} L`);
-        }
+        // Los tractores y las cosechadoras están aparcados en el patio: se cogen a pie, como un coche
+        crea('h3', '', caja, 'Tractores y cosechadoras');
         const ayuda = crea('ul', '', caja);
-        for (const l of tactil
-          ? ['Se conduce como el coche (joystick); el botón del ojo cambia a la cámara de la cabina', 'El botón de bajar (arriba a la derecha) baja y sube el apero', 'Para cambiar de apero o volver al coche, entra otra vez aquí con el tractor']
-          : ['Se conduce como el coche (WASD o flechas); C: cámara de la cabina', 'Q: bajar y subir el apero', 'Para cambiar de apero o volver al coche, entra otra vez aquí con el tractor (E)']) crea('li', '', ayuda, l);
-      } else if (en === 'cosechadora') {
+        for (const l of [
+          `Están aparcados en el patio: bájate (${tactil ? 'botón del peatón' : 'E'}), acércate a uno y súbete (${tactil ? 'botón del coche' : 'E'})`,
+          'Con un tractor entra otra vez aquí para engancharle un apero o llenar su tolva',
+          'Cualquier parcela se puede trabajar, pero solo las tuyas dan beneficio: regístralas aquí abajo',
+          `En una parcela tuya, con un apero, ${tactil ? 'el botón del tractor' : 'B'} subcontrata el trabajo: lo acaba un tractorista y tú sigues a pie`,
+        ]) crea('li', '', ayuda, l);
+      } else if (en === 'cosechadora') {      } else if (en === 'cosechadora') {
         if (cosecha) {
           crea('h3', '', caja, 'Tolva de grano');
           const pct = Math.round((cosecha.kg / cosecha.capacidad) * 100);
@@ -226,6 +193,20 @@ export function creaMenuCope() {
             'El remolque de grano lo llena la cosechadora con su tubo'])
             crea('li', '', ayuda, l);
         }
+        if (modeloTractor === 'tractor' && colores?.length && acciones.pinta) {
+          crea('h3', '', caja, 'Color del tractor');
+          const fila = crea('div', 'colores', caja);
+          colores.forEach((c, i) => {
+            const l = crea('label', '', fila);
+            const r = crea('input', '', l);
+            r.type = 'radio';
+            r.name = 'color-tractor';
+            r.checked = i === colorElegido;
+            r.addEventListener('change', () => acciones.pinta(i));
+            crea('span', '', l).style.background = `#${c.color.toString(16).padStart(6, '0')}`;
+            l.append(c.nombre);
+          });
+        }
         for (const t of tractores.filter((x) => x.id !== modeloTractor)) {
           const b = boton(`Cambiar a ${t.nombre}`, 'plano', () => { raiz.hidden = true; acciones.tractorModelo(t.id, aperos.find((a) => a.enganchado)?.id ?? null); }, 'tractor');
           crea('small', '', b, `${t.potenciaCV} CV · ${t.transmision}`);
@@ -243,18 +224,53 @@ export function creaMenuCope() {
           crea('small', '', b, `${fmtPrecio(it.precio)} €/kg (${it.fuente ?? 'Lonja del Ebro, noviembre de 2026'})`);
         }
       }
-      // Estado de las parcelas trabajadas
-      if (parcelas.length) {
-        crea('h3', '', caja, 'Tus parcelas');
-        for (const q of parcelas) {
-          const fila = crea('div', 'estado-parcela', caja);
-          crea('i', '', fila).style.background = COLORES[q.id] ?? '#999';
-          const detalle = q.id === 'sembrada' ? `${q.cultivo.toLowerCase()} · madura en ${q.faltan} ${q.faltan === 1 ? 'día' : 'días'}`
-            : q.id === 'madura' ? `${q.cultivo.toLowerCase()} maduro · cosechado ${q.cosechado} %`
-            : q.id === 'cosechada' ? `cosechada ${q.cosechado} %` : q.abonado > 0 ? `abonada ${q.abonado} %` : '';
-          fila.append(`${q.ref}${q.paraje ? ` · ${q.paraje}` : ''} · ${fmtHa(q.ha)} ha · ${q.estado}`);
-          if (detalle) crea('span', '', fila, detalle);
+      // Tus parcelas (registradas aquí): estado, y venderlas
+      crea('h3', '', caja, 'Tus parcelas');
+      if (!parcelas.length) crea('div', 'nota', caja, 'Aún no tienes ninguna. Las que registres aquí son las que te dan beneficio al cosechar.');
+      for (const q of parcelas) {
+        const fila = crea('div', 'estado-parcela', caja);
+        crea('i', '', fila).style.background = COLORES[q.id] ?? '#999';
+        const detalle = q.subcontratada != null ? `tractorista trabajando · ${q.subcontratada} %`
+          : q.id === 'sembrada' ? `${q.cultivo.toLowerCase()} · madura en ${q.faltan} ${q.faltan === 1 ? 'día' : 'días'}`
+          : q.id === 'madura' ? `${q.cultivo.toLowerCase()} maduro · cosechado ${q.cosechado} %`
+          : q.id === 'cosechada' ? `cosechada ${q.cosechado} %` : q.abonado > 0 ? `abonada ${q.abonado} %` : '';
+        fila.append(`${q.ref}${q.paraje ? ` · ${q.paraje}` : ''} · ${fmtHa(q.ha)} ha · ${q.estado}`);
+        if (detalle) crea('span', '', fila, detalle);
+        if (acciones.vendeParcela && q.subcontratada == null) {
+          const v = crea('button', 'plano mini', fila, `Vender · ${euros(q.venta)}`);
+          v.type = 'button';
+          v.addEventListener('click', () => {
+            if (confirm(`¿Vender la parcela ${q.ref} por ${euros(q.venta)}? Lo que tenga sembrado deja de darte beneficio.`)) { raiz.hidden = true; acciones.vendeParcela(q.ref); }
+          });
         }
+      }
+      // Registrar parcelas: las más cercanas a la COPE y las que ya has trabajado, o por su referencia
+      if (acciones.compraParcela) {
+        crea('h3', '', caja, 'Registrar una parcela a tu nombre');
+        const ofrece = (q) => {
+          const b = boton(`${q.ref}${q.paraje ? ` · ${q.paraje}` : ''} · ${euros(q.precio)}`, dinero >= q.precio ? '' : 'plano', () => {
+            raiz.hidden = true; acciones.compraParcela(q.ref);
+          }, 'cope');
+          crea('small', '', b, `${fmtHa(q.ha)} ha · ${q.regadio ? 'regadío' : 'secano'}${q.trabajada ? ' · ya la has trabajado' : ''}${dinero < q.precio ? ' · no te llega el dinero' : ''}`);
+          return b;
+        };
+        const busca = crea('div', 'busca-parcela', caja);
+        const campo = crea('input', '', busca);
+        campo.type = 'text';
+        campo.placeholder = 'Referencia (polígono-parcela, p. ej. 2-700)';
+        campo.setAttribute('aria-label', 'Referencia de la parcela');
+        const bb = crea('button', 'plano', busca, 'Buscar');
+        bb.type = 'button';
+        const hallada = crea('div', '', caja);
+        bb.addEventListener('click', () => {
+          hallada.replaceChildren();
+          const q = acciones.buscaParcela(campo.value);
+          if (!q) { crea('div', 'nota', hallada, `No hay ninguna parcela libre con la referencia «${campo.value}»`); return; }
+          hallada.append(ofrece(q));
+        });
+        campo.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') bb.click(); });
+        for (const q of enVenta) ofrece(q);
+        crea('div', 'nota', caja, 'Precios orientativos de juego. Al venderla se recupera el 90 %.');
       }
       // Calendario: el día de cultivo y pasar días (lo sembrado crece)
       if (reloj) {

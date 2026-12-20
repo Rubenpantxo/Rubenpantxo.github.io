@@ -20,7 +20,7 @@ import { creaParticulas } from './particulas.js';
 import { creaAves } from './aves.js';
 
 export function creaLabranza({ api, escena, camara, renderer, registro, tractor: tractorInicial, enganche: engancheInicial,
-  getTractor, getEnganche, raiz: raizDada, reloj }) {
+  getTractor, getEnganche, raiz: raizDada, reloj, trabajaSolo = () => false }) {
   const L = AGRICULTURA.labranza;
   const maquinaActiva = getTractor ?? (() => tractorInicial);
   const engancheActivo = getEnganche ?? (() => engancheInicial);
@@ -116,7 +116,8 @@ export function creaLabranza({ api, escena, camara, renderer, registro, tractor:
   let hayEjeAntes = false;
   const salida = new THREE.Vector3();
 
-  const conduceTractor = () => api.coche === maquinaActiva();
+  // El tractor trabaja si lo lleva el jugador o si lo lleva el tractorista (trabajo subcontratado)
+  const conduceTractor = () => api.coche === maquinaActiva() || trabajaSolo();
   // Barro (A7): humedad del suelo bajo el tractor (0…1) y lámina de agua del riego
   let riego = null;
   let barro = 0;
@@ -134,8 +135,9 @@ export function creaLabranza({ api, escena, camara, renderer, registro, tractor:
     return 0;
   }
 
-  return {
+  const labranza = {
     raiz, parcelas, particulas, aves, cuenta,
+    esPropia: null,         // (ref) → si la parcela es tuya; lo pone modoAgricultura.js
     get labrando() { return labrando; },
     get tolvaVacia() { return tolvaVacia; },
     get cajonLleno() { return cajonLleno; },
@@ -219,9 +221,11 @@ export function creaLabranza({ api, escena, camara, renderer, registro, tractor:
               const l = k * 4;
               const prep = Math.max(q.laboreo[l], q.laboreo[l + 1]) / 255;
               const kg = ((c.rendimientoKgHa * q.mpp * q.mpp) / 10000) * vigorMedio(Math.min(1, prep * 1.4), q.laboreo[l + 2] / 255, q.agua[k] / 255);
-              ap.carga = Math.min(ap.capacidad, ap.carga + kg);
-              ap.contenido = q.siembra.cultivo;
-              cuenta.kgArrancados += kg;
+              if (labranza.esPropia?.(q.ref) ?? true) {      // solo da cosecha lo de las parcelas tuyas
+                ap.carga = Math.min(ap.capacidad, ap.carga + kg);
+                ap.contenido = q.siembra.cultivo;
+                cuenta.kgArrancados += kg;
+              }
             };
           }
           const n = pintaTramo(labor, desde, trabajo, ap.anchoTrabajo, opciones);
@@ -314,4 +318,5 @@ export function creaLabranza({ api, escena, camara, renderer, registro, tractor:
       return { labrando, kmh, acelerador };
     },
   };
+  return labranza;
 }

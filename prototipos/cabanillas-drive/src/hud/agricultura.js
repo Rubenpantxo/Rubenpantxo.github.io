@@ -43,6 +43,12 @@ const ESTILO = `
 .boton-tactil.apero, .boton-tactil.descargar { font-size: 22px; }
 .boton-tactil.descargar.fuera { border-color: #ffd54a; box-shadow: 0 0 8px #ffd54a; }
 #agri-hud .segando { color: #ffd54a; font-weight: 600; }
+#agri-hud .subcontratar { color: #8fd18a; font-size: 12px; font-weight: 600; }
+#agri-bot { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); top: calc(max(10px, env(safe-area-inset-top)) + 44px);
+  background: rgba(16,22,30,.82); color: #fff; border-radius: 10px; padding: 5px 10px; font: 600 13px system-ui, sans-serif; pointer-events: none; }
+#agri-bot[hidden] { display: none; }
+#agri-bot svg { vertical-align: middle; margin: -2px 6px 0 0; }
+.boton-tactil.subcontratar { font-size: 22px; }
 .boton-tactil.apero.bajado { border-color: #4caf50; box-shadow: 0 0 8px #4caf50; }
 `;
 
@@ -69,6 +75,13 @@ export function creaHudAgricultura({ tactil }) {
   const boton = tactil ? tactil.querySelector('[data-pulsar="apero"]') : null;
   const botonTajadera = tactil ? tactil.querySelector('[data-pulsar="tajadera"]') : null;
   const botonDescargar = tactil ? tactil.querySelector('[data-pulsar="descargar"]') : null;
+  const botonSubcontratar = tactil ? tactil.querySelector('[data-pulsar="subcontratar"]') : null;
+  // Cómo va el trabajo subcontratado (arriba, cuando no se lleva una máquina)
+  const cajaBot = document.createElement('div');
+  cajaBot.id = 'agri-bot';
+  cajaBot.hidden = true;
+  document.body.append(cajaBot);
+  let ultimoBot = '';
   const cajaRiego = document.createElement('div');
   cajaRiego.id = 'agri-riego';
   cajaRiego.hidden = true;
@@ -79,6 +92,7 @@ export function creaHudAgricultura({ tactil }) {
   const ponIcono = (b, nombre) => { if (b.dataset.icono !== nombre) { b.dataset.icono = nombre; b.innerHTML = iconoHtml(nombre, 30); } };
   if (botonTajadera) ponIcono(botonTajadera, 'tajadera');
   if (botonDescargar) ponIcono(botonDescargar, 'tubo');
+  if (botonSubcontratar) ponIcono(botonSubcontratar, 'tractor');
 
   let ultimo = '';
   let recoleccionOn = false;
@@ -93,6 +107,7 @@ export function creaHudAgricultura({ tactil }) {
     // estado: null (no se lleva el tractor) o { apero, bajado, velocidadKmh, parcela, recuento, teclado }
     actualiza(estado) {
       if (botonDescargar) botonDescargar.hidden = !recoleccionOn;
+      if (botonSubcontratar) botonSubcontratar.hidden = !estado?.subcontratar;
       if (!estado) {
         caja.hidden = true;
         if (boton) boton.hidden = true;
@@ -148,9 +163,19 @@ export function creaHudAgricultura({ tactil }) {
         if (riego?.regando) partes.push(`<span class="riego">regando ${fmt(riego.cubierto * 100, 0)} %</span>`);
         html += `<div class="parcela">${partes.join(' · ')}</div>`;
       }
+      if (estado.subcontratar) html += `<div class="subcontratar">Parcela tuya · ${conTeclado ? 'B' : 'botón del tractor'}: subcontratar el trabajo (lo acaba un tractorista)</div>`;
       if (dia != null) html += `<div class="parcela">${iconoHtml('calendario', 16)}Día ${dia} de cultivo · el siguiente en ${minutosParaManana} min</div>`;
       if (html !== ultimo) { caja.innerHTML = html; ultimo = html; }
       caja.hidden = false;
+    },
+    // Trabajo subcontratado: null o { ref, progreso (0…1), fase }
+    subcontrata(e) {
+      if (!e) { cajaBot.hidden = true; ultimoBot = ''; return; }
+      const texto = e.fase === 'trabajo'
+        ? `${iconoHtml('tractor', 18)}Tractorista en la ${e.ref} · ${fmt(e.progreso * 100, 0)} %`
+        : `${iconoHtml('tractor', 18)}Tractorista: ha acabado la ${e.ref} y vuelve a la COPE`;
+      if (texto !== ultimoBot) { cajaBot.innerHTML = texto; ultimoBot = texto; }
+      cajaBot.hidden = false;
     },
     // Cosechadora: { bajado, velocidadKmh, conTeclado, tuboFuera, tolva: { kg, capacidad, nombre }, segando,
     //   descargando, rendimiento (kg/ha), parcela, cosechado (%), cultivo, dia, minutosParaManana }

@@ -159,7 +159,7 @@ window.addEventListener('resize', ajustaTamano);
 ajustaTamano();
 
 // --- Editor de personaje (PLAN_PERSONAJE.md). Ya no sale al empezar ni en la portada: solo se abre
-// desde los tres sitios del mapa marcados «Tu personaje» (src/config/entradas.js), en mitad de la
+// desde las tres peluquerías del mapa (src/config/entradas.js), en mitad de la
 // partida. Sin personaje guardado se juega con el de por defecto; con el último guardado, ese.
 // ?personaje (sin más) abre solo el editor, como herramienta; ?personaje=0 se mantiene por las
 // pruebas. Comparte el renderer: mientras está abierto, el juego espera.
