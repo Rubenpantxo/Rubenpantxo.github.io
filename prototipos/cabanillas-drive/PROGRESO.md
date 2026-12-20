@@ -705,3 +705,12 @@ Rubén mandó una captura con los dos frontones y los dos caminos de entrada. Lo
 - Con la calzada nueva se apartan a la acera las farolas (147), árboles (101) y señales que quedaban dentro, y se arriman al bordillo los coches aparcados (hasta 2,5 m). Los peatones andan por el centro de la acera medida (`assets/osm/aceras.json`, que escribe `11_suelo.py`). Las líneas de STOP llegan al bordillo nuevo.
 - Muros: las tapias del Catastro (`13_muros.py`, paso 3) ya no se ponen entre parcelas sin edificio salvo que el LiDAR las vea en el 70 % del tramo, y las que el LiDAR no ve solo a menos de 8 m de un edificio. De 20 km de tapias a 4,8 km: fuera las de solares, explanadas, campos y patios de naves.
 - Orden para regenerar: `13_muros` → `11_suelo` → `16_marcas_viales` → `npm run publica`.
+
+## Carga inicial más rápida (2026-12-20, a petición de Rubén)
+- Medido: el juego descargaba 38 MB y, mientras cargaba, dibujaba el pueblo a medio montar en cada fotograma detrás de la portada (que es opaca). Eso compilaba los sombreadores uno a uno y quitaba tiempo a la carga.
+- `main.js`: no se dibuja la escena mientras carga ni con la portada delante; antes de mostrar Saltar/Conducir/Fiestas se precompilan todos los sombreadores (`renderer.compileAsync`) y se dibuja un fotograma oculto, para que el botón no se congele.
+- `vite.config.js` (`comprimeBinarios`) escribe `.shz` (bytes reordenados + gzip, sin pérdida) de `terrain.u16` (4,0 → 2,3 MB), `tejados.bin` (1,9 → 0,8) y `horizonte.f32` (0,6 → 0,2). Los lee `src/datos/binarioComprimido.js`; si faltan o el navegador no sabe descomprimir, lee el original.
+- `terreno.js`: `terrain.json` y las alturas se piden a la vez.
+- `calidad.js`: la estimación de la barra pasa a 35 MB (alta/media) y 22 MB (baja), lo que se descarga de verdad.
+- Prueba local (HTTP/2, 30 Mbit/s, gráfica por software): de 57 s a 24 s hasta que salen los botones; los tres modos arrancan bien.
+- Siguiente paso posible: cargar en segundo plano lo que no hace falta para empezar (peatones, coches del tráfico, horizonte, hierba: unos 11 MB).
