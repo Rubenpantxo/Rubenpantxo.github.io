@@ -1,0 +1,1 @@
+export{r as MeshoptSimplifier}from"./librerias-xAqiJ9Va.js";

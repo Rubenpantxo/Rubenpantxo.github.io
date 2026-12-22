@@ -756,3 +756,17 @@ Solo cambia la calidad «baja» (móvil), salvo las texturas de fachadas y carte
 - **Fuera de presupuesto todavía:** llamadas (218; límite 100) y memoria de texturas (62 MB; límite 50). Es trabajo de la Fase 3.
 - **Pruebas:** choques, COPE, salto y fiestas, bien en baja y alta. Corregido el error al cerrar el juego mientras cargaba la agricultura, que hacía fallar a ratos la del salto.
 - **Visto de paso, ya estaba:** algunos coches aparcados (`coche43`) no tienen neumáticos, y los `_lejos` de escritorio tienen la carrocería rota.
+
+## Optimización, Fase 3: menos llamadas de dibujo (2026-12-22, a petición de Rubén)
+Mismo aspecto: fotos en 8 puntos de la ruta, antes y después, en baja y alta. Salvo las motas de las ventanas (abajo).
+- **Lo fijo, en una sola malla** (`src/escena/fijos.js`): casas, señales, bordillos, farolas y mobiliario, con sus texturas en capas.
+- **Lotes** (`src/escena/lotes.js`, `moviles.js`): coches aparcados y tráfico, árboles, maquinaria y coche del jugador.
+- **Sin tirones al empezar:** los sombreadores se compilan para el destino en que se dibujan, la carga dibuja a escondidas alrededor de la salida, y la maquinaria de la COPE se monta por turnos (`src/juego/turnos.js`) y se enseña cuando está lista.
+- **Memoria:** las texturas que pinta el juego se comprimen al cargar en un proceso aparte (`src/escena/comprime.js`: ETC en móvil, BC1 en ordenador); los edificios ocupan un tercio menos por vértice; se suelta la copia en memoria de lo que ya está en la gráfica.
+- **Zonas:** los edificios con detalle ya se construían y soltaban por zonas. `tools/prueba_zonas.mjs` comprueba que ir y volver tres veces de punta a punta no acumula memoria.
+- **Corregido:** en algunas gráficas las ventanas de las fachadas salían con motas (redondeo entre vértices). Visto con la gráfica por software; ya pasaba antes.
+- **Medido** (`docs/perf-fase3.json`, media y máximo del recorrido): móvil emulado, 208 → 50 llamadas (máx. 55), 268.000 → 241.000 triángulos (máx. 304.000), 57 → 50 MB de texturas. Escritorio, 460 → 100 llamadas (máx. 157), 3,00 → 2,14 M triángulos (máx. 2,68 M), 1.026 → 888 MB de texturas. Parón mayor en el primer giro: escritorio 2.181 → 62 ms; móvil emulado 106 → 40 ms.
+- **A cambio:** la carga en móvil emulado sube de 9,4 a 10,9 s; en escritorio baja de 16,0 a 14,6 s.
+- **Fuera de presupuesto todavía:** en escritorio, la memoria de texturas (888 MB; límite 150) y los picos de triángulos (2,68 M; límite 2,5). Las texturas de escritorio siguen en WebP.
+- **No hecho del plan, y por qué:** terreno, física y texturas del suelo no se cargan por zonas (el pueblo cabe entero en el presupuesto de móvil); InstancedMesh2 y three-mesh-bvh no han hecho falta; la profundidad invertida no se ha activado (el lienzo del móvil es de 24 bits enteros y ahí no mejora) ni se ha probado; sombras en cascada, LightProbeGrid y WebGPU/TSL cambian el aspecto o el motor entero: fase propia.
+- **Pruebas:** choques, COPE, salto, fiestas y zonas, bien en baja y alta. Versión compilada, también sin el conversor KTX2. **Falta un teléfono real.**
