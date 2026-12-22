@@ -51,10 +51,22 @@ function trimeshEdificio(anillos, y0, y1) {
   return RAPIER.ColliderDesc.trimesh(new Float32Array(vertices), new Uint32Array(indices));
 }
 
+// Rapier 0.21 repasa en JavaScript TODOS los cuerpos y colisionadores (más de 10 000) después de cada
+// paso, activos o no. Solo sirve para enterarse de lo que crea o parte un cuerpo blando, y el juego no
+// tiene ninguno: lo que se crea o se quita con createX/removeX ya se apunta en el momento. Se salta el
+// repaso mientras no haya cuerpos blandos; la simulación no cambia (tools/prueba_choques.mjs)
+export function sinRepasoPorPaso(mundo) {
+  const repasa = mundo.mapNewSoftBodies;
+  mundo.mapNewSoftBodies = function mapNewSoftBodies() {
+    if (this.softBodies.len() > 0) repasa.call(this);
+  };
+}
+
 export async function creaFisica(terreno, geoEdificios) {
   await RAPIER.init();
   const mundo = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   mundo.timestep = PASO_FISICA;
+  sinRepasoPorPaso(mundo);
 
   // --- Terreno: Rapier pide la matriz de alturas por columnas (filas = Z, columnas = X)
   const { filas, columnas } = terreno.meta;
