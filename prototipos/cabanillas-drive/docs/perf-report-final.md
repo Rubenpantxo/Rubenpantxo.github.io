@@ -21,7 +21,7 @@ Fase 0 frente a Fase 4, con el mismo recorrido de 20 s, la misma herramienta y e
 | 75 % menos de memoria de texturas | Cumplida en móvil (83 %). **No** en escritorio (65 %) |
 | Sin fugas tras 3 vueltas | Cumplida: mallas, texturas y memoria de JavaScript estables (`tools/prueba_zonas.mjs`); en 22 vueltas (calidad baja) la memoria se queda plana |
 | 16,6 ms por fotograma en móvil emulado, sin tareas largas | **Casi**: 17,8 ms de media y 5 tareas largas (la mayor, 106 ms) con la traza grabando |
-| Recorrido en verde en Chromium y WebKit | Bien en Chrome y Edge. **WebKit y Firefox, sin probar**: no están instalados |
+| Recorrido en verde en Chromium y WebKit | Cumplida: bien en Chrome, Edge y WebKit 27.2 (el de Playwright para Windows), en calidad baja y alta. **Firefox, sin probar** |
 | Revisión del recorrido en vídeo | 246 capturas seguidas en cada calidad, sin costuras, saltos ni parpadeos. La revisó Claude, no Gemini |
 
 ## Frente al presupuesto de AGENTS.md
@@ -32,6 +32,7 @@ Fase 0 frente a Fase 4, con el mismo recorrido de 20 s, la misma herramienta y e
 ## Qué falta por comprobar
 
 - Un teléfono real: fluidez, calentamiento y memoria.
-- Safari y Firefox: `node tools/prueba_navegadores.mjs <carpeta> webkit|firefox bajo|alto`, con esos navegadores de Playwright instalados.
+- Firefox: `node tools/prueba_navegadores.mjs <carpeta> firefox bajo|alto`. Norton puso en cuarentena el `firefox.exe` de Playwright (IDP.Generic) durante la prueba, así que no hay resultado.
+- Safari en un iPhone o un Mac: el WebKit probado comparte motor, pero no es Safari.
 
 Datos completos: `perf-baseline.json`, `perf-fase2.json`, `perf-fase3.json` y `perf-fase4.json`.
