@@ -26,6 +26,7 @@
     "@dimforge/rapier3d-compat": "^0.21.0",
     "n8ao": "^2.1.0",
     "postprocessing": "^6.39.6",
+    "stats-gl": "^4.2.3",
     "three": "^0.187.0"
   },
   "devDependencies": {

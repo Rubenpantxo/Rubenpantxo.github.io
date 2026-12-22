@@ -244,6 +244,15 @@ function gobiernaResolucion(dtReal) {
 if (import.meta.env.DEV) window.__resolucion = () => proporcion;
 ui.proporcionPixeles = () => proporcion / proporcionMax;
 
+// Telemetría de rendimiento (panel de stats-gl y window.__PERF_TELEMETRY__): solo con ?debug=1
+let telemetria = null;
+if (parametros.get('debug') === '1') {
+  import('./telemetria/telemetria.js')
+    .then(({ creaTelemetria }) => creaTelemetria({ renderer, gpu, calidad: CALIDAD }))
+    .then((t) => { telemetria = t; })
+    .catch((error) => console.warn('[telemetría] no se pudo activar', error));
+}
+
 renderer.setAnimationLoop(() => {
   const dtReal = reloj.getDelta();
   const dt = Math.min(dtReal, 0.1);
@@ -258,10 +267,12 @@ renderer.setAnimationLoop(() => {
   }
   // Tampoco con la portada delante ya cargado (esperando a Saltar, Conducir o Fiestas): no se ve
   if (!dibujaEscena || (esJuego && pantallas.estado === 'inicio')) return;
+  telemetria?.empieza();
   gobiernaResolucion(dtReal);
   actualiza(dt);
   ciclo.actualiza(dt);
   render.render();
+  telemetria?.termina();
 });
 
 modo({ renderer, escena, camara, ui, ciclo, render })

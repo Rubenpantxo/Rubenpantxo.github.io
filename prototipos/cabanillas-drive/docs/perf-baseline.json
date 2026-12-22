@@ -1,0 +1,1849 @@
+{
+ "fase": 0,
+ "fecha": "2026-12-22",
+ "commitBase": "abd915b",
+ "equipo": {
+  "gpu": "AMD Radeon RX 6700 XT (controlador 32.0.21045.35002)",
+  "cpu": "AMD Ryzen 9 3900X",
+  "ramGB": 32,
+  "monitor": "1920×1080 a 165 Hz",
+  "so": "Windows 11 Pro 10.0.26300"
+ },
+ "versiones": {
+  "three": "0.187.0",
+  "rapier": "0.21.0",
+  "postprocessing": "6.39.6",
+  "n8ao": "2.1.0",
+  "vite": "8.4.0",
+  "stats-gl": "4.2.3",
+  "gltf-transform": "4.5.1",
+  "chrome-devtools-mcp": "1.17.0"
+ },
+ "metodo": [
+  "Servidor de desarrollo de Vite con los assets publicados en juegos/cabanillas-drive/assets.",
+  "tools/mide_rendimiento.mjs: el coche va sobre raíl a 12 m/s por la misma calle; tráfico, peatones, física y cámara activos.",
+  "Las cifras de referencia son las del recorrido sin traza: grabarla frena el juego.",
+  "cpuMs es el tiempo de JavaScript del fotograma completo (física, lógica y dibujo). gpuMs sale de EXT_disjoint_timer_query.",
+  "memoriaGpu suma lo que el juego reserva por WebGL; no incluye lo que reservan el navegador y el controlador.",
+  "otrasRondas: repeticiones de la misma medición. En el preset móvil los tiempos varían mucho (11 a 15 FPS) por la CPU ralentizada; llamadas y triángulos son estables.",
+  "La resolución dinámica del juego estaba activa: ver dpr y lienzo."
+ ],
+ "noMedido": [
+  "Ningún teléfono real.",
+  "iOS/Safari ni Firefox.",
+  "Salto, fiestas y agricultura en marcha."
+ ],
+ "perfiles": {
+  "escritorio": {
+   "origen": "Medido en el PC de Rubén con su gráfica real.",
+   "calidad": "alto",
+   "emulacion": {
+    "calidad": "alto",
+    "viewport": "1920x1080x1"
+   },
+   "entorno": {
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6700 XT (0x000073DF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gpuMedible": true,
+    "calidad": "alto",
+    "navegador": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "nucleos": 24,
+    "ventana": [
+     1920,
+     1080
+    ],
+    "dprPantalla": 1,
+    "three": "187"
+   },
+   "cargaServidorDesarrolloS": 16.306,
+   "ruta": {
+    "largoM": 298,
+    "puntos": 8,
+    "desde": [
+     120.76,
+     1.93
+    ],
+    "hasta": [
+     -177.32,
+     12.89
+    ],
+    "segundos": 20,
+    "velocidadMs": 12
+   },
+   "recorrido20s": {
+    "segundos": 20.01,
+    "fotogramas": 890,
+    "fpsMedio": 44.5,
+    "fotogramaMs": {
+     "media": 22.47,
+     "p50": 21.9,
+     "p95": 27.6,
+     "p99": 30.4,
+     "max": 36.7
+    },
+    "fotogramasMasDe16ms": 889,
+    "fotogramasMasDe50ms": 0,
+    "cpuMs": {
+     "media": 21.4,
+     "p50": 20.8,
+     "p95": 26.5,
+     "p99": 28.6,
+     "max": 35.6
+    },
+    "gpuMs": {
+     "media": 14.75,
+     "p50": 14.34,
+     "p95": 18.11,
+     "max": 27.91
+    },
+    "llamadas": {
+     "media": 1869.04,
+     "p50": 1856,
+     "p95": 2144,
+     "p99": 2165,
+     "max": 2165
+    },
+    "triangulos": {
+     "media": 5332561,
+     "p50": 5338199,
+     "p95": 6134197,
+     "p99": 6199711,
+     "max": 6210563
+    },
+    "llamadasSombras": {
+     "media": 380.71,
+     "p50": 385,
+     "p95": 442,
+     "p99": 446,
+     "max": 447
+    },
+    "triangulosSombras": {
+     "media": 1294009.24,
+     "p50": 1313372,
+     "p95": 1463805,
+     "p99": 1479364,
+     "max": 1479364
+    },
+    "geometrias": 1015,
+    "texturas": 320,
+    "programas": 151,
+    "dpr": 0.75,
+    "lienzo": [
+     1440,
+     810
+    ],
+    "heapJsMB": 327.8,
+    "resolucionFinal": 0.75
+   },
+   "otrasRondas": [
+    {
+     "fpsMedio": 43.3,
+     "fotogramaMs": 23.11,
+     "cpuMs": 22.03,
+     "gpuMs": 15.08,
+     "llamadas": 1875.12,
+     "triangulos": 5302232
+    }
+   ],
+   "recorrido20sConTraza": {
+    "fpsMedio": 36.8,
+    "fotogramaMs": {
+     "media": 27.19,
+     "p50": 26.1,
+     "p95": 31.2,
+     "p99": 33.8,
+     "max": 627.9
+    },
+    "cpuMs": {
+     "media": 26.16,
+     "p50": 24.4,
+     "p95": 29.4,
+     "p99": 32.7,
+     "max": 620.8
+    }
+   },
+   "traza": {
+    "MB": 27.3,
+    "eventos": 434718,
+    "hiloPrincipalMs": 27014,
+    "procesoGpuMs": 12015,
+    "tareasLargas": 2,
+    "tareaMasLargaMs": 622.8,
+    "bloqueoMs": 1008,
+    "recoleccionBasuraMs": 61,
+    "fotogramaJsMs": 25992
+   },
+   "heapBase": {
+    "momento": "después de los dos recorridos",
+    "totalMB": 357.6,
+    "v8MB": 65.1,
+    "nativoMB": 292.5,
+    "typedArraysMB": 241.1,
+    "archivoMB": 179.5
+   },
+   "memoriaGpu": {
+    "texturasMB": 1145.4,
+    "nTexturas": 322,
+    "buferesMB": 164.9,
+    "nBuferes": 3770,
+    "renderbuffersMB": 169.4,
+    "mayores": [
+     {
+      "px": "2048x2048",
+      "niveles": 1,
+      "MB": 96
+     },
+     {
+      "px": "4096x4096",
+      "niveles": 1,
+      "MB": 64
+     },
+     {
+      "px": "4096x4096",
+      "niveles": 1,
+      "MB": 64
+     },
+     {
+      "px": "3000x2800",
+      "niveles": 12.550746785383243,
+      "MB": 42.7
+     },
+     {
+      "px": "4096x2048",
+      "niveles": 13,
+      "MB": 42.7
+     },
+     {
+      "px": "4096x2048",
+      "niveles": 13,
+      "MB": 42.7
+     },
+     {
+      "px": "3000x2800",
+      "niveles": 1,
+      "MB": 32
+     },
+     {
+      "px": "3000x2800",
+      "niveles": 1,
+      "MB": 32
+     },
+     {
+      "px": "2048x2048",
+      "niveles": 12,
+      "MB": 21.3
+     },
+     {
+      "px": "512x512",
+      "niveles": 1,
+      "MB": 16
+     },
+     {
+      "px": "1500x1400",
+      "niveles": 11.550746785383243,
+      "MB": 10.7
+     },
+     {
+      "px": "1500x1400",
+      "niveles": 11.550746785383243,
+      "MB": 10.7
+     }
+    ],
+    "formatosSinTabla": {}
+   },
+   "desglose": {
+    "puntos": 3,
+    "transmision": {
+     "materiales": [
+      "Paint Gloss Grey #1",
+      "cristal.001",
+      "cristal",
+      "Paint Gloss Grey #2",
+      "Paint Textured Red #1",
+      "Paint Gloss Grey #1",
+      "Material.007",
+      "Material.007"
+     ],
+     "llamadas": 616,
+     "triangulos": 1548521
+    },
+    "llamadas": 1977,
+    "triangulos": 5148034,
+    "grupos": [
+     {
+      "grupo": "coches_aparcados",
+      "llamadas": 711,
+      "triangulos": 1406282
+     },
+     {
+      "grupo": "raizAgricultura",
+      "llamadas": 307,
+      "triangulos": 57317
+     },
+     {
+      "grupo": "trafico",
+      "llamadas": 138,
+      "triangulos": 80373
+     },
+     {
+      "grupo": "casas",
+      "llamadas": 123,
+      "triangulos": 231005
+     },
+     {
+      "grupo": "coche_jugador",
+      "llamadas": 108,
+      "triangulos": 134958
+     },
+     {
+      "grupo": "mundo",
+      "llamadas": 81,
+      "triangulos": 1189392
+     },
+     {
+      "grupo": "elementos_osm",
+      "llamadas": 60,
+      "triangulos": 43204
+     },
+     {
+      "grupo": "cosechadora_nh_cx790_jugador",
+      "llamadas": 60,
+      "triangulos": 40480
+     },
+     {
+      "grupo": "cosechadora_jugador",
+      "llamadas": 60,
+      "triangulos": 31936
+     },
+     {
+      "grupo": "cosechadora_claas_lexion7700_jugador",
+      "llamadas": 60,
+      "triangulos": 37936
+     },
+     {
+      "grupo": "tractor_fendt_516_jugador",
+      "llamadas": 58,
+      "triangulos": 30324
+     },
+     {
+      "grupo": "tractor_jd_6r250_jugador",
+      "llamadas": 58,
+      "triangulos": 30548
+     },
+     {
+      "grupo": "tractor_jugador",
+      "llamadas": 56,
+      "triangulos": 30324
+     },
+     {
+      "grupo": "arboles",
+      "llamadas": 52,
+      "triangulos": 781705
+     },
+     {
+      "grupo": "tractor_nh_t7_300_jugador",
+      "llamadas": 52,
+      "triangulos": 28163
+     },
+     {
+      "grupo": "tractor_case_magnum_400_jugador",
+      "llamadas": 50,
+      "triangulos": 26568
+     },
+     {
+      "grupo": "peatones",
+      "llamadas": 14,
+      "triangulos": 164539
+     },
+     {
+      "grupo": "entradas",
+      "llamadas": 13,
+      "triangulos": 4623
+     },
+     {
+      "grupo": "farolas",
+      "llamadas": 12,
+      "triangulos": 134736
+     },
+     {
+      "grupo": "Points",
+      "llamadas": 12,
+      "triangulos": 0
+     },
+     {
+      "grupo": "marcas_viales",
+      "llamadas": 11,
+      "triangulos": 326474
+     },
+     {
+      "grupo": "muros",
+      "llamadas": 10,
+      "triangulos": 131642
+     },
+     {
+      "grupo": "singulares",
+      "llamadas": 6,
+      "triangulos": 23040
+     },
+     {
+      "grupo": "horizonte",
+      "llamadas": 4,
+      "triangulos": 619376
+     },
+     {
+      "grupo": "carteles",
+      "llamadas": 4,
+      "triangulos": 164
+     },
+     {
+      "grupo": "particulas_labranza",
+      "llamadas": 4,
+      "triangulos": 0
+     },
+     {
+      "grupo": "hierba",
+      "llamadas": 2,
+      "triangulos": 59072
+     },
+     {
+      "grupo": "canal",
+      "llamadas": 2,
+      "triangulos": 3328
+     }
+    ]
+   },
+   "frentePresupuesto": {
+    "llamadas": {
+     "medido": 1869,
+     "limite": 250,
+     "veces": 7.5
+    },
+    "triangulos": {
+     "medido": 5332561,
+     "limite": 2500000,
+     "veces": 2.1
+    },
+    "texturasMB": {
+     "medido": 1145.4,
+     "limite": 150,
+     "veces": 7.6
+    },
+    "fotogramaMs": {
+     "medido": 22.47,
+     "limite": 16.6,
+     "veces": 1.4
+    }
+   }
+  },
+  "movil": {
+   "origen": "EMULADO en el mismo PC: pantalla, táctil, agente de usuario y CPU 4 veces más lenta. La gráfica es la del PC: los tiempos de GPU, los FPS y la memoria no equivalen a los de un teléfono. Llamadas y triángulos sí son los que pide la calidad «bajo».",
+   "calidad": "bajo",
+   "emulacion": {
+    "calidad": "bajo",
+    "viewport": "412x915x2.625,mobile,touch",
+    "cpu": 4,
+    "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36"
+   },
+   "entorno": {
+    "gpu": "ANGLE (AMD, AMD Radeon RX 6700 XT (0x000073DF) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "gpuMedible": true,
+    "calidad": "bajo",
+    "navegador": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36",
+    "nucleos": 24,
+    "ventana": [
+     412,
+     915
+    ],
+    "dprPantalla": 2.625,
+    "three": "187"
+   },
+   "cargaServidorDesarrolloS": 10.763,
+   "ruta": {
+    "largoM": 298,
+    "puntos": 8,
+    "desde": [
+     120.76,
+     1.93
+    ],
+    "hasta": [
+     -177.32,
+     12.89
+    ],
+    "segundos": 20,
+    "velocidadMs": 12
+   },
+   "recorrido20s": {
+    "segundos": 20.02,
+    "fotogramas": 227,
+    "fpsMedio": 11.3,
+    "fotogramaMs": {
+     "media": 88.24,
+     "p50": 82.1,
+     "p95": 100.7,
+     "p99": 214.7,
+     "max": 904.7
+    },
+    "fotogramasMasDe16ms": 226,
+    "fotogramasMasDe50ms": 226,
+    "cpuMs": {
+     "media": 81.11,
+     "p50": 74.7,
+     "p95": 91.6,
+     "p99": 209.4,
+     "max": 895.2
+    },
+    "gpuMs": {
+     "media": 27.9,
+     "p50": 23.55,
+     "p95": 35.28,
+     "max": 590.17
+    },
+    "llamadas": {
+     "media": 586.94,
+     "p50": 600,
+     "p95": 680,
+     "p99": 816,
+     "max": 816
+    },
+    "triangulos": {
+     "media": 1434379.13,
+     "p50": 1479108,
+     "p95": 1592300,
+     "p99": 2034432,
+     "max": 2048926
+    },
+    "llamadasSombras": {
+     "media": 137.72,
+     "p50": 140,
+     "p95": 195,
+     "p99": 195,
+     "max": 195
+    },
+    "triangulosSombras": {
+     "media": 487229.54,
+     "p50": 508476,
+     "p95": 584458,
+     "p99": 602476,
+     "max": 605978
+    },
+    "geometrias": 633,
+    "texturas": 157,
+    "programas": 166,
+    "dpr": 0.6000000000000001,
+    "lienzo": [
+     247,
+     549
+    ],
+    "heapJsMB": 342.8,
+    "resolucionFinal": 0.6000000000000001
+   },
+   "otrasRondas": [
+    {
+     "fpsMedio": 14.9,
+     "fotogramaMs": 66.98,
+     "cpuMs": 60.72,
+     "gpuMs": 21.86,
+     "llamadas": 611.24,
+     "triangulos": 1484379
+    },
+    {
+     "fpsMedio": 13.5,
+     "fotogramaMs": 73.85,
+     "cpuMs": 67.2,
+     "gpuMs": 23.27
+    }
+   ],
+   "recorrido20sConTraza": {
+    "fpsMedio": 9.7,
+    "fotogramaMs": {
+     "media": 103.14,
+     "p50": 96.6,
+     "p95": 127.3,
+     "p99": 238.4,
+     "max": 500.1
+    },
+    "cpuMs": {
+     "media": 91.73,
+     "p50": 86.3,
+     "p95": 112.7,
+     "p99": 225,
+     "max": 485.4
+    }
+   },
+   "traza": {
+    "MB": 21.3,
+    "eventos": 275937,
+    "hiloPrincipalMs": 45311,
+    "procesoGpuMs": 4854,
+    "tareasLargas": 415,
+    "tareaMasLargaMs": 595.1,
+    "bloqueoMs": 24283,
+    "recoleccionBasuraMs": 129,
+    "fotogramaJsMs": 42926
+   },
+   "heapBase": {
+    "momento": "después de los dos recorridos",
+    "totalMB": 306.4,
+    "v8MB": 54.3,
+    "nativoMB": 252.2,
+    "typedArraysMB": 202,
+    "archivoMB": 152.1
+   },
+   "memoriaGpu": {
+    "texturasMB": 262.8,
+    "nTexturas": 160,
+    "buferesMB": 124.7,
+    "nBuferes": 2450,
+    "renderbuffersMB": 15,
+    "mayores": [
+     {
+      "px": "2048x1024",
+      "niveles": 12,
+      "MB": 10.7
+     },
+     {
+      "px": "2048x792",
+      "niveles": 12,
+      "MB": 8.2
+     },
+     {
+      "px": "512x512",
+      "niveles": 1,
+      "MB": 6
+     },
+     {
+      "px": "2048x512",
+      "niveles": 12,
+      "MB": 5.3
+     },
+     {
+      "px": "1024x1024",
+      "niveles": 11,
+      "MB": 5.3
+     },
+     {
+      "px": "1024x1024",
+      "niveles": 11,
+      "MB": 5.3
+     },
+     {
+      "px": "1024x1024",
+      "niveles": 11,
+      "MB": 5.3
+     },
+     {
+      "px": "1024x1024",
+      "niveles": 11,
+      "MB": 5.3
+     },
+     {
+      "px": "1024x1024",
+      "niveles": 11,
+      "MB": 5.3
+     },
+     {
+      "px": "1024x1024",
+      "niveles": 11,
+      "MB": 5.3
+     },
+     {
+      "px": "1024x1024",
+      "niveles": 11,
+      "MB": 5.3
+     },
+     {
+      "px": "1024x1024",
+      "niveles": 11,
+      "MB": 5.3
+     }
+    ],
+    "formatosSinTabla": {}
+   },
+   "desglose": {
+    "puntos": 3,
+    "transmision": {
+     "materiales": [
+      "Paint Gloss Grey #1",
+      "cristal.001",
+      "cristal",
+      "Paint Gloss Grey #2",
+      "Paint Textured Red #1",
+      "Paint Gloss Grey #1",
+      "Material.007",
+      "Material.007"
+     ],
+     "llamadas": 0,
+     "triangulos": 0
+    },
+    "llamadas": 809,
+    "triangulos": 1959878,
+    "grupos": [
+     {
+      "grupo": "trafico",
+      "llamadas": 285,
+      "triangulos": 633295
+     },
+     {
+      "grupo": "raizAgricultura",
+      "llamadas": 212,
+      "triangulos": 38573
+     },
+     {
+      "grupo": "casas",
+      "llamadas": 89,
+      "triangulos": 167884
+     },
+     {
+      "grupo": "coches_aparcados",
+      "llamadas": 81,
+      "triangulos": 169538
+     },
+     {
+      "grupo": "elementos_osm",
+      "llamadas": 36,
+      "triangulos": 36247
+     },
+     {
+      "grupo": "arboles",
+      "llamadas": 33,
+      "triangulos": 158477
+     },
+     {
+      "grupo": "coche_jugador",
+      "llamadas": 32,
+      "triangulos": 119963
+     },
+     {
+      "grupo": "cosechadora_claas_lexion7700_jugador",
+      "llamadas": 32,
+      "triangulos": 31549
+     },
+     {
+      "grupo": "cosechadora_jugador",
+      "llamadas": 32,
+      "triangulos": 26549
+     },
+     {
+      "grupo": "cosechadora_nh_cx790_jugador",
+      "llamadas": 32,
+      "triangulos": 33669
+     },
+     {
+      "grupo": "mundo",
+      "llamadas": 30,
+      "triangulos": 333083
+     },
+     {
+      "grupo": "tractor_jugador",
+      "llamadas": 24,
+      "triangulos": 21596
+     },
+     {
+      "grupo": "tractor_fendt_516_jugador",
+      "llamadas": 24,
+      "triangulos": 21596
+     },
+     {
+      "grupo": "tractor_jd_6r250_jugador",
+      "llamadas": 24,
+      "triangulos": 21756
+     },
+     {
+      "grupo": "tractor_nh_t7_300_jugador",
+      "llamadas": 24,
+      "triangulos": 21756
+     },
+     {
+      "grupo": "tractor_case_magnum_400_jugador",
+      "llamadas": 24,
+      "triangulos": 22076
+     },
+     {
+      "grupo": "farolas",
+      "llamadas": 11,
+      "triangulos": 119765
+     },
+     {
+      "grupo": "Points",
+      "llamadas": 10,
+      "triangulos": 0
+     },
+     {
+      "grupo": "muros",
+      "llamadas": 7,
+      "triangulos": 116284
+     },
+     {
+      "grupo": "marcas_viales",
+      "llamadas": 6,
+      "triangulos": 281703
+     },
+     {
+      "grupo": "entradas",
+      "llamadas": 6,
+      "triangulos": 2054
+     },
+     {
+      "grupo": "singulares",
+      "llamadas": 5,
+      "triangulos": 19200
+     },
+     {
+      "grupo": "peatones",
+      "llamadas": 4,
+      "triangulos": 41282
+     },
+     {
+      "grupo": "horizonte",
+      "llamadas": 3,
+      "triangulos": 129333
+     },
+     {
+      "grupo": "particulas_labranza",
+      "llamadas": 3,
+      "triangulos": 0
+     },
+     {
+      "grupo": "hierba",
+      "llamadas": 2,
+      "triangulos": 4378
+     },
+     {
+      "grupo": "canal",
+      "llamadas": 2,
+      "triangulos": 2773
+     },
+     {
+      "grupo": "carteles",
+      "llamadas": 2,
+      "triangulos": 134
+     }
+    ]
+   },
+   "frentePresupuesto": {
+    "llamadas": {
+     "medido": 587,
+     "limite": 100,
+     "veces": 5.9
+    },
+    "triangulos": {
+     "medido": 1434379,
+     "limite": 350000,
+     "veces": 4.1
+    },
+    "texturasMB": {
+     "medido": 262.8,
+     "limite": 50,
+     "veces": 5.3
+    },
+    "fotogramaMs": {
+     "medido": 88.24,
+     "limite": 16.6,
+     "veces": 5.3
+    }
+   }
+  }
+ },
+ "assets": {
+  "herramienta": "gltf-transform inspect",
+  "resumen": {
+   "archivosJuego": 55,
+   "MB": 22.9,
+   "triangulos": 1437718,
+   "texturasGpuMB": 322.1,
+   "conMeshopt": 55,
+   "conKtx2": 0,
+   "conWebp": 23,
+   "conTransmision": [
+    "coches/challenger.glb",
+    "coches/challenger_lejos.glb",
+    "coches/maxus.glb",
+    "coches/maxus_lejos.glb"
+   ],
+   "nodosColliderWheelTrigger": 0
+  },
+  "juego": [
+   {
+    "archivo": "arboles/arboles.glb",
+    "MB": 0.89,
+    "mallas": 18,
+    "primitivas": 18,
+    "triangulos": 20262,
+    "materiales": 12,
+    "texturas": 12,
+    "formatos": "image/webp",
+    "resoluciones": "512x512 256x512 512x128",
+    "vramMB": 13.7,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "cabanillas.glb",
+    "MB": 11.41,
+    "mallas": 16,
+    "primitivas": 16,
+    "triangulos": 656758,
+    "materiales": 16,
+    "texturas": 16,
+    "formatos": "image/webp",
+    "resoluciones": "1500x1400",
+    "vramMB": 170.9,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "cabanillas_bajo.glb",
+    "MB": 3.74,
+    "mallas": 16,
+    "primitivas": 16,
+    "triangulos": 281394,
+    "materiales": 16,
+    "texturas": 16,
+    "formatos": "image/webp",
+    "resoluciones": "768x716",
+    "vramMB": 44.7,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/bmw.glb",
+    "MB": 0.19,
+    "mallas": 1,
+    "primitivas": 45,
+    "triangulos": 9132,
+    "materiales": 35,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/bmw_lejos.glb",
+    "MB": 0.07,
+    "mallas": 1,
+    "primitivas": 32,
+    "triangulos": 1500,
+    "materiales": 30,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/byd.glb",
+    "MB": 0.15,
+    "mallas": 1,
+    "primitivas": 22,
+    "triangulos": 10984,
+    "materiales": 18,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_emissive_strength, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/byd_lejos.glb",
+    "MB": 0.08,
+    "mallas": 1,
+    "primitivas": 18,
+    "triangulos": 4607,
+    "materiales": 15,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/challenger.glb",
+    "MB": 0.18,
+    "mallas": 1,
+    "primitivas": 8,
+    "triangulos": 9354,
+    "materiales": 8,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_ior, KHR_materials_specular, KHR_materials_transmission, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/challenger_lejos.glb",
+    "MB": 0.03,
+    "mallas": 1,
+    "primitivas": 7,
+    "triangulos": 1542,
+    "materiales": 7,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_ior, KHR_materials_specular, KHR_materials_transmission, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/civil05.glb",
+    "MB": 0.09,
+    "mallas": 1,
+    "primitivas": 9,
+    "triangulos": 9274,
+    "materiales": 3,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/civil05_lejos.glb",
+    "MB": 0.03,
+    "mallas": 1,
+    "primitivas": 9,
+    "triangulos": 1488,
+    "materiales": 3,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/cls.glb",
+    "MB": 0.1,
+    "mallas": 1,
+    "primitivas": 25,
+    "triangulos": 11269,
+    "materiales": 20,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/cls_lejos.glb",
+    "MB": 0.04,
+    "mallas": 1,
+    "primitivas": 15,
+    "triangulos": 3064,
+    "materiales": 13,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/coche14.glb",
+    "MB": 0.15,
+    "mallas": 1,
+    "primitivas": 10,
+    "triangulos": 9144,
+    "materiales": 10,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_ior, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/coche14_lejos.glb",
+    "MB": 0.04,
+    "mallas": 1,
+    "primitivas": 9,
+    "triangulos": 1444,
+    "materiales": 9,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_ior, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/coche43.glb",
+    "MB": 0.1,
+    "mallas": 1,
+    "primitivas": 14,
+    "triangulos": 10476,
+    "materiales": 12,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/coche43_lejos.glb",
+    "MB": 0.06,
+    "mallas": 1,
+    "primitivas": 9,
+    "triangulos": 3543,
+    "materiales": 8,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/gclass.glb",
+    "MB": 0.08,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 1524,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/gclass_lejos.glb",
+    "MB": 0.08,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 1500,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/gris.glb",
+    "MB": 0.09,
+    "mallas": 1,
+    "primitivas": 19,
+    "triangulos": 10593,
+    "materiales": 18,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/gris_lejos.glb",
+    "MB": 0.03,
+    "mallas": 1,
+    "primitivas": 16,
+    "triangulos": 1462,
+    "materiales": 16,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/kuga.glb",
+    "MB": 0.17,
+    "mallas": 1,
+    "primitivas": 12,
+    "triangulos": 8995,
+    "materiales": 10,
+    "texturas": 5,
+    "formatos": "image/webp",
+    "resoluciones": "128x128 512x512 64x128 512x256",
+    "vramMB": 2.8,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/kuga_lejos.glb",
+    "MB": 0.08,
+    "mallas": 1,
+    "primitivas": 10,
+    "triangulos": 1499,
+    "materiales": 9,
+    "texturas": 4,
+    "formatos": "image/webp",
+    "resoluciones": "128x128 512x512 512x256",
+    "vramMB": 2.8,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/landcruiser.glb",
+    "MB": 0.35,
+    "mallas": 5,
+    "primitivas": 45,
+    "triangulos": 44986,
+    "materiales": 19,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/maxus.glb",
+    "MB": 0.25,
+    "mallas": 1,
+    "primitivas": 29,
+    "triangulos": 22290,
+    "materiales": 20,
+    "texturas": 6,
+    "formatos": "image/webp",
+    "resoluciones": "91x109 63x68 460x475",
+    "vramMB": 1.3,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_materials_transmission, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/maxus_lejos.glb",
+    "MB": 0.03,
+    "mallas": 1,
+    "primitivas": 10,
+    "triangulos": 1500,
+    "materiales": 6,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "460x475",
+    "vramMB": 1.1,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_materials_transmission, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/tesla.glb",
+    "MB": 0.08,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 1500,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "coches/tesla_lejos.glb",
+    "MB": 0.08,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 1500,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_materials_specular, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/abonadora.glb",
+    "MB": 0.04,
+    "mallas": 7,
+    "primitivas": 12,
+    "triangulos": 2760,
+    "materiales": 7,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/arado.glb",
+    "MB": 0.06,
+    "mallas": 6,
+    "primitivas": 13,
+    "triangulos": 6500,
+    "materiales": 8,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/cosechadora.glb",
+    "MB": 0.15,
+    "mallas": 13,
+    "primitivas": 31,
+    "triangulos": 15932,
+    "materiales": 14,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_emissive_strength, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/cosechadora_claas_lexion7700.glb",
+    "MB": 0.17,
+    "mallas": 13,
+    "primitivas": 31,
+    "triangulos": 18932,
+    "materiales": 14,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_emissive_strength, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/cosechadora_nh_cx790.glb",
+    "MB": 0.19,
+    "mallas": 13,
+    "primitivas": 31,
+    "triangulos": 20204,
+    "materiales": 14,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_emissive_strength, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/cultivador.glb",
+    "MB": 0.06,
+    "mallas": 4,
+    "primitivas": 8,
+    "triangulos": 5408,
+    "materiales": 6,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/remolque.glb",
+    "MB": 0.03,
+    "mallas": 6,
+    "primitivas": 10,
+    "triangulos": 2824,
+    "materiales": 7,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/sembradora.glb",
+    "MB": 0.05,
+    "mallas": 8,
+    "primitivas": 15,
+    "triangulos": 4548,
+    "materiales": 9,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/tractor.glb",
+    "MB": 0.11,
+    "mallas": 11,
+    "primitivas": 27,
+    "triangulos": 12948,
+    "materiales": 11,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_emissive_strength, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/tractor_case_magnum_400.glb",
+    "MB": 0.12,
+    "mallas": 11,
+    "primitivas": 28,
+    "triangulos": 13236,
+    "materiales": 12,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_emissive_strength, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/tractor_fendt_516.glb",
+    "MB": 0.12,
+    "mallas": 11,
+    "primitivas": 28,
+    "triangulos": 12948,
+    "materiales": 12,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_emissive_strength, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/tractor_jd_6r250.glb",
+    "MB": 0.11,
+    "mallas": 11,
+    "primitivas": 28,
+    "triangulos": 13044,
+    "materiales": 12,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_emissive_strength, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "maquinaria/tractor_nh_t7_300.glb",
+    "MB": 0.11,
+    "mallas": 11,
+    "primitivas": 28,
+    "triangulos": 13044,
+    "materiales": 12,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_emissive_strength, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/h_camiseta.glb",
+    "MB": 0.21,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 9436,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/h_joven.glb",
+    "MB": 0.2,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 10995,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/h_maduro.glb",
+    "MB": 0.2,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 11089,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/h_mayor.glb",
+    "MB": 0.26,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 12239,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/h_polo.glb",
+    "MB": 0.22,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 12424,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/h_trabajo.glb",
+    "MB": 0.2,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 11082,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/m_deporte.glb",
+    "MB": 0.24,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 11943,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/m_elegante.glb",
+    "MB": 0.21,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 11065,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/m_joven.glb",
+    "MB": 0.3,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 13127,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/m_mayor.glb",
+    "MB": 0.26,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 14096,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/m_media.glb",
+    "MB": 0.21,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 11258,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "personas/m_verano.glb",
+    "MB": 0.27,
+    "mallas": 1,
+    "primitivas": 1,
+    "triangulos": 14314,
+    "materiales": 1,
+    "texturas": 1,
+    "formatos": "image/webp",
+    "resoluciones": "1024x1024",
+    "vramMB": 5.3,
+    "animaciones": 2,
+    "extensiones": "EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "salto/avion.glb",
+    "MB": 0.05,
+    "mallas": 25,
+    "primitivas": 25,
+    "triangulos": 7098,
+    "materiales": 10,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_materials_emissive_strength, KHR_mesh_quantization"
+   },
+   {
+    "archivo": "salto/mochila_paracaidas.glb",
+    "MB": 0.04,
+    "mallas": 30,
+    "primitivas": 30,
+    "triangulos": 2640,
+    "materiales": 9,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "EXT_meshopt_compression, KHR_mesh_quantization"
+   }
+  ],
+  "fuentes": [
+   {
+    "archivo": "modelos/maquinaria/abonadora.glb",
+    "MB": 0.15,
+    "mallas": 7,
+    "primitivas": 12,
+    "triangulos": 2760,
+    "materiales": 7,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "none"
+   },
+   {
+    "archivo": "modelos/maquinaria/arado.glb",
+    "MB": 0.25,
+    "mallas": 6,
+    "primitivas": 13,
+    "triangulos": 6500,
+    "materiales": 8,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "none"
+   },
+   {
+    "archivo": "modelos/maquinaria/cosechadora.glb",
+    "MB": 0.73,
+    "mallas": 13,
+    "primitivas": 31,
+    "triangulos": 15932,
+    "materiales": 14,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "KHR_materials_emissive_strength"
+   },
+   {
+    "archivo": "modelos/maquinaria/cosechadora_claas_lexion7700.glb",
+    "MB": 0.88,
+    "mallas": 13,
+    "primitivas": 31,
+    "triangulos": 18932,
+    "materiales": 14,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "KHR_materials_emissive_strength"
+   },
+   {
+    "archivo": "modelos/maquinaria/cosechadora_nh_cx790.glb",
+    "MB": 0.95,
+    "mallas": 13,
+    "primitivas": 31,
+    "triangulos": 20204,
+    "materiales": 14,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "KHR_materials_emissive_strength"
+   },
+   {
+    "archivo": "modelos/maquinaria/cultivador.glb",
+    "MB": 0.28,
+    "mallas": 4,
+    "primitivas": 8,
+    "triangulos": 5408,
+    "materiales": 6,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "none"
+   },
+   {
+    "archivo": "modelos/maquinaria/remolque.glb",
+    "MB": 0.12,
+    "mallas": 6,
+    "primitivas": 10,
+    "triangulos": 2824,
+    "materiales": 7,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "none"
+   },
+   {
+    "archivo": "modelos/maquinaria/sembradora.glb",
+    "MB": 0.21,
+    "mallas": 8,
+    "primitivas": 15,
+    "triangulos": 4548,
+    "materiales": 9,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "none"
+   },
+   {
+    "archivo": "modelos/maquinaria/tractor.glb",
+    "MB": 0.58,
+    "mallas": 11,
+    "primitivas": 27,
+    "triangulos": 12948,
+    "materiales": 11,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "KHR_materials_emissive_strength"
+   },
+   {
+    "archivo": "modelos/maquinaria/tractor_case_magnum_400.glb",
+    "MB": 0.59,
+    "mallas": 11,
+    "primitivas": 28,
+    "triangulos": 13236,
+    "materiales": 12,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "KHR_materials_emissive_strength"
+   },
+   {
+    "archivo": "modelos/maquinaria/tractor_fendt_516.glb",
+    "MB": 0.58,
+    "mallas": 11,
+    "primitivas": 28,
+    "triangulos": 12948,
+    "materiales": 12,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "KHR_materials_emissive_strength"
+   },
+   {
+    "archivo": "modelos/maquinaria/tractor_jd_6r250.glb",
+    "MB": 0.58,
+    "mallas": 11,
+    "primitivas": 28,
+    "triangulos": 13044,
+    "materiales": 12,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "KHR_materials_emissive_strength"
+   },
+   {
+    "archivo": "modelos/maquinaria/tractor_nh_t7_300.glb",
+    "MB": 0.58,
+    "mallas": 11,
+    "primitivas": 28,
+    "triangulos": 13044,
+    "materiales": 12,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "KHR_materials_emissive_strength"
+   },
+   {
+    "archivo": "modelos/salto/avion.glb",
+    "MB": 0.32,
+    "mallas": 87,
+    "primitivas": 87,
+    "triangulos": 10596,
+    "materiales": 10,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "KHR_materials_emissive_strength"
+   },
+   {
+    "archivo": "modelos/salto/mochila_paracaidas.glb",
+    "MB": 0.25,
+    "mallas": 45,
+    "primitivas": 45,
+    "triangulos": 3946,
+    "materiales": 9,
+    "texturas": 0,
+    "formatos": "",
+    "resoluciones": "",
+    "vramMB": 0,
+    "animaciones": 0,
+    "extensiones": "none"
+   }
+  ]
+ }
+}
