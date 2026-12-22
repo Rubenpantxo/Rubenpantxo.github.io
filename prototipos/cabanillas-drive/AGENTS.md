@@ -34,12 +34,17 @@ recorrido de `tools/mide_rendimiento.mjs`.
 
 - **KTX2 + Meshopt obligatorios** en todo `.glb` nuevo o regenerado:
   - Geometría y animaciones: `EXT_meshopt_compression`. No uses Draco.
-  - Color y emisivo: KTX2 ETC1S.
+  - Color y emisivo: KTX2 ETC1S. Excepción: la ortofoto del suelo va en UASTC (en ETC1S el asfalto sale
+    con manchas de color).
   - Normales, ORM y datos lineales: KTX2 UASTC + Zstd. Nunca ETC1S en normales.
-- Los `.glb` actuales llevan Meshopt, pero sus texturas son WebP: están pendientes de migrar. WebP ahorra
-  descarga, no memoria gráfica.
-- Antes de publicar el primer KTX2, `GLTFLoader` necesita `KTX2Loader` y su transcodificador servido
-  desde el propio juego (no CDN).
+- En móvil ya van en KTX2 (`*_bajo.glb` y `*_bajo.ktx2`): los hace `npm run ktx2`
+  (`tools/texturas_ktx2.mjs`, necesita KTX-Software) y los carga `src/escena/ktx2.js`, que vuelve a la
+  versión normal si falla. Los de escritorio siguen en WebP, y la maquinaria y el salto también en móvil.
+  WebP ahorra descarga, no memoria gráfica.
+- Nada de dibujar en móvil el pueblo entero: las mallas grandes pasan por `trocea`/`sueltas`
+  (`src/escena/celdas.js`), y los modelos por `ligera` (`src/escena/ligero.js`), que además da a la sombra
+  una versión con muy pocos triángulos. Parámetros en `CALIDAD.bajo.celdas` y `CALIDAD.bajo.ligero`.
+- Los `coches/*_lejos.glb` tienen la carrocería rota vista de cerca: solo a más de 45 m.
 - Lado máximo de textura: 2048 px en escritorio y 1024 px en móvil.
 - Al optimizar con `gltf-transform`:
   - `--flatten false --join false --palette false --instance false`.

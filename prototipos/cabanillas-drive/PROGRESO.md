@@ -744,3 +744,15 @@ Rubén mandó una captura con los dos frontones y los dos caminos de entrada. Lo
 - **Medido** (misma ruta que la Fase 0, `docs/perf-fase1.json`). Escritorio, 3 rondas: 1 869 → 460 llamadas, 5,33 → 2,98 M triángulos, CPU 21,4 → 7,6–12,4 ms, 44,5 → 73–115 FPS y a resolución completa (antes 75 %). Móvil emulado, 4 rondas: 587 → 226 llamadas, 1,43 → 1,24 M triángulos; los tiempos varían demasiado entre rondas (9,6–23,5 FPS) para dar una mejora. Falta un teléfono real.
 - **Pruebas:** COPE con tractorista, salto y fiestas, bien. `prueba_tractor`, `prueba_cosecha`, `prueba_vehiculos` y `prueba_variantes_maquinaria` dan los mismos fallos con el código anterior: hay que ponerlas al día.
 - La tarea 6 (física) va en otro PR.
+
+## Optimización, Fase 2: menos triángulos y texturas en móvil (2026-12-22, a petición de Rubén)
+Solo cambia la calidad «baja» (móvil), salvo las texturas de fachadas y carteles, que valen para todas.
+- **Texturas que pinta el juego:** fachadas y carteles ocupan menos memoria.
+- **Dibujar solo lo que se ve** (`src/escena/celdas.js`): las mallas que abarcan el pueblo se parten en celdas sin dejar de ser una sola llamada; cada pasada (sombra y vista) dibuja las suyas. Los árboles lejanos, igual.
+- **Modelos ligeros** (`src/escena/ligero.js`): coches, árboles y peatones se simplifican al cargar, con una versión mínima para la sombra. El Land Cruiser del jugador tiene su `landcruiser_bajo.glb` (`tools/coches_movil.mjs`).
+- **KTX2** (`npm run ktx2`, necesita KTX-Software; `src/escena/ktx2.js`): ortofoto, tejados, horizonte, árboles, personas y coches. Si el conversor no carga, el juego usa las texturas normales (probado).
+- **Medido contra la versión publicada** (`docs/perf-fase2.json`, móvil emulado, 2 rondas de cada): 1,24 M → 0,27 M triángulos de media (máximo 349.000; límite 350.000), 265 → 57 MB de texturas (unos 62 en un teléfono), 228 → 218 llamadas. La CPU de dibujar queda igual o algo menor. Los FPS emulados no mejoran de forma demostrable. **Falta un teléfono real.**
+- **A cambio:** la descarga en móvil sube de 20,9 a 26,8 MB, casi todo por la ortofoto en UASTC.
+- **Fuera de presupuesto todavía:** llamadas (218; límite 100) y memoria de texturas (62 MB; límite 50). Es trabajo de la Fase 3.
+- **Pruebas:** choques, COPE, salto y fiestas, bien en baja y alta. Corregido el error al cerrar el juego mientras cargaba la agricultura, que hacía fallar a ratos la del salto.
+- **Visto de paso, ya estaba:** algunos coches aparcados (`coche43`) no tienen neumáticos, y los `_lejos` de escritorio tienen la carrocería rota.
