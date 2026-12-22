@@ -770,3 +770,10 @@ Mismo aspecto: fotos en 8 puntos de la ruta, antes y después, en baja y alta. S
 - **Fuera de presupuesto todavía:** en escritorio, la memoria de texturas (888 MB; límite 150) y los picos de triángulos (2,68 M; límite 2,5). Las texturas de escritorio siguen en WebP.
 - **No hecho del plan, y por qué:** terreno, física y texturas del suelo no se cargan por zonas (el pueblo cabe entero en el presupuesto de móvil); InstancedMesh2 y three-mesh-bvh no han hecho falta; la profundidad invertida no se ha activado (el lienzo del móvil es de 24 bits enteros y ahí no mejora) ni se ha probado; sombras en cascada, LightProbeGrid y WebGPU/TSL cambian el aspecto o el motor entero: fase propia.
 - **Pruebas:** choques, COPE, salto, fiestas y zonas, bien en baja y alta. Versión compilada, también sin el conversor KTX2. **Falta un teléfono real.**
+
+## Optimización, Fase 4: auditoría y varios navegadores (2026-12-22, a petición de Rubén)
+Informe con la comparación desde la Fase 0: `docs/perf-report-final.md`.
+- **Memoria de texturas en escritorio, de 888 a 399 MB**, con el mismo aspecto y sin descargar más: las fotos (suelo, tejados, horizonte, gente, coches) se comprimen a BC7 al cargar en procesos aparte (`src/escena/compacta.js`, `bc7.js`); el cielo es un cubo de 1024 px por cara, la nitidez que da la foto; el mapa de sombras no guarda color y usa 16 bits; las máscaras del suelo no gastan canales vacíos. La carga sube unos 0,4 s.
+- **Sin fugas:** `tools/prueba_zonas.mjs` mide también la memoria de JavaScript tras recoger la basura.
+- **Navegadores:** `tools/prueba_navegadores.mjs` hace el mismo recorrido en Chrome, Edge, Firefox o WebKit, con capturas, y falla con errores, archivos que no llegan, imágenes en blanco o llamadas de más. Va en `tools/` como las demás pruebas, y no en `tests/e2e/` como decía el plan, para no añadir dependencias.
+- **Pendiente:** Firefox y WebKit (hay que instalarlos) y un teléfono real.
