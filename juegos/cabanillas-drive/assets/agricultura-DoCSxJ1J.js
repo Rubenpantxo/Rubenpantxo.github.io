@@ -1,4 +1,4 @@
-import{Et as e,Gt as t,Kt as n,Q as r,j as i,lt as a,ot as o,wt as s,zt as c}from"./librerias-CdHZw3Mg.js";var l=.55,u=[.035,.12],d={calzada:.44,acera:.95},f=3,p=[86,85,82],m=[178,173,160],h={emisivo:{value:new i(1,1,1)},factor:{value:1},difuso:{value:0}};async function g(e,t){let n=await fetch(`${e}suelo.json`).then(e=>e.ok?e.json():null);if(!n)return null;let i=new c,[o,l,u,d,f]=await Promise.all([`tipos`,`direccion`,`asfalto`,`baldosa`,`tierra`].map(t=>i.loadAsync(`${e}${t}.png`))),p=t.capabilities.getMaxAnisotropy();for(let e of[u,d,f])e.wrapS=e.wrapT=s,e.anisotropy=p;l.magFilter=a,l.minFilter=a,l.generateMipmaps=!1;let m=await i.loadAsync(`${e}bordillo.png`).catch(()=>null);return m&&(m.generateMipmaps=!1,m.minFilter=r),{meta:n,tipos:o,direccion:l,asfalto:u,baldosa:d,tierra:f,bordillo:m}}function _(t,n){return new i().setRGB(t[0]/255,t[1]/255,t[2]/255,e).multiplyScalar(n)}var v=`
+import{A as e,Ct as t,Gt as n,Kt as r,Rt as i,Tt as a,Z as o,at as s,ct as c}from"./librerias-CvIEeGuB.js";var l=.55,u=[.035,.12],d={calzada:.44,acera:.95},f=3,p=[86,85,82],m=[178,173,160],h={emisivo:{value:new e(1,1,1)},factor:{value:1},difuso:{value:0}};async function g(e,n){let r=await fetch(`${e}suelo.json`).then(e=>e.ok?e.json():null);if(!r)return null;let a=new i,[s,l,u,d,f]=await Promise.all([`tipos`,`direccion`,`asfalto`,`baldosa`,`tierra`].map(t=>a.loadAsync(`${e}${t}.png`))),p=n.capabilities.getMaxAnisotropy();for(let e of[u,d,f])e.wrapS=e.wrapT=t,e.anisotropy=p;l.magFilter=c,l.minFilter=c,l.generateMipmaps=!1;let m=await a.loadAsync(`${e}bordillo.png`).catch(()=>null);return m&&(m.generateMipmaps=!1,m.minFilter=o),{meta:r,tipos:s,direccion:l,asfalto:u,baldosa:d,tierra:f,bordillo:m}}function _(t,n){return new e().setRGB(t[0]/255,t[1]/255,t[2]/255,a).multiplyScalar(n)}var v=`
 varying vec3 vMundo;
 uniform sampler2D uTipos, uDireccion, uAsfalto, uBaldosa, uTierra, uBordillo;
 uniform vec4 uZona;
@@ -104,22 +104,22 @@ void calculaSuelo(vec3 foto) {
 
   sueloProc = asf * tipo.r + cem * tipo.g + tie * tipo.b;
 }
-`;function y(e,r,i=null){let a=new o({color:0xffffff,map:e,emissive:0xffffff,emissiveMap:e,name:r});return a.userData.esSuelo=!0,a.onBeforeCompile=e=>{Object.assign(e.uniforms,{uEmisivo:h.emisivo,uFactorLuz:h.factor,uDifuso:h.difuso}),e.fragmentShader=e.fragmentShader.replace(`#include <common>`,`#include <common>
+`;function y(e,t,i=null){let a=new s({color:0xffffff,map:e,emissive:0xffffff,emissiveMap:e,name:t});return a.userData.esSuelo=!0,a.onBeforeCompile=e=>{Object.assign(e.uniforms,{uEmisivo:h.emisivo,uFactorLuz:h.factor,uDifuso:h.difuso}),e.fragmentShader=e.fragmentShader.replace(`#include <common>`,`#include <common>
         uniform vec3 uEmisivo;
         uniform float uFactorLuz, uDifuso;`).replace(`#include <map_fragment>`,`#include <map_fragment>
         DETALLE_SUELO_COLOR
         diffuseColor.rgb *= uDifuso;`).replace(`#include <emissivemap_fragment>`,`#include <emissivemap_fragment>
         DETALLE_SUELO_EMISIVO
-        totalEmissiveRadiance *= uEmisivo;`);let r=`0.0`;if(i){let{meta:a}=i,o=a.colores_srgb??{};Object.assign(e.uniforms,{uTipos:{value:i.tipos},uDireccion:{value:i.direccion},uAsfalto:{value:i.asfalto},uBaldosa:{value:i.baldosa},uTierra:{value:i.tierra},uBordillo:{value:i.bordillo},uZona:{value:new n(a.x0,a.z0,a.columnas*a.paso_m,a.filas*a.paso_m)},uMetros:{value:new t(a.metros_textura.asfalto,a.metros_textura.baldosa,a.metros_textura.tierra)},uColAsfalto:{value:_(o.calzada?o.calzada:p,o.calzada?d.calzada:1)},uColAcera:{value:_(o.acera?o.acera:m,o.acera?d.acera:1)}}),e.vertexShader=e.vertexShader.replace(`#include <common>`,`#include <common>
+        totalEmissiveRadiance *= uEmisivo;`);let t=`0.0`;if(i){let{meta:a}=i,o=a.colores_srgb??{};Object.assign(e.uniforms,{uTipos:{value:i.tipos},uDireccion:{value:i.direccion},uAsfalto:{value:i.asfalto},uBaldosa:{value:i.baldosa},uTierra:{value:i.tierra},uBordillo:{value:i.bordillo},uZona:{value:new r(a.x0,a.z0,a.columnas*a.paso_m,a.filas*a.paso_m)},uMetros:{value:new n(a.metros_textura.asfalto,a.metros_textura.baldosa,a.metros_textura.tierra)},uColAsfalto:{value:_(o.calzada?o.calzada:p,o.calzada?d.calzada:1)},uColAcera:{value:_(o.acera?o.acera:m,o.acera?d.acera:1)}}),e.vertexShader=e.vertexShader.replace(`#include <common>`,`#include <common>
           varying vec3 vMundo;`).replace(`#include <project_vertex>`,`#include <project_vertex>
           vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;`),e.fragmentShader=e.fragmentShader.replace(`#include <common>`,`#include <common>
           ${i.bordillo?`#define CON_BORDILLO`:``}
           ${v}`).replace(`DETALLE_SUELO_COLOR`,`calculaSuelo(texture(map, vMapUv, 5.0).rgb);
-          diffuseColor.rgb = mix(diffuseColor.rgb, sueloProc, pesoProc);`).replace(`DETALLE_SUELO_EMISIVO`,`totalEmissiveRadiance = mix(totalEmissiveRadiance, sueloProc, pesoProc);`),r=`pesoProc`}else e.fragmentShader=e.fragmentShader.replace(`DETALLE_SUELO_COLOR`,``).replace(`DETALLE_SUELO_EMISIVO`,``);e.fragmentShader=e.fragmentShader.replace(`#include <shadowmap_pars_fragment>`,`#include <shadowmap_pars_fragment>
+          diffuseColor.rgb = mix(diffuseColor.rgb, sueloProc, pesoProc);`).replace(`DETALLE_SUELO_EMISIVO`,`totalEmissiveRadiance = mix(totalEmissiveRadiance, sueloProc, pesoProc);`),t=`pesoProc`}else e.fragmentShader=e.fragmentShader.replace(`DETALLE_SUELO_COLOR`,``).replace(`DETALLE_SUELO_EMISIVO`,``);e.fragmentShader=e.fragmentShader.replace(`#include <shadowmap_pars_fragment>`,`#include <shadowmap_pars_fragment>
         #include <shadowmask_pars_fragment>`).replace(`#include <opaque_fragment>`,`
         {
           float luzFoto = dot(totalEmissiveRadiance, vec3(0.2126, 0.7152, 0.0722)) / max(uFactorLuz, 0.02);
-          float soleado = mix(smoothstep(${u[0]}, ${u[1]}, luzFoto), 1.0, ${r});
+          float soleado = mix(smoothstep(${u[0]}, ${u[1]}, luzFoto), 1.0, ${t});
           float sombra = 1.0 - getShadowMask();
           outgoingLight *= 1.0 - ${l.toFixed(3)} * min(uFactorLuz, 1.0) * sombra * soleado;
         }
