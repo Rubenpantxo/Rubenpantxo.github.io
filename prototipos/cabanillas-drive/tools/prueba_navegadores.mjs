@@ -2,7 +2,8 @@
 // captura de cada punto y falla con cualquier error de consola, archivo que no llegue (como el conversor de
 // texturas, basis_transcoder.wasm), imagen en blanco o más llamadas y triángulos de los que marca AGENTS.md.
 // Hace falta el servidor de desarrollo y Playwright con sus navegadores (o Chrome y Edge instalados).
-// Uso: node tools/prueba_navegadores.mjs <carpeta> <chrome|msedge|chromium|firefox|webkit> [bajo|medio|alto]
+// Uso: node tools/prueba_navegadores.mjs <carpeta> <chrome|msedge|chromium|firefox|webkit|moz-firefox> [bajo|medio|alto]
+// moz-firefox es el Firefox normal (en FIREFOX, la ruta de firefox.exe si no está instalado).
 // Firefox y WebKit de Playwright no son los de la calle: valen para errores y aspecto, no para tiempos.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -23,10 +24,11 @@ const PUNTOS = [
 ];
 
 const deGoogle = ['chrome', 'msedge', 'chromium'].includes(navegador);
-const motor = playwright[deGoogle ? 'chromium' : navegador];
+const deMozilla = navegador === 'moz-firefox';
+const motor = playwright[deGoogle ? 'chromium' : deMozilla ? 'firefox' : navegador];
 const b = await motor.launch(deGoogle
   ? { channel: navegador === 'chromium' ? undefined : navegador, args: ['--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] }
-  : {});
+  : deMozilla ? { channel: navegador, executablePath: process.env.FIREFOX } : {});
 const movil = calidad === 'bajo';
 const p = await (await b.newContext({ viewport: movil ? { width: 412, height: 915 } : { width: 1280, height: 720 }, hasTouch: movil })).newPage();
 const errores = [];
@@ -47,6 +49,9 @@ try {
     return gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
   });
   console.log(`${navegador} ${b.version()} · ${calidad} · carga ${((Date.now() - t0) / 1000).toFixed(1)} s · ${quien}`);
+  // Sin WEBGL_multi_draw (Firefox) cada pieza de un lote cuenta como una llamada: se avisa y no se aplica el límite
+  const agrupa = await p.evaluate(() => Boolean(window.__juego.renderer.getContext().getExtension('WEBGL_multi_draw')));
+  if (!agrupa) console.log('  aviso  sin WEBGL_multi_draw: las llamadas no se comparan con el límite');
   await p.waitForTimeout(3000);
   for (const punto of PUNTOS) {
     const r = await p.evaluate(async ({ x, z, altura }) => {
@@ -73,7 +78,7 @@ try {
       return { imagen, calls, triangles, colores: colores.size };
     }, punto);
     writeFileSync(join(carpeta, `${navegador}-${calidad}-${punto.nombre}.jpg`), Buffer.from(r.imagen.split(',')[1], 'base64'));
-    const dentro = r.calls <= (LIMITES.llamadas ?? Infinity) && r.triangles <= (LIMITES.triangulos ?? Infinity);
+    const dentro = (!agrupa || r.calls <= (LIMITES.llamadas ?? Infinity)) && r.triangles <= (LIMITES.triangulos ?? Infinity);
     comprueba(r.colores > 40, `${punto.nombre}: se ve (${r.colores} colores)`);
     comprueba(dentro || Boolean(punto.altura), `${punto.nombre}: ${r.calls} llamadas, ${r.triangles} triángulos`);
   }

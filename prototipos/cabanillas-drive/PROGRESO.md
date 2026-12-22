@@ -777,4 +777,5 @@ Informe con la comparación desde la Fase 0: `docs/perf-report-final.md`.
 - **Sin fugas:** `tools/prueba_zonas.mjs` mide también la memoria de JavaScript tras recoger la basura.
 - **Navegadores:** `tools/prueba_navegadores.mjs` hace el mismo recorrido en Chrome, Edge, Firefox o WebKit, con capturas, y falla con errores, archivos que no llegan, imágenes en blanco o llamadas de más. Va en `tools/` como las demás pruebas, y no en `tests/e2e/` como decía el plan, para no añadir dependencias.
 - **WebKit 27.2 (Playwright):** recorrido bien en calidad baja y alta, sin errores.
-- **Pendiente:** Firefox (Norton puso en cuarentena el de Playwright) y un teléfono real.
+- **Firefox 162 (el normal):** bien y fluido, sin errores. Sin `WEBGL_multi_draw` hace más llamadas: hasta 355 en alta, por encima del límite de 250. Se prueba con `moz-firefox`; el de Playwright lo puso Norton en cuarentena.
+- **Pendiente:** un teléfono real y Safari en un aparato de Apple.

@@ -21,7 +21,7 @@ Fase 0 frente a Fase 4, con el mismo recorrido de 20 s, la misma herramienta y e
 | 75 % menos de memoria de texturas | Cumplida en móvil (83 %). **No** en escritorio (65 %) |
 | Sin fugas tras 3 vueltas | Cumplida: mallas, texturas y memoria de JavaScript estables (`tools/prueba_zonas.mjs`); en 22 vueltas (calidad baja) la memoria se queda plana |
 | 16,6 ms por fotograma en móvil emulado, sin tareas largas | **Casi**: 17,8 ms de media y 5 tareas largas (la mayor, 106 ms) con la traza grabando |
-| Recorrido en verde en Chromium y WebKit | Cumplida: bien en Chrome, Edge y WebKit 27.2 (el de Playwright para Windows), en calidad baja y alta. **Firefox, sin probar** |
+| Recorrido en verde en Chromium y WebKit | Cumplida: bien en Chrome, Edge y WebKit 27.2 (el de Playwright para Windows), en calidad baja y alta. También en Firefox 162, con más llamadas (ver abajo) |
 | Revisión del recorrido en vídeo | 246 capturas seguidas en cada calidad, sin costuras, saltos ni parpadeos. La revisó Claude, no Gemini |
 
 ## Frente al presupuesto de AGENTS.md
@@ -29,10 +29,15 @@ Fase 0 frente a Fase 4, con el mismo recorrido de 20 s, la misma herramienta y e
 - **Móvil:** dentro en llamadas (100), triángulos (350.000) y texturas (50 MB).
 - **Escritorio:** dentro en llamadas (250). Fuera en los picos de triángulos (2,64 M; límite 2,5 M) y en texturas (399 MB; límite 150). De esos 399 MB, unos 150 son las imágenes intermedias del posproceso y las sombras, que dependen de la resolución y no de los archivos.
 
+## Firefox
+
+Probado con el Firefox normal, 162.0.2, en el mismo PC: carga, se ve igual y no da errores. No tiene `WEBGL_multi_draw`, la función que agrupa muchos dibujos en una llamada, así que hace más: hasta 79 en calidad baja (límite 100) y hasta 355 en alta (**límite 250, no se cumple**). Con el coche parado va fluido: 8,5 ms por fotograma en alta y 6,1 ms en baja, a 1280 × 720; Chrome tarda 6,1 ms en alta.
+
+Se probó el normal porque Norton puso en cuarentena el `firefox.exe` de Playwright (IDP.Generic).
+
 ## Qué falta por comprobar
 
 - Un teléfono real: fluidez, calentamiento y memoria.
-- Firefox: `node tools/prueba_navegadores.mjs <carpeta> firefox bajo|alto`. Norton puso en cuarentena el `firefox.exe` de Playwright (IDP.Generic) durante la prueba, así que no hay resultado.
 - Safari en un iPhone o un Mac: el WebKit probado comparte motor, pero no es Safari.
 
 Datos completos: `perf-baseline.json`, `perf-fase2.json`, `perf-fase3.json` y `perf-fase4.json`.
