@@ -21,6 +21,20 @@ export const NIVELES = {
     // Medido el 20-12-2026 (sin contar la compresión del servidor, que el contador no ve): 35 MB
     descargaEstimadaMB: 35,
     // Resolución dinámica: si los FPS caen del objetivo, baja la resolución interna (hasta el mínimo)
+    // Todo lo fijo va en una sola malla (src/escena/fijos.js) y se dibujan solo las celdas que se ven o
+    // dan sombra (src/escena/celdas.js): lado de la celda de cada tipo (m), sin distancia máxima.
+    // «capaPx»: lado de cada textura pintada al cargar
+    capasCochesPx: 512,         // texturas de los detalles de los coches (src/escena/coches.js)
+    capasArbolesPx: 512,
+    fijos: { capaPx: 512 },
+    celdas: {
+      movimientoM: 8, giroGrados: 20, msPorFotograma: 1,
+      tipos: {
+        bordillos: { lado: 60 }, pintura: { lado: 60 }, muros: { lado: 60 }, vallas: { lado: 60 }, postes: { lado: 60 },
+        farolas: { lado: 60 }, mobiliario: { lado: 60 }, singulares: { lado: 60 },
+        casas: { lado: 60 }, detalleCasas: { lado: 60 }, rejas: { lado: 60 },
+      },
+    },
     resolucionDinamica: { objetivoFps: 45, minimo: 0.75 },
   },
   medio: {
@@ -35,6 +49,17 @@ export const NIVELES = {
     terreno: 'assets/cabanillas.glb', atlasTejados: 'assets/tejados.jpg',
     cielo: { anchoFondo: 4096, anchoReflejos: 1024 },
     niebla: null, camaraLejos: 6000, descargaEstimadaMB: 35,
+    capasCochesPx: 512,         // texturas de los detalles de los coches (src/escena/coches.js)
+    capasArbolesPx: 512,
+    fijos: { capaPx: 512 },
+    celdas: {
+      movimientoM: 8, giroGrados: 20, msPorFotograma: 1,
+      tipos: {
+        bordillos: { lado: 60 }, pintura: { lado: 60 }, muros: { lado: 60 }, vallas: { lado: 60 }, postes: { lado: 60 },
+        farolas: { lado: 60 }, mobiliario: { lado: 60 }, singulares: { lado: 60 },
+        casas: { lado: 60 }, detalleCasas: { lado: 60 }, rejas: { lado: 60 },
+      },
+    },
     resolucionDinamica: { objetivoFps: 35, minimo: 0.7 },
   },
   // Móvil: terreno simplificado con ortofoto a 768 px, atlas de tejados a la mitad, niebla
@@ -57,6 +82,9 @@ export const NIVELES = {
     // Texturas de coches, personas y árboles reducidas a este lado máximo (px)
     texturaMax: 512,
     // Texturas que el juego pinta al cargar (src/escena/lienzos.js), en px de lado
+    capasCochesPx: 256,
+    capasArbolesPx: 512,
+    fijos: { capaPx: 256 },     // lado de cada textura de lo fijo (src/escena/fijos.js)
     lienzos: { fachadaMax: 256, letreroMitadDesde: 512 },
     // Mallas del pueblo entero: solo se dibujan las celdas que se ven o dan sombra
     // (src/escena/celdas.js). Se rehacen al moverse o girar la cámara esto como mucho. Por tipo:
@@ -67,8 +95,8 @@ export const NIVELES = {
       tipos: {
         terreno: { lado: 60, lejos: 60 }, horizonte: { lado: 500 }, edificios: { lado: 60 },
         bordillos: { lado: 50, max: 120 }, pintura: { lado: 50, max: 250 },
-        muros: { lado: 50, max: 400 }, vallas: { lado: 50, max: 250 }, postes: { max: 100 },
-        farolas: { max: 250 }, mobiliario: { lado: 50, max: 250 }, singulares: { lado: 50 },
+        muros: { lado: 50, max: 400 }, vallas: { lado: 50, max: 250 }, postes: { lado: 50, max: 100 },
+        farolas: { lado: 50, max: 250 }, mobiliario: { lado: 50, max: 250 }, singulares: { lado: 50 },
         casas: { lado: 50 }, detalleCasas: { lado: 50, max: 300 }, rejas: { lado: 50, max: 100, sombraMax: 25 },
       },
     },
@@ -104,4 +132,5 @@ export const CALIDAD = {
   // Obstáculos fijos activos alrededor del coche (src/fisica/fisica.js)
   radioColisiones: 45,
   camaraCerca: 0.5,
+  girosPrevios: 6,             // vueltas de cámara dibujadas durante la carga (src/escena/render.js, calienta)
 };

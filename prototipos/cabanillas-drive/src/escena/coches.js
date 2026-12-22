@@ -7,6 +7,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { registraEstatico } from '../fisica/fisica.js';
 import { CALIDAD } from '../config/calidad.js';
 import { sinTransmision } from './cristales.js';
+import { capasDeTexturas } from './capas.js';
+import { creaLote, parteSombra, parteVista } from './lotes.js';
 import { liberaArbol, materialUnido, uneArbol, unePiezas } from './piezasUnidas.js';
 import { limitaTexturas } from './texturas.js';
 import { enVista, vigila } from './celdas.js';
@@ -46,29 +48,81 @@ function piezas(modelo, escena = modelo.escena) {
   return lista;
 }
 
-// Piezas de un modelo ya unidas (una malla, más lo que lleve textura o transparencia). Las comparten los
-// coches aparcados y los del tráfico. { cerca, lejos }: «lejos» es la media distancia (null si no hay)
-const plantillas = new WeakMap();
-export function plantillasCoche(modelo) {
-  if (!plantillas.has(modelo)) {
-    let cerca = unePiezas(piezas(modelo));
-    let lejos = modelo.lejos ? unePiezas(piezas(modelo, modelo.lejos)) : null;
-    // En calidad baja, con una versión aparte para la sombra, y la de media distancia sale de
-    // simplificar la completa: se ve mejor que el archivo «_lejos» y comparte vértices y texturas
-    if (CALIDAD.ligero) {
-      const { sombraCoche, cocheCerca, cocheLejos } = CALIDAD.ligero;
-      const total = cerca.reduce((s, p) => s + triangulosDe(p.geometria), 0);
-      const reparte = (opciones) => cerca.map((p) => {
-        const parte = triangulosDe(p.geometria) / total;
-        return { ...p, geometria: ligera(p.geometria, { ...opciones, sombra: sombraCoche * parte,
-          triangulos: opciones.triangulos * parte, atributos: ['normal', 'color', 'uv'] }) };
-      });
-      if (total > cocheLejos.triangulos) lejos = reparte(cocheLejos);
-      cerca = reparte(cocheCerca);
-    }
-    plantillas.set(modelo, { cerca, lejos });
+// Un modelo ya unido: { cerca, lejos }, cada uno una lista de piezas (unidas, detalles y, aparte, las que
+// llevan emisión con textura). «lejos» es la media distancia (null si no hay)
+function plantillaCoche(modelo, texturas) {
+  let cerca = unePiezas(piezas(modelo), { texturas });
+  let lejos = modelo.lejos ? unePiezas(piezas(modelo, modelo.lejos), { texturas }) : null;
+  // En calidad baja, con una versión aparte para la sombra, y la de media distancia sale de
+  // simplificar la completa: se ve mejor que el archivo «_lejos»
+  if (CALIDAD.ligero) {
+    const { sombraCoche, cocheCerca, cocheLejos } = CALIDAD.ligero;
+    const total = cerca.reduce((s, p) => s + triangulosDe(p.geometria), 0);
+    const reparte = (opciones) => cerca.map((p) => {
+      const parte = triangulosDe(p.geometria) / total;
+      return { ...p, geometria: ligera(p.geometria, { ...opciones, sombra: sombraCoche * parte,
+        triangulos: opciones.triangulos * parte, atributos: ['normal', 'color', p.detalle ? 'aUvDetalle' : 'uv'] }) };
+    });
+    if (total > cocheLejos.triangulos) lejos = reparte(cocheLejos);
+    cerca = reparte(cocheCerca);
   }
-  return plantillas.get(modelo);
+  return { cerca, lejos };
+}
+
+// Todos los coches que no conduce el jugador (aparcados y tráfico), en lotes (lotes.js): uno con las
+// piezas unidas de todos los modelos, otro con sus detalles y uno por modelo con material propio
+export function creaFlota(renderer, modelos) {
+  const raiz = new THREE.Group();
+  raiz.name = 'flota';
+  const texturas = [];
+  const unidas = new Map();
+  const detalles = new Map();
+  const sombras = new Map();
+  const propios = [];            // { clave, geometria, material }
+  const triangulos = new Map();
+  const conLejos = new Set();
+  for (const modelo of modelos) {
+    const { cerca, lejos } = plantillaCoche(modelo, texturas);
+    if (lejos) conLejos.add(modelo.id);
+    for (const [nivel, partes] of [['cerca', cerca], ['lejos', lejos]]) {
+      if (!partes) continue;
+      const clave = `${modelo.id}|${nivel}`;
+      for (const { geometria, material, unida, detalle } of partes) {
+        if (unida) unidas.set(clave, parteVista(geometria));
+        else if (detalle) detalles.set(clave, parteVista(geometria));
+        else propios.push({ clave, geometria: parteVista(geometria), material });
+      }
+      sombras.set(clave, mergeGeometries(partes.map((p) => parteSombra(p.geometria, ['position']))));
+      triangulos.set(clave, partes.reduce((s, p) => s + triangulosDe(p.geometria), 0));
+    }
+  }
+  const lotes = [creaLote('flota', { vista: unidas, sombra: sombras, material: materialUnido(), maximo: 128 })];
+  if (detalles.size) {
+    const capas = capasDeTexturas(renderer, texturas, CALIDAD.capasCochesPx);
+    lotes.push(creaLote('flota_detalles', { vista: detalles, material: materialUnido(0xffffff, { capas }), maximo: 64 }));
+  }
+  for (const { clave, geometria, material } of propios) {
+    lotes.push(creaLote(`flota_${clave}`, { vista: new Map([[clave, geometria]]), material, maximo: 8 }));
+  }
+  for (const l of lotes) raiz.add(l.raiz);
+  const claveDe = (id, lejos) => `${id}|${lejos && conLejos.has(id) ? 'lejos' : 'cerca'}`;
+  return {
+    raiz,
+    // lista de { modelo, lejos, matriz, color }: los aparcados cercanos. Devuelve sus triángulos
+    reparte(lista) {
+      const todos = lista.map((c) => ({ clave: claveDe(c.modelo, c.lejos), matriz: c.matriz, color: c.color }));
+      lotes.forEach((l, i) => l.reparte(i === 0 ? todos : todos.filter((c) => l.tiene(c.clave))));
+      return todos.reduce((s, c) => s + triangulos.get(c.clave), 0);
+    },
+    // Un coche suelto que se mueve: pon(lejos, matriz) y quita()
+    nuevo(id, color) {
+      const suyos = lotes.filter((l, i) => i === 0 || l.tiene(`${id}|cerca`) || l.tiene(`${id}|lejos`)).map((l) => [l, l.nuevo()]);
+      return {
+        pon(lejos, matriz) { for (const [l, i] of suyos) l.pon(i, claveDe(id, lejos), matriz, color); },
+        quita() { for (const [l, i] of suyos) l.pon(i, null); },
+      };
+    },
+  };
 }
 
 function azar(semilla) {
@@ -101,7 +155,7 @@ function colorPintura(rgb, color) {
   return color.setHSL(hsl.h, s, Math.min(0.92, Math.max(0.04, hsl.l)));
 }
 
-export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = {}) {
+export function creaCochesAparcados(modelos, datos, terreno, { excluir = [], flota }) {
   const disponibles = Object.values(modelos).filter((m) => !excluir.includes(m.id));
   const porModelo = new Map(disponibles.map((m) => [m.id, []]));
   const colocados = [];
@@ -123,59 +177,19 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = 
     colocados.push({ modelo: modelo.id, x: c.x, y, z: c.z, cuaternion: q.clone(), info: modelo.info });
   });
 
-  // Tres niveles: modelo completo (cerca), versión ligera (media distancia) y un coche
-  // genérico para todos (lejos: dos mallas instanciadas, carrocería tintada y el resto).
-  // actualiza() reparte los coches según la distancia a la cámara; más allá del máximo, nada.
+  // Tres niveles: modelo completo (cerca), versión ligera (media distancia), los dos en la flota, y
+  // un coche genérico para todos (lejos). actualiza() reparte los coches según la distancia a la
+  // cámara; más allá del máximo, nada.
   const raiz = new THREE.Group();
   raiz.name = 'coches_aparcados';
-  const conjuntos = [];
-  const materialAparcados = materialUnido();
-  const creaConjunto = (modelo, plantilla, lista) => {
-    const partes = plantilla.map(({ geometria, material: original, unida }, i) => {
-      const esPintura = unida || original.name === 'pintura';
-      const material = unida ? materialAparcados : esPintura ? original.clone() : original;
-      if (esPintura && !unida) material.color.set(0xffffff);
-      const instancias = new THREE.InstancedMesh(geometria, material, lista.length);
-      if (esPintura) instancias.setColorAt(0, color.set(0xffffff));   // reserva ya los colores: el sombreador no cambia al acercarse
-      instancias.name = `${modelo.id}_${i}`;
-      instancias.frustumCulled = false;   // el reparto por distancia ya limita lo que se dibuja
-      instancias.count = 0;
-      instancias.visible = false;
-      raiz.add(sombraLigera(instancias));
-      return { instancias, esPintura, triangulos: triangulosDe(geometria) };
-    });
-    return partes;
-  };
-  for (const modelo of disponibles) {
-    const lista = porModelo.get(modelo.id);
-    if (!lista.length) continue;
-    const { cerca, lejos } = plantillasCoche(modelo);
-    conjuntos.push({
-      lista,
-      info: modelo.info,
-      cerca: creaConjunto(modelo, cerca, lista),
-      lejos: lejos ? creaConjunto(modelo, lejos, lista) : null,
-    });
-  }
+  const conjuntos = disponibles.map((modelo) => ({ id: modelo.id, info: modelo.info, lista: porModelo.get(modelo.id) }));
   const generico = creaCocheGenerico(colocados.length);
-  generico.grupo.name = 'coches_genericos';
-  raiz.add(generico.grupo);
+  generico.malla.name = 'coches_genericos';
+  raiz.add(generico.malla);
 
   const m = new THREE.Matrix4();
   const escalaGenerico = new THREE.Matrix4();
   const p = new THREE.Vector3();
-  const escribe = (partes, elegidos) => {
-    for (const parte of partes) {
-      elegidos.forEach((inst, k) => {
-        parte.instancias.setMatrixAt(k, inst.matriz);
-        if (parte.esPintura) parte.instancias.setColorAt(k, inst.color);
-      });
-      parte.instancias.count = elegidos.length;
-      parte.instancias.visible = elegidos.length > 0;   // sin llamadas de dibujo vacías
-      parte.instancias.instanceMatrix.needsUpdate = true;
-      if (parte.instancias.instanceColor) parte.instancias.instanceColor.needsUpdate = true;
-    }
-  };
   let triangulos = 0;
   // Los genéricos (los lejanos): solo los que se ven
   let lejanos = [];
@@ -185,17 +199,15 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = 
       if (!enVista(p.setFromMatrixPosition(matriz), info.largo)) continue;
       escalaGenerico.makeScale(Math.min(info.ancho, 2.0), info.alto, info.largo);
       m.multiplyMatrices(matriz, escalaGenerico);
-      generico.carroceria.setMatrixAt(n, m);
-      generico.resto.setMatrixAt(n, m);
-      generico.carroceria.setColorAt(n, tono);
+      generico.malla.setMatrixAt(n, m);
+      generico.malla.setColorAt(n, tono);
       n++;
     }
-    for (const malla of [generico.carroceria, generico.resto]) {
-      malla.count = n;
-      malla.visible = n > 0;
-      malla.instanceMatrix.needsUpdate = true;
-      if (malla.instanceColor) malla.instanceColor.needsUpdate = true;
-    }
+    const { malla } = generico;
+    malla.count = n;
+    malla.visible = n > 0;
+    malla.instanceMatrix.needsUpdate = true;
+    if (malla.instanceColor) malla.instanceColor.needsUpdate = true;
   }
   vigila(pintaGenericos);
   // distancias: número (solo detalle) o { detalle, lejos, max }; lejos ≤ detalle quita el nivel medio
@@ -204,23 +216,16 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = 
     const d2Detalle = detalle * detalle;
     const d2Lejos = lejos * lejos;
     const d2Max = max * max;
-    triangulos = 0;
     lejanos = [];
+    const cercanos = [];
     for (const c of conjuntos) {
-      const cerca = [];
-      const medios = [];
       for (const inst of c.lista) {
-        p.setFromMatrixPosition(inst.matriz);
-        const d2 = p.distanceToSquared(posicionCamara);
-        if (d2 < d2Detalle || (!c.lejos && d2 < d2Lejos)) cerca.push(inst);
-        else if (c.lejos && d2 < d2Lejos) medios.push(inst);
+        const d2 = p.setFromMatrixPosition(inst.matriz).distanceToSquared(posicionCamara);
+        if (d2 < d2Detalle || d2 < d2Lejos) cercanos.push({ modelo: c.id, lejos: d2 >= d2Detalle, matriz: inst.matriz, color: inst.color });
         else if (d2 < d2Max) lejanos.push({ info: c.info, matriz: inst.matriz, color: inst.color });
       }
-      escribe(c.cerca, cerca);
-      if (c.lejos) escribe(c.lejos, medios);
-      triangulos += c.cerca.reduce((s, x) => s + x.triangulos, 0) * cerca.length
-        + (c.lejos ? c.lejos.reduce((s, x) => s + x.triangulos, 0) * medios.length : 0);
     }
+    triangulos = flota.reparte(cercanos);
     pintaGenericos();
     triangulos += lejanos.length * generico.triangulos;
     return triangulos;
@@ -254,21 +259,26 @@ function creaCocheGenerico(maximo) {
     }
   }
   const resto = mergeGeometries([habitaculo.toNonIndexed(), ...ruedas]);
-  const grupo = new THREE.Group();
-  const crea = (geo, material) => {
-    const malla = new THREE.InstancedMesh(geo, material, maximo);
-    malla.frustumCulled = false;
-    malla.count = 0;
-    malla.visible = false;
-    grupo.add(malla);
-    return malla;
+  // Una sola malla: el color de la instancia solo tiñe la carrocería (aPintura)
+  const oscuro = new THREE.Color(0x1c2026);
+  for (const [g, pinta] of [[carroceria, 1], [resto, 0]]) {
+    g.setAttribute('aPintura', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(pinta), 1));
+  }
+  const geometria = mergeGeometries([carroceria, resto]);
+  const material = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  material.onBeforeCompile = (s) => {
+    s.uniforms.uOscuro = { value: oscuro };
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aPintura; uniform vec3 uOscuro;')
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = mix( uOscuro, vColor.rgb, aPintura );');
   };
-  const mallaCarroceria = crea(carroceria, new THREE.MeshLambertMaterial({ color: 0xffffff }));
-  const mallaResto = crea(resto, new THREE.MeshLambertMaterial({ color: 0x1c2026 }));
-  return {
-    grupo, carroceria: mallaCarroceria, resto: mallaResto,
-    triangulos: (carroceria.attributes.position.count + resto.attributes.position.count) / 3,
-  };
+  material.customProgramCacheKey = () => 'coche_generico';
+  const malla = new THREE.InstancedMesh(geometria, material, maximo);
+  malla.setColorAt(0, new THREE.Color(1, 1, 1));     // reserva ya los colores
+  malla.frustumCulled = false;
+  malla.count = 0;
+  malla.visible = false;
+  return { malla, triangulos: geometria.attributes.position.count / 3 };
 }
 
 // Colisión: una caja fija por coche aparcado (sus medidas reales)

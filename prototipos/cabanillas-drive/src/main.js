@@ -76,6 +76,8 @@ function muestraFallo(titulo, texto, detalle = '') {
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('escena'), antialias: CALIDAD.antialias });
+  // Preguntar por los errores de cada sombreador obliga a esperar a la gráfica: solo en desarrollo
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
 } catch (error) {
   muestraFallo('No se pueden mostrar gráficos 3D',
     'El navegador no deja usar WebGL. Si antes salió «Se ha perdido la imagen 3D», Chrome lo bloquea un tiempo '
@@ -113,6 +115,7 @@ if (parametros.has('debug')) console.info(`[render] gráfica ${gpu} · sombras $
 let fase = 'cargando';
 renderer.domElement.addEventListener('webglcontextlost', (ev) => {
   ev.preventDefault();
+  renderer.setAnimationLoop(null);      // no se puede seguir: las copias de lo ya subido a la gráfica se soltaron
   muestraFallo('Se ha perdido la imagen 3D',
     'La gráfica o su controlador han fallado y el navegador ha retirado la imagen. Cierra otras pestañas '
     + 'o aplicaciones y recarga.',
@@ -205,7 +208,7 @@ async function preparaPrimerFotograma() {
   // Compila todos los sombreadores a la vez (en paralelo si la gráfica lo permite) y dibuja un
   // fotograma oculto para subir texturas y sombras: así «Saltar» no se congela al pulsarlo
   try {
-    await renderer.compileAsync(escena, camara);
+    await render.compila();
   } catch (error) {
     console.warn('[render] no se pudieron precompilar los sombreadores', error);
   }
@@ -213,6 +216,10 @@ async function preparaPrimerFotograma() {
   actualiza(0);          // juego en pausa: solo coloca la cámara (avión del salto u órbita)
   ciclo.actualiza(0);
   render.render();
+  // Donde está la cámara y donde se empieza a conducir
+  await render.calienta(CALIDAD.girosPrevios);
+  const salida = api?.preparaSalida?.();
+  if (salida) await render.calienta(CALIDAD.girosPrevios, salida, api.peatones?.raiz);
   dibujaEscena = true;
 }
 

@@ -25,6 +25,8 @@ import { creaRecoleccion, RECOLECCION } from './recoleccion.js';
 import { creaEnganche } from './enganche.js';
 import { creaLabranza } from './labranza.js';
 import { CALIDAD } from '../config/calidad.js';
+import { turno } from '../juego/turnos.js';
+import { dibujaJuntosSinPrisa } from '../escena/moviles.js';
 import { creaMaquina } from './maquina.js';
 import { creaRegistro } from './registro.js';
 import { creaSonidoMotor } from './sonidoMotor.js';
@@ -142,6 +144,11 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
       remolques: () => Object.values(aperos).filter((a) => a.config.grano) }),
   ]));
   const cosechadoras = Object.fromEntries(paresCosechadoras);
+  await dibujaJuntosSinPrisa(escena, 'maquinaria', [
+    ...Object.values(tractores).map((t) => t.modelo.grupo),
+    ...Object.values(cosechadoras).map((c) => c.maquina.modelo.grupo),
+    ...listaAperos.map((a) => a.objeto),
+  ], turno);
   let cosechadora = cosechadoras.cosechadora;
   let combinada = cosechadora.maquina;
   reloj.alCambiarDia((dia, pasados) => riego.alCambiarDia(dia, pasados));

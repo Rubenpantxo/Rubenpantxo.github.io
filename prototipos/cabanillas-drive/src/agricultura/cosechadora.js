@@ -26,6 +26,7 @@ function creaChorros(escena, terreno) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
     const puntos = new THREE.Points(geo, new THREE.PointsMaterial({ color, size: tam, sizeAttenuation: true }));
     puntos.frustumCulled = false;
+    puntos.visible = false;                // solo se dibuja con partículas en el aire (mueve)
     escena.add(puntos);
     return { pos, vel: new Float32Array(n * 3), vida: new Float32Array(n), n, puntos, sig: 0, acum: 0, geo };
   };
@@ -39,6 +40,7 @@ function creaChorros(escena, terreno) {
     c.vida[k] = vida;
   }
   function mueve(c, dt, frena, suelo) {
+    let vivas = 0;
     for (let k = 0; k < c.n; k++) {
       if (c.vida[k] <= 0) { c.pos[k * 3 + 1] = -1e4; continue; }
       c.vida[k] -= dt;
@@ -49,7 +51,10 @@ function creaChorros(escena, terreno) {
       c.pos[k * 3 + 2] += c.vel[k * 3 + 2] * dt;
       const s = suelo(k);
       if (c.pos[k * 3 + 1] < s) { c.vida[k] = 0; c.pos[k * 3 + 1] = -1e4; }
+      if (c.vida[k] > 0) vivas++;
     }
+    if (!vivas && !c.puntos.visible) return;
+    c.puntos.visible = vivas > 0;
     c.geo.attributes.position.needsUpdate = true;
   }
   let fondoGrano = 0;     // altura donde se para el grano (el montón del remolque o el suelo)

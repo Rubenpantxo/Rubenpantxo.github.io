@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RUTA_MAQUINARIA } from '../config/maquinaria.js';
+import { sinTransmision } from '../escena/cristales.js';
 import { uneArbol } from '../escena/piezasUnidas.js';
+import { turno } from '../juego/turnos.js';
 import { creaCoche } from '../vehiculo/coche.js';
 import { leeManifiesto } from './aperos.js';
 
@@ -17,6 +19,7 @@ export async function cargaModeloMaquina(id) {
   cargador.setMeshoptDecoder(MeshoptDecoder);
   const gltf = await cargador.loadAsync(`${RUTA_MAQUINARIA}${info.archivo}`);
   gltf.scene.updateMatrixWorld(true);
+  sinTransmision(gltf.scene);
   return { id, info, escena: gltf.scene };
 }
 
@@ -30,6 +33,7 @@ export async function cargaModeloMaquina(id) {
 // matriz de su padre, y quedan en maquina.piezas[nombre] (su rotación y posición son las del modelo).
 export async function creaMaquina(fisica, escena, config) {
   const modelo = await cargaModeloMaquina(config.modelo);
+  await turno();
   const brazos = modelo.escena.getObjectByName('brazos_tripuntal');
   let tripuntal = null;
   if (brazos) {

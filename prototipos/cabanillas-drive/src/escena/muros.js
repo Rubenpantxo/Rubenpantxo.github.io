@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { registraEstatico } from '../fisica/fisica.js';
 import { GLSL_RELIEVE } from './fachadas.glsl.js';
-import { sueltas, trocea } from './celdas.js';
+import { trocea } from './celdas.js';
 
 const GROSOR = { muro: 0.25, contencion: 0.4 };
 const PASO_TERRENO_M = 2;          // se parte cada tramo para seguir el terreno
@@ -140,7 +140,7 @@ normal = relievePBR(-vViewPosition, normal, alturaM, faceDirection);`);
 
 function materialValla() {
   const material = new THREE.MeshStandardMaterial({
-    color: 0x6f7478, roughness: 0.55, metalness: 0.6, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    color: 0x6f7478, roughness: 0.55, metalness: 0.6, side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true,
   });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
@@ -332,7 +332,6 @@ export function creaMuros(datos, terreno, fisica) {
     postes.forEach((p, i) => mallaPostes.setMatrixAt(i, m4.makeScale(1, p.h, 1).setPosition(p.x, p.y - 0.1, p.z)));
     mallaPostes.name = 'muros_postes';
     raiz.add(mallaPostes);
-    sueltas(mallaPostes, 'postes');
   }
   return { raiz, cantidad: datos.muros.length, triangulos: muros.idx.length / 3 + vallas.idx.length / 3 };
 }

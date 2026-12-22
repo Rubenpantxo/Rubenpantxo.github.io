@@ -1,0 +1,351 @@
+{
+ "fase": 3,
+ "fecha": "2026-12-22",
+ "metodo": "Misma ruta y herramienta que docs/perf-fase2.json. «antes» es main (2bd0a8d, Fase 2). Una ronda de cada, con una gráfica RX 6700 XT; el móvil está emulado (CPU 4 veces más lenta).",
+ "avisos": [
+  "Los FPS varían entre rondas; las llamadas, los triángulos y la memoria, no.",
+  "El medidor cuenta desde esta fase las texturas en capas comprimidas por lo que ocupan (antes, como si no lo estuvieran).",
+  "heapJsMB está tomado sin recoger la basura y antes del último ahorro de memoria: ver memoriaJsMB."
+ ],
+ "noMedido": [
+  "Ningún teléfono real.",
+  "iOS/Safari ni Firefox.",
+  "Salto, fiestas y agricultura en marcha."
+ ],
+ "memoriaJsMB": {
+  "nota": "Tras recoger la basura: objetos + búferes, a mitad de la ruta, con el código final.",
+  "movil": {
+   "antes": 329,
+   "despues": 291
+  },
+  "escritorio": {
+   "antes": 321,
+   "despues": 290
+  }
+ },
+ "primerGiro": {
+  "nota": "Fotogramas de más de 30 ms al empezar a conducir y dar la primera vuelta de cámara, sin telemetría. Medido al acabar esa tarea.",
+  "movil": {
+   "antes": {
+    "lentos": 11,
+    "peorMs": 106
+   },
+   "despues": {
+    "lentos": 7,
+    "peorMs": 40
+   }
+  },
+  "escritorio": {
+   "antes": {
+    "lentos": 17,
+    "peorMs": 2181
+   },
+   "despues": {
+    "lentos": 8,
+    "peorMs": 62
+   }
+  }
+ },
+ "perfiles": {
+  "movil": {
+   "antes": {
+    "cargaS": 9.414,
+    "segundos": 20.03,
+    "fotogramas": 524,
+    "fpsMedio": 26.2,
+    "fotogramaMs": {
+     "media": 38.21,
+     "p50": 37.2,
+     "p95": 48.8,
+     "p99": 58.6,
+     "max": 101.5
+    },
+    "fotogramasMasDe16ms": 523,
+    "fotogramasMasDe50ms": 22,
+    "cpuMs": {
+     "media": 31.98,
+     "p50": 31.1,
+     "p95": 41.1,
+     "p99": 53.2,
+     "max": 93.1
+    },
+    "gpuMs": {
+     "media": 12.22,
+     "p50": 12.42,
+     "p95": 18.72,
+     "max": 28.22
+    },
+    "llamadas": {
+     "media": 207.88,
+     "p50": 218,
+     "p95": 242,
+     "p99": 248,
+     "max": 249
+    },
+    "triangulos": {
+     "media": 267855.19,
+     "p50": 282446,
+     "p95": 332764,
+     "p99": 336394,
+     "max": 340510
+    },
+    "llamadasSombras": {
+     "media": 73.09,
+     "p50": 76,
+     "p95": 89,
+     "p99": 91,
+     "max": 92
+    },
+    "triangulosSombras": {
+     "media": 65353.14,
+     "p50": 70606,
+     "p95": 85627,
+     "p99": 88368,
+     "max": 88921
+    },
+    "geometrias": 260,
+    "texturas": 129,
+    "programas": 85,
+    "dpr": 0.6000000000000001,
+    "lienzo": [
+     247,
+     549
+    ],
+    "heapJsMB": 357.7,
+    "resolucionFinal": 0.6000000000000001,
+    "memoriaGpu": {
+     "texturasMB": 57,
+     "nTexturas": 135,
+     "buferesMB": 131.2,
+     "nBuferes": 1448,
+     "renderbuffersMB": 8.3,
+     "formatosSinTabla": {}
+    }
+   },
+   "despues": {
+    "cargaS": 10.914,
+    "segundos": 20.01,
+    "fotogramas": 751,
+    "fpsMedio": 37.5,
+    "fotogramaMs": {
+     "media": 26.65,
+     "p50": 25.9,
+     "p95": 34.2,
+     "p99": 42.1,
+     "max": 92.7
+    },
+    "fotogramasMasDe16ms": 748,
+    "fotogramasMasDe50ms": 3,
+    "cpuMs": {
+     "media": 20.83,
+     "p50": 20.2,
+     "p95": 26.8,
+     "p99": 34.7,
+     "max": 85
+    },
+    "gpuMs": {
+     "media": 1.49,
+     "p50": 1.1,
+     "p95": 5,
+     "max": 19.42
+    },
+    "llamadas": {
+     "media": 50.04,
+     "p50": 50,
+     "p95": 54,
+     "p99": 54,
+     "max": 55
+    },
+    "triangulos": {
+     "media": 241037.3,
+     "p50": 256843,
+     "p95": 298977,
+     "p99": 303078,
+     "max": 303878
+    },
+    "llamadasSombras": {
+     "media": 6.18,
+     "p50": 6,
+     "p95": 8,
+     "p99": 8,
+     "max": 8
+    },
+    "triangulosSombras": {
+     "media": 69015.4,
+     "p50": 73347,
+     "p95": 87238,
+     "p99": 89952,
+     "max": 90201
+    },
+    "geometrias": 106,
+    "texturas": 109,
+    "programas": 55,
+    "dpr": 0.7000000000000001,
+    "lienzo": [
+     288,
+     640
+    ],
+    "heapJsMB": 385.6,
+    "resolucionFinal": 0.7000000000000001,
+    "memoriaGpu": {
+     "texturasMB": 49.9,
+     "nTexturas": 109,
+     "buferesMB": 108.7,
+     "nBuferes": 528,
+     "renderbuffersMB": 8.3,
+     "formatosSinTabla": {}
+    }
+   }
+  },
+  "escritorio": {
+   "antes": {
+    "cargaS": 15.971,
+    "segundos": 20.01,
+    "fotogramas": 2478,
+    "fpsMedio": 123.9,
+    "fotogramaMs": {
+     "media": 8.07,
+     "p50": 7.9,
+     "p95": 10,
+     "p99": 11.2,
+     "max": 15.8
+    },
+    "fotogramasMasDe16ms": 0,
+    "fotogramasMasDe50ms": 0,
+    "cpuMs": {
+     "media": 7.16,
+     "p50": 7,
+     "p95": 8.9,
+     "p99": 10,
+     "max": 14.3
+    },
+    "gpuMs": {
+     "media": 5.02,
+     "p50": 4.75,
+     "p95": 6.9,
+     "max": 16.2
+    },
+    "llamadas": {
+     "media": 459.66,
+     "p50": 434,
+     "p95": 580,
+     "p99": 597,
+     "max": 599
+    },
+    "triangulos": {
+     "media": 3004265.58,
+     "p50": 2964948,
+     "p95": 3491008,
+     "p99": 3507110,
+     "max": 3522875
+    },
+    "llamadasSombras": {
+     "media": 153.3,
+     "p50": 148,
+     "p95": 182,
+     "p99": 182,
+     "max": 183
+    },
+    "triangulosSombras": {
+     "media": 1096130.72,
+     "p50": 1107261,
+     "p95": 1310850,
+     "p99": 1333326,
+     "max": 1333337
+    },
+    "geometrias": 466,
+    "texturas": 261,
+    "programas": 146,
+    "dpr": 1,
+    "lienzo": [
+     1920,
+     1080
+    ],
+    "heapJsMB": 358.6,
+    "resolucionFinal": 1,
+    "memoriaGpu": {
+     "texturasMB": 1025.6,
+     "nTexturas": 263,
+     "buferesMB": 172.6,
+     "nBuferes": 2267,
+     "renderbuffersMB": 114.1,
+     "formatosSinTabla": {}
+    }
+   },
+   "despues": {
+    "cargaS": 14.569,
+    "segundos": 20.01,
+    "fotogramas": 3244,
+    "fpsMedio": 162.2,
+    "fotogramaMs": {
+     "media": 6.17,
+     "p50": 6.1,
+     "p95": 7.5,
+     "p99": 8.6,
+     "max": 14
+    },
+    "fotogramasMasDe16ms": 0,
+    "fotogramasMasDe50ms": 0,
+    "cpuMs": {
+     "media": 4.56,
+     "p50": 4.4,
+     "p95": 6.1,
+     "p99": 7.3,
+     "max": 12.6
+    },
+    "gpuMs": {
+     "media": 4.19,
+     "p50": 4.2,
+     "p95": 5.26,
+     "max": 11.99
+    },
+    "llamadas": {
+     "media": 100.38,
+     "p50": 88,
+     "p95": 155,
+     "p99": 156,
+     "max": 157
+    },
+    "triangulos": {
+     "media": 2140523.9,
+     "p50": 2120655,
+     "p95": 2637240,
+     "p99": 2673466,
+     "max": 2680567
+    },
+    "llamadasSombras": {
+     "media": 17.5,
+     "p50": 18,
+     "p95": 21,
+     "p99": 21,
+     "max": 22
+    },
+    "triangulosSombras": {
+     "media": 794861.64,
+     "p50": 789455,
+     "p95": 967781,
+     "p99": 980148,
+     "max": 986598
+    },
+    "geometrias": 148,
+    "texturas": 187,
+    "programas": 112,
+    "dpr": 1,
+    "lienzo": [
+     1920,
+     1080
+    ],
+    "heapJsMB": 548.1,
+    "resolucionFinal": 1,
+    "memoriaGpu": {
+     "texturasMB": 887.5,
+     "nTexturas": 186,
+     "buferesMB": 147.7,
+     "nBuferes": 685,
+     "renderbuffersMB": 114.1,
+     "formatosSinTabla": {}
+    }
+   }
+  }
+ }
+}

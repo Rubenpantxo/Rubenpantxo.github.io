@@ -3,7 +3,7 @@
 // (sin texturas), así cada casa es distinta y no pesa nada.
 //
 // Atributos por vértice de muro:
-//   aUvMuro = (metros a lo largo del muro, metros sobre la base)
+//   uv      = (metros a lo largo del muro, metros sobre la base)
 //   aMuro   = (altura del edificio, plantas, largo del muro, semilla del edificio)
 //   aMuro2  = (da a la calle, medianera, estilo, índice del lado)
 // Estilos: 0 enfoscado · 1 ladrillo · 2 piedra · 3 nave · 4 hormigón · 5 porche/tejavana
@@ -41,9 +41,9 @@ vec3 relievePBR(vec3 pos, vec3 n, float h, float caraF) {
 
 export const GLSL_FACHADA = /* glsl */ `
 varying vec2 vUvMuro;
-varying vec4 vMuro;
-varying vec4 vMuro2;
-varying vec4 vReal;                   // fachada real (datos/fachadasReales.js): zócalo y marcas
+flat varying vec4 vMuro;
+flat varying vec4 vMuro2;
+flat varying vec4 vReal;                   // fachada real (datos/fachadasReales.js): zócalo y marcas
 uniform float uVentanasEncendidas;
 float luzFachada = 0.0;               // cuánto luce este píxel (ventana encendida)
 vec3 colorLuzFachada = vec3(0.0);

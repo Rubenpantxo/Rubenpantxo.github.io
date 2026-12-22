@@ -11,7 +11,7 @@ import { nodoMasCercano, nodosDeCalles } from '../datos/calles.js';
 import { creaGrafoCalles } from '../datos/grafoCalles.js';
 import { cargaModelosArboles, colisionaArboles, creaArboles } from '../escena/arboles.js';
 import { cargaVegetacion, creaHierba } from '../escena/hierba.js';
-import { cargaModelosCoches, colisionaCochesAparcados, creaCochesAparcados } from '../escena/coches.js';
+import { cargaModelosCoches, colisionaCochesAparcados, creaCochesAparcados, creaFlota } from '../escena/coches.js';
 import { creaReflejos } from '../escena/entorno.js';
 import { creaHud } from '../hud/hud.js';
 import { creaCarteles } from '../escena/carteles.js';
@@ -21,10 +21,13 @@ import { avanzaAgua, creaCanal } from '../escena/agua.js';
 import { cargaMarcas, creaMarcas } from '../escena/marcas.js';
 import { cargaFarolas, creaFarolas } from '../escena/farolas.js';
 import { creaSingulares, sinArbolesSustituidos, sinMurosSustituidos } from '../escena/singulares.js';
-import { creaCasas } from '../escena/casas.js';
+import { DETALLES_CASAS, creaCasas, tipoCasas } from '../escena/casas.js';
+import { juntaFijos } from '../escena/fijos.js';
 import { ENTRADA } from '../config/entradas.js';
 import { AGRICULTURA, agriculturaActiva } from '../config/agricultura.js';
 import { creaEntradas } from './entradas.js';
+import { retiene } from './turnos.js';
+import { atiendeMoviles, dibujaJuntos } from '../escena/moviles.js';
 import { creaTrafico } from './trafico.js';
 import { creaPeaton } from './peaton.js';
 import { creaLuces } from './luces.js';
@@ -79,7 +82,9 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   const datosMuros = sinMurosSustituidos(murosLidar);
   escena.add(mundo.raiz);
   if (horizonte) escena.add(horizonte);
-  const cochesAparcados = creaCochesAparcados(modelosCoches, aparcados, mundo.terreno, { excluir: [modeloInicialId] });
+  const flota = creaFlota(renderer, Object.values(modelosCoches).filter((m) => m.id !== modeloInicialId));
+  escena.add(flota.raiz);
+  const cochesAparcados = creaCochesAparcados(modelosCoches, aparcados, mundo.terreno, { excluir: [modeloInicialId], flota });
   escena.add(cochesAparcados.raiz);
   const arboles = creaArboles(renderer, modelosArboles, sinArbolesSustituidos(datosArboles), mundo.terreno, { entorno: escena });
   escena.add(arboles.raiz);
@@ -102,24 +107,35 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   const marcas = creaMarcas(await cargaMarcas(ESCENA.rutaMarcas), mundo.terreno,
     { mallasTerreno: mundo.mallasTerreno, fisica });
   escena.add(marcas.raiz);
-  escena.add(creaSingulares(mundo.terreno, fisica));
+  const singulares = creaSingulares(mundo.terreno, fisica);
+  escena.add(singulares);
   const casas = creaCasas(mundo.terreno, fisica);
   escena.add(casas);
   const farolas = creaFarolas(await cargaFarolas(ESCENA.rutaFarolas), { terreno: mundo.terreno, fisica, luces: CALIDAD.lucesFarolas });
   escena.add(farolas.raiz);
+  const opaca = (tipo) => (m) => (m.material.transparent ? null : tipo);
+  const fijos = juntaFijos(renderer, [
+    { raiz: casas, tipo: tipoCasas }, { raiz: singulares, tipo: opaca('singulares') },
+    { raiz: elementos.raiz, tipo: opaca('mobiliario') }, { raiz: farolas.raiz, tipo: opaca('farolas') },
+    { raiz: marcas.raiz, tipo: (m) => (m.name === 'bordillos' ? 'bordillos' : null) },
+    { raiz: muros.raiz, tipo: (m) => (m.name === 'muros_postes' ? 'postes' : null) },
+  ]);
+  escena.add(fijos.raiz);
   const colisiones = creaGestorColisiones(fisica, { radio: CALIDAD.radioColisiones });
   const nodos = nodosDeCalles(geoCalles);
   // Vehículo que conduce el jugador: el coche, o el tractor del modo agricultura (cambiaVehiculo).
   // El que no se conduce se queda aparcado donde se dejó (sigue en la física, frenado)
   let coche = creaCoche(fisica, escena, modelosCoches[modeloInicialId]);
   const cocheJugador = coche;
+  atiendeMoviles(escena);
+  let dibujoCoche = dibujaJuntos(escena, 'coche', [coche.modelo.grupo]);
   let modeloCocheSeleccionado = modeloInicialId;
   const vehiculosAparcados = new Set();
   const entrada = creaEntrada(ui.tactil);
   const camaraCoche = creaCamaraCoche(camara, fisica, mundo.terreno, coche);
   const trafico = creaTrafico({
     escena, fisica, modelos: modelosCoches, grafo: creaGrafoCalles(geoCalles), terreno: mundo.terreno,
-    excluirModelo: modeloInicialId,
+    excluirModelo: modeloInicialId, flota,
   });
   const peaton = creaPeaton(fisica, mundo.terreno);
   const peatones = creaPeatones({
@@ -181,8 +197,20 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   let cargandoAgricultura = null;
   function cargaAgricultura() {
     cargandoAgricultura ??= import('../agricultura/modoAgricultura.js')
-      .then(({ creaModoAgricultura }) => creaModoAgricultura({ api, escena, fisica, camara, renderer }))
-      .then((m) => { agricultura = m; return m; });
+      .then(async ({ creaModoAgricultura }) => {
+        // Se monta a la vez que se juega: lo que añade a la escena no se dibuja hasta que está todo y
+        // con los sombreadores compilados
+        const ensenya = retiene(escena);
+        try {
+          const m = await creaModoAgricultura({ api, escena, fisica, camara, renderer });
+          await render?.compila(escena);
+          agricultura = m;
+          return m;
+        } finally {
+          ensenya();
+          agricultura?.reparteDetalle(camara.position);
+        }
+      });
     return cargandoAgricultura;
   }
   async function entraAgricultura(e) {
@@ -228,7 +256,9 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   function seleccionaVehiculo(id) {
     const modelo = modelosCoches[id];
     if (!modelo?.info.jugador || coche !== cocheJugador || aPie || enFiestas()) return false;
+    dibujoCoche.quita();
     cocheJugador.ponModelo(modelo);
+    dibujoCoche = dibujaJuntos(escena, 'coche', [cocheJugador.modelo.grupo]);
     modeloCocheSeleccionado = id;
     luces.ponVehiculo(cocheJugador.modelo.grupo, modelo.info);
     try { localStorage.setItem('cabanillas.vehiculo', id); } catch { avisa('No se pudo guardar el vehículo elegido'); }
@@ -503,7 +533,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     entrada.ponModo('salto');
     document.getElementById('hud').classList.add('salto');      // M: sonido, no girar el minimapa
     salto = creaSalto({
-      escena, camara, terreno: mundo.terreno, render, semilla, tactil, detalles: [casas.userData.ponDetalle], modelos: modelosSalto, personas,
+      escena, camara, terreno: mundo.terreno, render, semilla, tactil, detalles: [(valor) => fijos.ponTipo(DETALLES_CASAS, valor)], modelos: modelosSalto, personas,
       zona: { mitadAncho: mundo.rejilla.ancho / 2, mitadAlto: mundo.rejilla.alto / 2 },
       centro: { x: salida.x, z: salida.z },
       suelo: sueloSalto,
@@ -550,7 +580,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     try {
       // compile y no compileAsync: este se queda mirando los materiales y, si te saltas el salto
       // en seguida (se liberan los del avión y el personaje), da error
-      renderer.compile(escena, camara);
+      if (render) render.compila(escena, { espera: false }); else renderer.compile(escena, camara);
     } finally {
       for (const o of ocultos) o.visible = false;
     }
@@ -699,6 +729,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     ui.estado.textContent = texto;
   }
 
+  await fijos.lista;
   const api = { get coche() { return coche; }, mundo, fisica, entrada, camaraCoche, nodos, cochesAparcados, modelosCoches, arboles, hierba, hud, colisiones, trafico, peaton,
     get aPie() { return aPie; }, bajarse, subirse, irA, avisa, entraFiestas, saleFiestas,
     get fiestas() { return fiestas; },
@@ -724,6 +755,24 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
         console.warn('[personaje] no se pudo preparar el jugador; se usa la persona por defecto', error);
         return false;
       }
+    },
+    // Durante la carga: el primer paso de física ordena los miles de obstáculos del pueblo (una décima de
+    // segundo en el móvil). Se da aquí y el coche se deja como estaba. Y lo de cerca (hierba, coches y
+    // árboles) se reparte donde se empieza a conducir. Devuelve ese sitio
+    preparaSalida() {
+      const { cuerpo } = cocheJugador;
+      const antes = [cuerpo.translation(), cuerpo.rotation(), cuerpo.linvel(), cuerpo.angvel()];
+      fisica.mundo.step();
+      cuerpo.setTranslation(antes[0], true);
+      cuerpo.setRotation(antes[1], true);
+      cuerpo.setLinvel(antes[2], true);
+      cuerpo.setAngvel(antes[3], true);
+      const { position } = cocheJugador.modelo.grupo;
+      hierba.actualiza(position);
+      cochesAparcados.actualiza(position, DISTANCIAS_COCHES);
+      arboles.actualiza(position, CALIDAD.distanciaArbolesDetalle);
+      tiempoReparto = 0;
+      return position;
     },
     get salto() { return salto; },
     get puedeOmitirSalto() { return Boolean(salto?.omitible); },

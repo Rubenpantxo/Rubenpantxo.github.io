@@ -98,8 +98,8 @@ function cuentaMemoria() {
     m.texturas.set(textura(this, t), { b: b * (t === 0x8513 ? 6 : 1), w, h, niveles });
   });
   envuelve('texStorage3D', function ([t, niveles, f, w, h, d]) {
-    let b = 0; for (let i = 0; i < niveles; i++) b += Math.max(1, w >> i) * Math.max(1, h >> i) * (t === 0x8C1A ? d : Math.max(1, d >> i));
-    m.texturas.set(textura(this, t), { b: b * porPixel(f), w, h, d, niveles });
+    let b = 0; for (let i = 0; i < niveles; i++) b += nivelDe(f, Math.max(1, w >> i), Math.max(1, h >> i)) * (t === 0x8C1A ? d : Math.max(1, d >> i));
+    m.texturas.set(textura(this, t), { b, w, h, d, niveles });
   });
   envuelve('compressedTexImage2D', function ([t, nivel, f, w, h]) {
     const tx = textura(this, t); const x = m.texturas.get(tx) ?? { b: 0 }; x.partes ??= {}; if (!nivel) { x.w = w; x.h = h; }

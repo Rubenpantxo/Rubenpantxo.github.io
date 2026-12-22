@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
 import { FACHADAS_REALES } from '../datos/fachadasReales.js';
 import { GLSL_FACHADA, GLSL_RELIEVE, LUCES_FACHADA, SOL_TEJADOS } from './fachadas.glsl.js';
-import { dejaDeVigilar, trocea } from './celdas.js';
+import { dejaDeVigilar, sueltaVertices, trocea } from './celdas.js';
 
 // Colores base por estilo; cada casa además varía un poco tono, saturación y luz
 const PALETAS = {
@@ -226,35 +226,32 @@ class Chunk {
     const nTejados = t.pos.length / 3;
     const total = nMuros + nTejados;
     const g = new THREE.BufferGeometry();
-    const pos = new Float32Array(total * 3);
-    pos.set(m.pos);
-    pos.set(t.pos, nMuros * 3);
-    const nor = new Float32Array(total * 3);
-    nor.set(m.nor);
-    nor.set(t.nor, nMuros * 3);
-    const col = new Float32Array(total * 3).fill(1);
-    col.set(m.col);
-    const uv = new Float32Array(total * 2);
-    uv.set(t.uv, nMuros * 2);
-    const uvMuro = new Float32Array(total * 2);
-    uvMuro.set(m.uvMuro);
-    const muro = new Float32Array(total * 4);
-    muro.set(m.muro);
-    const muro2 = new Float32Array(total * 4);
-    muro2.set(m.muro2);
-    const real = new Float32Array(total * 4);
-    real.set(m.real);
-    const teja = new Float32Array(total * 3);
-    teja.set(t.teja, nMuros * 3);
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    g.setAttribute('aUvMuro', new THREE.BufferAttribute(uvMuro, 2));
-    g.setAttribute('aMuro', new THREE.BufferAttribute(muro, 4));
-    g.setAttribute('aMuro2', new THREE.BufferAttribute(muro2, 4));
-    g.setAttribute('aReal', new THREE.BufferAttribute(real, 4));
-    g.setAttribute('aTeja', new THREE.BufferAttribute(teja, 3));
+    // Muros y tejados comparten atributos (cada material lee los suyos): «uv» es la del atlas en los
+    // tejados y los metros a lo largo y sobre la base en los muros; «aReal», en los tejados, la teja
+    const pon = (nombre, Tipo, componentes, muros, tejados, ancho, relleno, escala = 1) => {
+      const datos = new Tipo(total * componentes);
+      if (relleno) datos.fill(relleno);
+      const mete = (lista, n, desde) => {
+        for (let i = 0; i < n; i++) {
+          for (let k = 0; k < ancho; k++) {
+            const v = lista[i * ancho + k] * escala;
+            datos[(desde + i) * componentes + k] = escala === 1 ? v : Math.round(v);
+          }
+        }
+      };
+      if (muros) mete(muros, nMuros, 0);
+      if (tejados) mete(tejados, nTejados, nMuros);
+      g.setAttribute(nombre, new THREE.BufferAttribute(datos, componentes, escala !== 1));
+      return datos;
+    };
+    pon('position', Float32Array, 3, m.pos, t.pos, 3);
+    pon('normal', Int16Array, 4, m.nor, t.nor, 3, 0, 32767);
+    pon('color', Uint16Array, 4, m.col, null, 3, 65535, 65535);
+    pon('uv', Float32Array, 2, m.uvMuro, t.uv, 2);
+    pon('aMuro', Float32Array, 4, m.muro, null, 4);
+    pon('aMuro2', Uint16Array, 4, m.muro2, null, 4);
+    const real = pon('aReal', Float32Array, 4, m.real, null, 4);
+    for (let i = 0; i < nTejados; i++) for (let k = 0; k < 3; k++) real[(nMuros + i) * 4 + k] = t.teja[i * 3 + k];
     g.addGroup(0, nMuros, 0);
     g.addGroup(nMuros, nTejados, 1);
     g.computeBoundingBox();
@@ -270,16 +267,15 @@ function materialFachada() {
     shader.uniforms.uIntensidadVentanas = LUCES_FACHADA.intensidad;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-attribute vec2 aUvMuro;
 attribute vec4 aMuro;
 attribute vec4 aMuro2;
 attribute vec4 aReal;
 varying vec2 vUvMuro;
-varying vec4 vMuro;
-varying vec4 vMuro2;
-varying vec4 vReal;`)
+flat varying vec4 vMuro;
+flat varying vec4 vMuro2;
+flat varying vec4 vReal;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-vUvMuro = aUvMuro;
+vUvMuro = uv;
 vMuro = aMuro;
 vMuro2 = aMuro2;
 vReal = aReal;`);
@@ -303,7 +299,7 @@ totalEmissiveRadiance += colorLuzFachada * luzFachada * uIntensidadVentanas;`)
       .replace('#include <common>', `#include <common>
 uniform float uIntensidadVentanas;`);
   };
-  material.customProgramCacheKey = () => `fachada-v5-${CALIDAD.nivel}`;
+  material.customProgramCacheKey = () => `fachada-v6-${CALIDAD.nivel}`;
   return material;
 }
 
@@ -349,12 +345,12 @@ function materialTejado(atlas, sinLuz) {
     shader.uniforms.uSolT = SOL_TEJADOS;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-attribute vec3 aTeja;
+attribute vec4 aReal;
 varying vec3 vPosT;
 varying vec3 vTeja;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vPosT = (modelMatrix * vec4(transformed, 1.0)).xyz;
-vTeja = aTeja;`);
+vTeja = aReal.xyz;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 ${GLSL_TEJADO}`);
@@ -371,7 +367,7 @@ ${GLSL_TEJADO}`);
 normal = relievePBR(-vViewPosition, normal, alturaTejado(vPosT), faceDirection);`);
     }
   };
-  material.customProgramCacheKey = () => `tejado-v3-${sinLuz ? 'foto' : 'luz'}`;
+  material.customProgramCacheKey = () => `tejado-v4-${sinLuz ? 'foto' : 'luz'}`;
   return material;
 }
 
@@ -488,6 +484,7 @@ export function creaEdificios(geojson, aspecto, atlas, rejilla, opciones) {
     malla.userData.sombrasPropias = true;      // render.configuraSombras no las toca
     grupo.add(malla);
     trocea(malla, 'edificios');
+    sueltaVertices(geometria);
     return { malla, triangulos, lidar };
   }
 

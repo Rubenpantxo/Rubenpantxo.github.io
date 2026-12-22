@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { registraEstatico } from '../fisica/fisica.js';
-import { leeInstancia, ponInstancia, sueltas } from './celdas.js';
+import { leeInstancia, ponInstancia } from './celdas.js';
 
 const FAROLA = {
   brazo: 0.9,                 // vuelo del brazo sobre la calle (m)
@@ -43,11 +43,14 @@ export function creaFarolas(datos, { terreno, fisica, luces = 6 }) {
   const n = lista.length;
 
   // Báculo de altura 1 (se escala en Y por farola) y brazo + luminaria aparte (no se deforman)
-  const poste = new THREE.CylinderGeometry(0.06, 0.09, 1, 8).translate(0, 0.5, 0);
-  const base = new THREE.CylinderGeometry(0.16, 0.18, 0.5, 8).translate(0, 0.25, 0);
+  // La base va con el báculo (una llamada menos): se encoge antes por la altura media
+  const alturaMedia = lista.reduce((s, f) => s + Math.max(3, f.h), 0) / n;
+  const poste = mergeGeometries([
+    new THREE.CylinderGeometry(0.06, 0.09, 1, 8).translate(0, 0.5, 0),
+    new THREE.CylinderGeometry(0.16, 0.18, 0.5, 8).translate(0, 0.25, 0).scale(1, 1 / alturaMedia, 1),
+  ]);
   const metal = new THREE.MeshStandardMaterial({ color: 0x2d3133, roughness: 0.55, metalness: 0.6 });
   const postes = new THREE.InstancedMesh(poste, metal, n);
-  const bases = new THREE.InstancedMesh(base, metal, n);
   const brazoGeo = mergeGeometries([
     new THREE.CylinderGeometry(0.035, 0.035, FAROLA.brazo, 6).rotateX(Math.PI / 2).translate(0, 0, FAROLA.brazo / 2),
     new THREE.BoxGeometry(0.3, 0.1, 0.5).translate(0, -0.02, FAROLA.brazo),
@@ -84,7 +87,6 @@ export function creaFarolas(datos, { terreno, fisica, luces = 6 }) {
     const h = Math.max(3, f.h);
     q.setFromAxisAngle(Y, f.rumbo);
     postes.setMatrixAt(i, m4.compose(new THREE.Vector3(f.x, y, f.z), q, new THREE.Vector3(1, h, 1)));
-    bases.setMatrixAt(i, m4.compose(new THREE.Vector3(f.x, y, f.z), q, new THREE.Vector3(1, 1, 1)));
     const arriba = new THREE.Vector3(f.x, y + h - 0.05, f.z);
     brazos.setMatrixAt(i, m4.compose(arriba, q, new THREE.Vector3(1, 1, 1)));
     lampara.setMatrixAt(i, m4);
@@ -103,12 +105,12 @@ export function creaFarolas(datos, { terreno, fisica, luces = 6 }) {
       choques[i] = { collider: c, x: f.x, y: y + h / 2, z: f.z };
     }
   });
-  for (const m of [postes, bases, brazos, lampara]) {
-    m.castShadow = true;
+  for (const m of [postes, brazos, lampara]) {
+    m.userData.quitable = true;            // oculta() las quita de una en una
     m.computeBoundingSphere();
     raiz.add(m);
-    sueltas(m, 'farolas');
   }
+  lampara.userData.sinSombra = true;       // va debajo del brazo, que ya la da
   charcos.computeBoundingSphere();
   charcos.userData.sinSombra = true;
   charcos.renderOrder = 2;
@@ -131,7 +133,7 @@ export function creaFarolas(datos, { terreno, fisica, luces = 6 }) {
   const orden = cabezas.map((_, i) => i);
 
   // Modo fiestas: quitar las farolas que caen en el recorrido (y su choque) y reponerlas al salir
-  const instanciadas = [postes, bases, brazos, lampara, charcos];
+  const instanciadas = [postes, brazos, lampara, charcos];
   const guardadas = new Map();
   const nula = new THREE.Matrix4().makeScale(0, 0, 0);
   function oculta(filtro) {

@@ -7,9 +7,6 @@ import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
 import { TRAFICO } from '../config/trafico.js';
 import { siguienteArista } from '../datos/grafoCalles.js';
-import { plantillasCoche } from '../escena/coches.js';
-import { sombraLigera } from '../escena/ligero.js';
-import { materialUnido } from '../escena/piezasUnidas.js';
 
 const KMH = 1 / 3.6;
 
@@ -23,12 +20,11 @@ function azar(semilla) {
   };
 }
 
-export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirModelo }) {
+export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirModelo, flota }) {
   const { RAPIER, mundo } = fisica;
   const cantidad = TRAFICO.cantidad[CALIDAD.nivel] ?? 8;
   const r = azar(20261005);
   const disponibles = Object.values(modelos).filter((m) => m.id !== excluirModelo);
-  const plantillas = new Map(disponibles.map((m) => [m.id, plantillasCoche(m)]));
   const aristas = grafo.aristas;
   const raiz = new THREE.Group();
   raiz.name = 'trafico';
@@ -41,31 +37,17 @@ export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirMo
 
   function creaAgente(id) {
     const modelo = disponibles[Math.floor(r() * disponibles.length)];
-    const p = plantillas.get(modelo.id);
     const color = new THREE.Color(TRAFICO.colores[Math.floor(r() * TRAFICO.colores.length)]);
-    const unido = materialUnido(color);
-    const viste = (piezas) => {
-      const copia = new THREE.Group();
-      for (const { geometria, material, unida } of piezas) {
-        let suyo = unida ? unido : material;
-        if (!unida && material.name === 'pintura') { suyo = material.clone(); suyo.color.copy(color); }
-        copia.add(sombraLigera(new THREE.Mesh(geometria, suyo)));
-      }
-      return copia;
-    };
     const grupo = new THREE.Group();
     grupo.name = `trafico_${id}`;
-    const cerca = viste(p.cerca);
-    const lejos = p.lejos ? viste(p.lejos) : null;
-    grupo.add(cerca);
-    if (lejos) grupo.add(lejos);
+    const dibujo = flota.nuevo(modelo.id, color);
     raiz.add(grupo);
     const { largo, ancho, alto } = modelo.info;
     const cuerpo = mundo.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -100, 0));
     mundo.createCollider(RAPIER.ColliderDesc.cuboid(Math.min(ancho, 2.0) / 2, alto / 2, largo / 2)
       .setTranslation(0, alto / 2, 0).setFriction(0.5), cuerpo);
     return {
-      id, modelo, grupo, cerca, lejos, cuerpo, largo, ancho, alto,
+      id, modelo, grupo, dibujo, cuerpo, largo, ancho, alto,
       arista: null, siguiente: null, s: 0, v: 0, parado: 0,
       pos: new THREE.Vector3(), rumbo: 0, delante: new THREE.Vector3(0, 0, 1), listo: false,
     };
@@ -106,6 +88,7 @@ export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirMo
     }
     agente.listo = false;
     agente.grupo.visible = false;
+    agente.dibujo.quita();
     agente.cuerpo.setNextKinematicTranslation({ x: 0, y: -100, z: 0 });
     return false;
   }
@@ -205,8 +188,8 @@ export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirMo
       a.grupo.visible = true;
       const ref = camara?.position ?? jugador;
       const lejos = Math.hypot(a.pos.x - ref.x, a.pos.z - ref.z) > CALIDAD.distanciaCochesDetalle * 1.5;
-      a.cerca.visible = !lejos || !a.lejos;
-      if (a.lejos) a.lejos.visible = lejos;
+      a.grupo.updateMatrix();
+      if (raiz.visible) a.dibujo.pon(lejos, a.grupo.matrix); else a.dibujo.quita();
       a.cuerpo.setNextKinematicTranslation({ x: a.pos.x, y, z: a.pos.z });
       a.cuerpo.setNextKinematicRotation({ x: q.x, y: q.y, z: q.z, w: q.w });
     }
@@ -221,6 +204,7 @@ export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirMo
       for (const a of agentes) {
         a.listo = false;
         a.grupo.visible = false;
+        a.dibujo.quita();
         a.cuerpo.setTranslation({ x: 0, y: -100, z: 0 }, true);
         a.cuerpo.setNextKinematicTranslation({ x: 0, y: -100, z: 0 });
       }

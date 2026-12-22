@@ -112,9 +112,15 @@ const DA_SOMBRA = 2;
 // Sin nada que dibujar la malla se aparta con las capas: «visible» es de quien la creó
 const muestra = (malla, si) => { malla.layers.mask = si ? 1 : 0; };
 
+// Suelta la copia en memoria de los vértices en cuanto están en la gráfica (el índice se queda: cambia
+// con las celdas). Solo para mallas que nadie vuelve a leer
+export function sueltaVertices(geometria) {
+  for (const a of Object.values(geometria.attributes)) a.onUpload(function suelta() { this.array = null; });
+}
+
 // Triángulos de «indice» [desde, hasta) ordenados por celdas de «lado» metros: las celdas (con su
 // esfera en el mundo) y su trozo del índice
-function parteEnCeldas(posiciones, indice, desde, hasta, lado, Tipo) {
+export function parteEnCeldas(posiciones, indice, desde, hasta, lado, Tipo) {
   const n = Math.floor((hasta - desde) / 3);
   const claves = new Map();
   const celdaDe = new Uint32Array(n);
@@ -166,7 +172,7 @@ function posicionesMundo(malla) {
 export function trocea(malla, tipo, { indiceLejos = null } = {}) {
   const ajuste = AJUSTES?.tipos[tipo];
   if (!ajuste || malla.userData.celdas) return null;
-  const { lado, max = Infinity, sombraMax = Infinity, lejos = Infinity } = ajuste;
+  const { lado, lejos = Infinity } = ajuste;
   const g = malla.geometry;
   malla.updateWorldMatrix(true, false);
   if (!g.boundingSphere) g.computeBoundingSphere();
@@ -178,26 +184,41 @@ export function trocea(malla, tipo, { indiceLejos = null } = {}) {
   const cerca = partes.map((p) => parteEnCeldas(posiciones, indice, p.start, Math.min(p.start + p.count, indice.length), lado, Tipo));
   const deLejos = indiceLejos ? [parteEnCeldas(posiciones, indiceLejos, 0, indiceLejos.length, lado, Tipo)] : null;
   const caja = deLejos ? new THREE.Box3().setFromArray(posiciones) : null;
+  for (const c of [...cerca, ...(deLejos ?? [])].flat()) ponLimites(c, ajuste);
 
   // Índice nuevo, con todo puesto por si se dibuja sin pasar por actualizaCeldas (visores)
   const atributo = new THREE.BufferAttribute(new Tipo(indice.length), 1).setUsage(THREE.DynamicDrawUsage);
   let puestos = 0;
   for (const c of cerca.flat()) { atributo.array.set(c.indices, puestos); puestos += c.indices.length; }
   g.setIndex(atributo);
+  return atiendeCeldas(malla, () => (deLejos && !(caja.distanceToPoint(vista.posicion) < lejos) ? deLejos : cerca));
+}
+
+// Hasta dónde se dibuja una celda y hasta dónde da sombra (m), según el ajuste de su tipo
+export function ponLimites(celda, { max = Infinity, sombraMax = Infinity } = {}) {
+  celda.max = max;
+  celda.sombraMax = sombraMax;
+}
+
+// Mantiene el índice de la malla con las celdas que hacen falta. elige(): las celdas de cada grupo de
+// la geometría. Las que lleven «oculta» no se dibujan (al cambiarlo, registro.hecho = false)
+export function atiendeCeldas(malla, elige) {
+  const g = malla.geometry;
+  const atributo = g.index;
   let proyecta = null;           // si da sombra: lo decide configuraSombras, después de crearla
   let soloSombra = 0;            // índices del trozo que solo da sombra
   let nSombra = 0;               // … del que da sombra (con el anterior)
-  let nTotal = puestos;
+  let nTotal = atributo.count;
   let anterior = null;
   const hacer = () => {
     proyecta ??= malla.castShadow && !g.groups.length;
-    const juegos = deLejos && !(caja.distanceToPoint(vista.posicion) < lejos) ? deLejos : cerca;
+    const juegos = elige();
     let cambia = juegos !== anterior;
     anterior = juegos;
     for (const celdas of juegos) {
       for (const c of celdas) {
-        const uso = (enVista(c.centro, c.radio, max) ? SE_VE : 0)
-          + (proyecta && c.centro.distanceTo(vista.posicion) - c.radio < sombraMax && enSombra(c.centro, c.radio) ? DA_SOMBRA : 0);
+        const uso = c.oculta ? 0 : (enVista(c.centro, c.radio, c.max) ? SE_VE : 0)
+          + (proyecta && c.centro.distanceTo(vista.posicion) - c.radio < c.sombraMax && enSombra(c.centro, c.radio) ? DA_SOMBRA : 0);
         if (uso !== c.uso) { c.uso = uso; cambia = true; }
       }
     }
@@ -298,6 +319,7 @@ export function sueltas(malla, tipo) {
   return registro;
 }
 
+// Las que se han juntado con lo demás (fijos.js) solo se pueden quitar (matriz a cero) y volver a poner
 export function leeInstancia(malla, i, matriz) {
   const r = malla.userData.celdas;
   if (r) matriz.fromArray(r.matrices, i * 16);
@@ -305,6 +327,7 @@ export function leeInstancia(malla, i, matriz) {
   return matriz;
 }
 export function ponInstancia(malla, i, matriz) {
+  if (malla.userData.fija) { malla.userData.fija(i, matriz.getMaxScaleOnAxis() > 0); return; }
   const r = malla.userData.celdas;
   if (r) { matriz.toArray(r.matrices, i * 16); r.cambiada(i); return; }
   malla.setMatrixAt(i, matriz);

@@ -100,6 +100,7 @@ export function creaHierba(vegetacion, terreno, { radio = 60, maxPorClase = 4000
   const geometria = geometriaMechon();
   const mallas = CLASES.map((c, k) => {
     const m = new THREE.InstancedMesh(geometria, materialMechon(texturas[k], uniformes), maxPorClase);
+    m.setColorAt(0, new THREE.Color(1, 1, 1));       // el sombreador, ya con color
     m.name = `hierba_${c.textura.replace('.png', '')}`;
     m.frustumCulled = false;
     m.count = 0;
