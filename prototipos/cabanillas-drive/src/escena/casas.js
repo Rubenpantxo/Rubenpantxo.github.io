@@ -1342,6 +1342,10 @@ function creaFila(fila, terreno, fisica) {
 // se ven y cada uno es una llamada de dibujo por fila. El salto en paracaídas los oculta en lo alto.
 const DETALLE_FACHADA = /vidrio|aluminio|hierro|marco|puerta|persiana|cortina|plastico|negr|oscuro|marmol|rotulo|farol/;
 
+// De ese detalle, lo que va a ras de la pared no proyecta sombra (los balcones y las rejas, sí): la
+// sombra no se distingue y era otra llamada de dibujo por material y celda
+const SIN_SOMBRA = /vidrio|aluminio|marco|puerta|persiana|cortina|rotulo/;
+
 // Las mallas de todas las filas se juntan por material dentro de celdas de este tamaño: una
 // llamada de dibujo por material y celda (antes, una por material y fila: 519 mallas). Medido el
 // 2026-11-19: con 150 m las rayas de las celdas partían la plaza en seis y apenas mejoraba; con
@@ -1412,6 +1416,11 @@ export function creaCasas(terreno, fisica) {
   juntaPorCeldas(raiz, FILAS_CASAS.map((fila) => creaFila(fila, terreno, fisica)), CELDA_CASAS_M);
   const detalles = [];
   raiz.traverse((o) => { if (o.isMesh && DETALLE_FACHADA.test(o.material?.name ?? '')) detalles.push(o); });
+  for (const m of detalles) {
+    if (!SIN_SOMBRA.test(m.material.name)) continue;
+    m.castShadow = false;
+    m.userData.sombrasPropias = true;      // render.configuraSombras no la toca
+  }
   let conDetalle = true;
   raiz.userData.ponDetalle = (valor) => {
     if (valor === conDetalle) return;

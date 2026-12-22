@@ -53,6 +53,10 @@ export function creaRender(renderer, escena, camara, luzSol, calidad) {
       aoRadius: 3.0, distanceFalloff: 1.0, intensity: 4.5, gammaCorrection: false,
       halfRes: calidad.aoMediaResolucion,
     });
+    // Sin la pasada aparte de lo transparente: recorría la escena cuatro veces y la dibujaba dos más por
+    // fotograma, y en las capturas no se distingue
+    ao.autoDetectTransparency = false;
+    ao.configuration.transparencyAware = false;
     compositor.addPass(ao);
     compositor.addPass(new OutputPass());
     compositor.addPass(new SMAAPass());
