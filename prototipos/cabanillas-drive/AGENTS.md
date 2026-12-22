@@ -49,6 +49,7 @@ recorrido de `tools/mide_rendimiento.mjs`.
   por piezas (`dibujaJuntos`, `src/escena/moviles.js`). Algo nuevo del pueblo se añade ahí: una malla suelta
   son dos llamadas más por fotograma (vista y sombra). Las mallas de origen siguen en la escena, sin dibujarse.
 - Las texturas que pinta el juego van en capas y se comprimen al cargar (`capasPintadas`, `src/escena/capas.js`).
+- En ordenador, las de archivo se comprimen a BC7 al cargar (`src/escena/compacta.js`): `compactaLuego` o `compactaMateriales` al cargarlas, y `terminaCompacta` las cambia antes del primer dibujo.
 - Lo que se añade jugando se compila antes de enseñarlo (`render.compila` y `retiene`, `src/juego/turnos.js`).
 - Un dato igual en todo un triángulo pasa al sombreador como `flat varying`: interpolado, en algunas
   gráficas el redondeo deja motas.
@@ -137,4 +138,5 @@ Las colisiones actuales se crean por código con Rapier, no desde nodos del `.gl
 1. `npm run build` sin errores.
 2. El juego arranca en `calidad=alto` y `calidad=bajo` sin errores de consola.
 3. Tabla de antes y después con el mismo recorrido y el mismo equipo.
-4. `PROGRESO.md` actualizado.
+4. `tools/prueba_zonas.mjs` (fugas) y `tools/prueba_navegadores.mjs` (Chrome y Edge) en verde.
+5. `PROGRESO.md` actualizado.

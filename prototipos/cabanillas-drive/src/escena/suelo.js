@@ -11,6 +11,8 @@
 // (donde ya tiene su sombra pintada no se oscurece dos veces); sobre el suelo procedural,
 // siempre (no trae sombras pintadas).
 import * as THREE from 'three';
+import { CALIDAD } from '../config/calidad.js';
+import { empareja } from './compacta.js';
 
 const FUERZA_SOMBRA = 0.55;                 // cuánto oscurece una sombra 3D el suelo soleado
 const LUZ_SOMBRA_PINTADA = [0.035, 0.12];   // luminancia lineal: por debajo, ya es sombra en la foto
@@ -48,12 +50,27 @@ export async function cargaDetalleSuelo(ruta, renderer) {
   direccion.minFilter = THREE.NearestFilter;
   direccion.generateMipmaps = false;
   // Distancia al bordillo (11_suelo.py): sin mipmaps, que mezclarían los dos lados del bordillo
-  const bordillo = await cargador.loadAsync(`${ruta}bordillo.png`).catch(() => null);
+  let bordillo = await cargador.loadAsync(`${ruta}bordillo.png`).catch(() => null);
   if (bordillo) {
     bordillo.generateMipmaps = false;
     bordillo.minFilter = THREE.LinearFilter;
   }
-  return { meta, tipos, direccion, asfalto, baldosa, tierra, bordillo };
+  // Sin gastar canales: los tipos en 16 bits, la dirección en dos canales y su tercero (distancia al eje),
+  // junto al bordillo
+  let ejeConBordillo = false;
+  if (CALIDAD.compacta) {
+    tipos.type = THREE.UnsignedShort5551Type;
+    if (bordillo) {
+      try {
+        const pareja = await empareja(bordillo, direccion);
+        bordillo.dispose();
+        bordillo = pareja;
+        direccion.format = THREE.RGFormat;
+        ejeConBordillo = true;
+      } catch (error) { console.warn('[suelo] máscaras sin empaquetar', error?.message ?? error); }
+    }
+  }
+  return { meta, ejeConBordillo, tipos, direccion, asfalto, baldosa, tierra, bordillo };
 }
 
 // Color sRGB de la foto × ajuste → lineal
@@ -117,6 +134,10 @@ void calculaSuelo(vec3 foto) {
   float th = 0.5 * atan(dir.g * 2.0 - 1.0, dir.r * 2.0 - 1.0);
   vec2 eje = vec2(cos(th), sin(th));
   vec2 lado = vec2(-eje.y, eje.x);
+#ifdef EJE_CON_BORDILLO
+  ivec2 lados = textureSize(uBordillo, 0);
+  dir.b = texelFetch(uBordillo, clamp(ivec2(floor(uvT * vec2(lados))), ivec2(0), lados - 1), 0).g;
+#endif
   float dEje = dir.b * 25.5;
   float s = dot(p, eje);                                     // metros a lo largo de la vía
 
@@ -211,6 +232,7 @@ export function materialSuelo(mapa, nombre, detalle = null) {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
           ${detalle.bordillo ? '#define CON_BORDILLO' : ''}
+          ${detalle.ejeConBordillo ? '#define EJE_CON_BORDILLO' : ''}
           ${GLSL_SUELO}`)
         // La tierra toma el color de la foto muy suavizado (mip alto): sin lo borroso de cerca
         .replace('DETALLE_SUELO_COLOR', `calculaSuelo(texture(map, vMapUv, 5.0).rgb);

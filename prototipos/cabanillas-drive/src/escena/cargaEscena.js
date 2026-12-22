@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { materialSuelo } from './suelo.js';
 import { conKtx2 } from './ktx2.js';
 import { trocea } from './celdas.js';
+import { compactaMateriales, materialesDe } from './compacta.js';
 
 // Nombre del nodo con prefijo terreno_ / edificios_ (el propio mesh o su grupo padre)
 function grupoDe(objeto) {
@@ -21,6 +22,7 @@ export async function cargaEscena(renderer, ruta, { terrenoSinLuz, alProgresar, 
     if (alProgresar && e.total) alProgresar(e.loaded / e.total);
   });
 
+  compactaMateriales(renderer, materialesDe(gltf.scene));
   const anisotropia = renderer.capabilities.getMaxAnisotropy();
   const terreno = [];
   const edificios = [];

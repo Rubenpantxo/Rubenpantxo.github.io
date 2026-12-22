@@ -42,6 +42,13 @@ export function creaRender(renderer, escena, camara, luzSol, calidad) {
     s.bias = -0.0004;
     s.normalBias = 0.04;
     s.radius = 2;
+    // El mapa que haría three (WebGLShadowMap.js), con la mitad de profundidad (16 bits: 1 cm en 800 m) y
+    // sin color: three le pone un RGBA que nadie lee. Con 4096 px, 48 MB en vez de 128
+    const profundidad = new THREE.DepthTexture(calidad.mapaSombras, calidad.mapaSombras, THREE.UnsignedShortType);
+    profundidad.name = `${luzSol.name}.shadowMap`;
+    profundidad.compareFunction = THREE.LessEqualCompare;
+    profundidad.minFilter = profundidad.magFilter = THREE.LinearFilter;
+    s.map = new THREE.WebGLRenderTarget(calidad.mapaSombras, calidad.mapaSombras, { format: THREE.RedFormat, depthTexture: profundidad });
   }
 
   let compositor = null;

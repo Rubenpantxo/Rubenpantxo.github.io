@@ -26,7 +26,7 @@ function ajustaCielo(cielo, direccion) {
 // anchoFondo y anchoReflejos limitan la resolución (src/config/calidad.js): el HDRI mide
 // 4096 px y sus reflejos a tamaño completo ocupan ~200 MB de la gráfica (dos texturas de
 // 3072 × 4096 en coma flotante), lo que en el móvil hace perder el contexto WebGL (pantalla en blanco).
-export async function cargaCielo(ruta, renderer, escena, direccion, { anchoFondo = Infinity, anchoReflejos = Infinity } = {}) {
+export async function cargaCielo(ruta, renderer, escena, direccion, { anchoFondo = Infinity, anchoReflejos = Infinity, cubo = 0 } = {}) {
   const info = await fetch(`${ruta}cielo.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!info) return false;
   const original = await new THREE.TextureLoader().loadAsync(`${ruta}cielo.jpg`);
@@ -44,6 +44,13 @@ export async function cargaCielo(ruta, renderer, escena, direccion, { anchoFondo
   escena.environmentRotation.set(0, giro, 0);
   escena.environmentIntensity = 0.75;
   pmrem.dispose();
+  // El fondo, ya como cubo: three lo haría igual, pero de 2048 px por cara (la foto no da para tanto) y
+  // guardando además la foto
+  if (cubo) {
+    const destino = new THREE.WebGLCubeRenderTarget(cubo).fromEquirectangularTexture(renderer, textura);
+    escena.background = destino.texture;
+    textura.dispose();
+  }
   const [r, g, b] = info.color_horizonte_srgb;
   escena.fog?.color.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
   const cielo = escena.getObjectByName('cielo');

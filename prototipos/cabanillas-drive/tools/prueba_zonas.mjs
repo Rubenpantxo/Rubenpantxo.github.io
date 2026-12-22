@@ -1,6 +1,6 @@
 // Prueba de la carga por zonas: los edificios con detalle se construyen al acercarse y se sueltan al
 // alejarse. Va y vuelve tres veces de una punta a otra del pueblo y comprueba que la memoria (mallas y
-// texturas en la gráfica) no crece de una vuelta a otra.
+// texturas en la gráfica, y la normal de JavaScript tras recoger la basura) no crece de una vuelta a otra.
 // Hace falta el servidor de desarrollo y Playwright. Uso: node tools/prueba_zonas.mjs [bajo|medio|alto]
 import { createRequire } from 'node:module';
 const requiere = createRequire(process.env.PLAYWRIGHT_RAIZ ? `${process.env.PLAYWRIGHT_RAIZ}/` : import.meta.url);
@@ -19,6 +19,14 @@ await p.waitForFunction(() => window.__juego && !document.getElementById('jugar-
 await p.evaluate(() => document.getElementById('jugar-calle').click());
 await p.waitForTimeout(4000);                 // la maquinaria de la COPE se carga al empezar
 
+// Memoria de JavaScript (objetos y búferes, MB) después de recoger la basura
+const cdp = await p.context().newCDPSession(p);
+await p.exposeFunction('__memoriaJs', async () => {
+  await cdp.send('HeapProfiler.collectGarbage');
+  await cdp.send('HeapProfiler.collectGarbage');
+  const m = await cdp.send('Runtime.getHeapUsage');
+  return [m.usedSize, m.backingStorageSize ?? 0].map((v) => v / 1048576);
+});
 const r = await p.evaluate(async () => {
   const j = window.__juego;
   const { edificios } = j.mundo;
@@ -40,14 +48,15 @@ const r = await p.evaluate(async () => {
       igual = ahora === antes ? igual + 1 : 0;
       antes = ahora;
     }
-    return { zonas: zonas(), geometrias: j.renderer.info.memory.geometries, texturas: j.renderer.info.memory.textures };
+    return { zonas: zonas(), geometrias: j.renderer.info.memory.geometries, texturas: j.renderer.info.memory.textures, js: await window.__memoriaJs() };
   }
   const vueltas = [];
   for (let v = 0; v < 4; v++) vueltas.push([await ve(puntas.a), await ve(puntas.c)]);
   return { distancia: puntas.d, vueltas };
 });
 for (const [i, [a, c]] of r.vueltas.entries()) {
-  console.log(`  vuelta ${i}: punta A ${a.zonas.length} zonas, ${a.geometrias} mallas, ${a.texturas} texturas · punta B ${c.zonas.length} zonas, ${c.geometrias} mallas, ${c.texturas} texturas`);
+  const js = ([o, b]) => `${o.toFixed(1)} + ${b.toFixed(1)} MB`;
+  console.log(`  vuelta ${i}: punta A ${a.zonas.length} zonas, ${a.geometrias} mallas, ${a.texturas} texturas · punta B ${c.zonas.length} zonas, ${c.geometrias} mallas, ${c.texturas} texturas · JavaScript ${js(a.js)} y ${js(c.js)}`);
 }
 // La primera vuelta estrena cosas (el primer coche de cada tipo…); cuentan las tres siguientes
 const [, primera, , ultima] = r.vueltas;
@@ -56,7 +65,10 @@ for (const k of [0, 1]) {
   const punta = 'AB'[k];
   comprueba(primera[k].zonas.join() === ultima[k].zonas.join() && primera[k].zonas.length > 0, `punta ${punta}: mismas zonas con detalle en cada vuelta`);
   comprueba(ultima[k].geometrias <= primera[k].geometrias + 3, `punta ${punta}: las mallas no crecen (${primera[k].geometrias} → ${ultima[k].geometrias})`);
-  comprueba(ultima[k].texturas <= primera[k].texturas, `punta ${punta}: las texturas no crecen (${primera[k].texturas} → ${ultima[k].texturas})`);
+  // Una de más vale: la primera vez que pasa cierto coche o persona. Una fuga serían dos o más (dos vueltas)
+  comprueba(ultima[k].texturas <= primera[k].texturas + 1, `punta ${punta}: las texturas no crecen (${primera[k].texturas} → ${ultima[k].texturas})`);
+  const [antes, despues] = [primera, ultima].map((v) => v[k].js[0] + v[k].js[1]);
+  comprueba(despues <= antes * 1.02, `punta ${punta}: la memoria de JavaScript no crece (${antes.toFixed(1)} → ${despues.toFixed(1)} MB)`);
 }
 if (calidad === 'bajo') comprueba(ultima[0].zonas.join() !== ultima[1].zonas.join(), 'lo de una punta se suelta en la otra');
 comprueba(!errores.length, `sin errores ${errores.slice(0, 3).join(' | ')}`);

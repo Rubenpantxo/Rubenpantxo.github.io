@@ -13,6 +13,7 @@ import { liberaArbol, materialUnido, uneArbol, unePiezas } from './piezasUnidas.
 import { limitaTexturas } from './texturas.js';
 import { enVista, vigila } from './celdas.js';
 import { cargaModelo, conKtx2 } from './ktx2.js';
+import { compactaMateriales } from './compacta.js';
 import { ligera, preparaLigero, sombraLigera, triangulosDe } from './ligero.js';
 
 const CANDIDATOS_POR_LARGO = 3; // modelos de largo más parecido entre los que se sortea
@@ -106,6 +107,7 @@ export function creaFlota(renderer, modelos) {
   }
   for (const l of lotes) raiz.add(l.raiz);
   const claveDe = (id, lejos) => `${id}|${lejos && conLejos.has(id) ? 'lejos' : 'cerca'}`;
+  compactaMateriales(renderer, propios.map((p) => p.material));
   return {
     raiz,
     // lista de { modelo, lejos, matriz, color }: los aparcados cercanos. Devuelve sus triángulos

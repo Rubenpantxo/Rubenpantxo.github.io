@@ -15,7 +15,8 @@ export const NIVELES = {
     terreno: 'assets/cabanillas.glb', atlasTejados: 'assets/tejados.jpg',
     // Cielo fotográfico: ancho máximo del fondo y de la imagen de la que salen los reflejos
     // (con 4096 px los reflejos ocupan ~200 MB de memoria gráfica; con 2048, ~50 MB)
-    cielo: { anchoFondo: 4096, anchoReflejos: 2048 },
+    cielo: { anchoFondo: 4096, anchoReflejos: 2048, cubo: 1024 },   // cubo: lado de cada cara, el que da la foto (4096 / 4)
+    compacta: true,              // texturas de archivo comprimidas al cargar (src/escena/compacta.js)
     niebla: null, camaraLejos: 6000,
     // Descarga aproximada (MB): la barra de carga no baja de aquí hasta conocer los tamaños reales.
     // Medido el 20-12-2026 (sin contar la compresión del servidor, que el contador no ve): 35 MB
@@ -47,7 +48,8 @@ export const NIVELES = {
     distanciaMaquinaria: 320,
     distanciaEdificiosDetalle: 400, sombrasEdificios: true,
     terreno: 'assets/cabanillas.glb', atlasTejados: 'assets/tejados.jpg',
-    cielo: { anchoFondo: 4096, anchoReflejos: 1024 },
+    cielo: { anchoFondo: 4096, anchoReflejos: 1024, cubo: 1024 },
+    compacta: true,
     niebla: null, camaraLejos: 6000, descargaEstimadaMB: 35,
     capasCochesPx: 512,         // texturas de los detalles de los coches (src/escena/coches.js)
     capasArbolesPx: 512,
