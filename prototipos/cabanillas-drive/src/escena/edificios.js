@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
 import { FACHADAS_REALES } from '../datos/fachadasReales.js';
 import { GLSL_FACHADA, GLSL_RELIEVE, LUCES_FACHADA, SOL_TEJADOS } from './fachadas.glsl.js';
-import { dejaDeVigilar, trocea } from './celdas.js';
+import { dejaDeVigilar, sueltaVertices, trocea } from './celdas.js';
 
 // Colores base por estilo; cada casa además varía un poco tono, saturación y luz
 const PALETAS = {
@@ -484,6 +484,7 @@ export function creaEdificios(geojson, aspecto, atlas, rejilla, opciones) {
     malla.userData.sombrasPropias = true;      // render.configuraSombras no las toca
     grupo.add(malla);
     trocea(malla, 'edificios');
+    sueltaVertices(geometria);
     return { malla, triangulos, lidar };
   }
 

@@ -44,6 +44,14 @@ recorrido de `tools/mide_rendimiento.mjs`.
 - Nada de dibujar en móvil el pueblo entero: las mallas grandes pasan por `trocea`/`sueltas`
   (`src/escena/celdas.js`), y los modelos por `ligera` (`src/escena/ligero.js`), que además da a la sombra
   una versión con muy pocos triángulos. Parámetros en `CALIDAD.bajo.celdas` y `CALIDAD.bajo.ligero`.
+- Lo que no se mueve va en **una sola malla** (`juntaFijos`, `src/escena/fijos.js`); coches, tráfico y
+  árboles, en un lote por grupo (`creaLote`, `src/escena/lotes.js`); maquinaria y coche del jugador, juntos
+  por piezas (`dibujaJuntos`, `src/escena/moviles.js`). Algo nuevo del pueblo se añade ahí: una malla suelta
+  son dos llamadas más por fotograma (vista y sombra). Las mallas de origen siguen en la escena, sin dibujarse.
+- Las texturas que pinta el juego van en capas y se comprimen al cargar (`capasPintadas`, `src/escena/capas.js`).
+- Lo que se añade jugando se compila antes de enseñarlo (`render.compila` y `retiene`, `src/juego/turnos.js`).
+- Un dato igual en todo un triángulo pasa al sombreador como `flat varying`: interpolado, en algunas
+  gráficas el redondeo deja motas.
 - Los `coches/*_lejos.glb` tienen la carrocería rota vista de cerca: solo a más de 45 m.
 - Lado máximo de textura: 2048 px en escritorio y 1024 px en móvil.
 - Al optimizar con `gltf-transform`:

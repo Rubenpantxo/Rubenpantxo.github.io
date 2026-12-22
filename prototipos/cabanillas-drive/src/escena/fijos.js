@@ -7,7 +7,7 @@
 // más lado que CALIDAD.fijos.capaPx que no se repiten (carteles: perderían letra).
 import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
-import { atiendeCeldas, parteEnCeldas, ponLimites, sueltas, trocea } from './celdas.js';
+import { atiendeCeldas, parteEnCeldas, ponLimites, sueltas, sueltaVertices, trocea } from './celdas.js';
 import { capasPintadas } from './capas.js';
 
 const LADO = CALIDAD.fijos.capaPx;
@@ -289,6 +289,7 @@ export function juntaFijos(renderer, grupos) {
   malla.receiveShadow = true;
   malla.frustumCulled = false;                       // ya lo hacen las celdas
   const registro = atiendeCeldas(malla, () => [celdas]);
+  sueltaVertices(geometria);
 
   const apagadas = new Set();                        // lo quitado con ponInstancia (farolas)
   malla.userData.apagadas = apagadas;

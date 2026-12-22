@@ -115,6 +115,7 @@ if (parametros.has('debug')) console.info(`[render] gráfica ${gpu} · sombras $
 let fase = 'cargando';
 renderer.domElement.addEventListener('webglcontextlost', (ev) => {
   ev.preventDefault();
+  renderer.setAnimationLoop(null);      // no se puede seguir: las copias de lo ya subido a la gráfica se soltaron
   muestraFallo('Se ha perdido la imagen 3D',
     'La gráfica o su controlador han fallado y el navegador ha retirado la imagen. Cierra otras pestañas '
     + 'o aplicaciones y recarga.',

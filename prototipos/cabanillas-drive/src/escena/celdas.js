@@ -112,6 +112,12 @@ const DA_SOMBRA = 2;
 // Sin nada que dibujar la malla se aparta con las capas: «visible» es de quien la creó
 const muestra = (malla, si) => { malla.layers.mask = si ? 1 : 0; };
 
+// Suelta la copia en memoria de los vértices en cuanto están en la gráfica (el índice se queda: cambia
+// con las celdas). Solo para mallas que nadie vuelve a leer
+export function sueltaVertices(geometria) {
+  for (const a of Object.values(geometria.attributes)) a.onUpload(function suelta() { this.array = null; });
+}
+
 // Triángulos de «indice» [desde, hasta) ordenados por celdas de «lado» metros: las celdas (con su
 // esfera en el mundo) y su trozo del índice
 export function parteEnCeldas(posiciones, indice, desde, hasta, lado, Tipo) {

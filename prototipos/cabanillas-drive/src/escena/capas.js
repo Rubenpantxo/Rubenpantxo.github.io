@@ -3,6 +3,21 @@
 import * as THREE from 'three';
 import { comprimeCapas } from './comprime.js';
 
+// Fuera de capasPintadas a propósito: una función que se quede viva retendría «datos» (más de 100 MB)
+function estrena(textura, mipmaps) {
+  textura.mipmaps = mipmaps;
+  textura.needsUpdate = true;
+  textura.onUpdate = () => { for (const m of textura.mipmaps) m.data = null; };
+}
+function comprimeAparte(datos, lado, formato) {
+  return new Promise((bien, mal) => {
+    const proceso = new Worker(new URL('./comprimeAparte.js', import.meta.url), { type: 'module' });
+    proceso.onmessage = ({ data }) => { proceso.terminate(); bien(data); };
+    proceso.onerror = (e) => { e.preventDefault(); proceso.terminate(); mal(new Error(e.message)); };
+    proceso.postMessage({ datos, lado, formato });
+  }).catch(() => comprimeCapas(datos, lado, formato));
+}
+
 // Capas pintadas por el juego (RGBA seguidas, sRGB), comprimidas si la gráfica puede: ocupan la octava
 // parte. Se comprimen en un proceso aparte mientras sigue la carga. Devuelve { textura, lista }: la
 // textura no se puede dibujar hasta que se cumpla «lista»
@@ -23,18 +38,10 @@ export function capasPintadas(renderer, datos, lado) {
   if (!formato) {
     textura.generateMipmaps = true;
     textura.needsUpdate = true;
-    textura.onUpdate = () => { textura.image.data = null; };   // ya está en la gráfica
+    textura.onUpdate = (t) => { t.image.data = null; };        // ya está en la gráfica
     return { textura, lista: Promise.resolve() };
   }
-  const lista = new Promise((bien, mal) => {
-    const proceso = new Worker(new URL('./comprimeAparte.js', import.meta.url), { type: 'module' });
-    proceso.onmessage = ({ data }) => { proceso.terminate(); bien(data); };
-    proceso.onerror = (e) => { e.preventDefault(); proceso.terminate(); mal(new Error(e.message)); };
-    proceso.postMessage({ datos, lado, formato });
-  }).catch(() => comprimeCapas(datos, lado, formato)).then((mipmaps) => {
-    textura.mipmaps = mipmaps;
-    textura.needsUpdate = true;
-  });
+  const lista = comprimeAparte(datos, lado, formato).then((mipmaps) => estrena(textura, mipmaps));
   return { textura, lista };
 }
 
