@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { registraEstatico } from '../fisica/fisica.js';
 import { CALIDAD } from '../config/calidad.js';
+import { sinTransmision } from './cristales.js';
 import { uneCochePorClase, unePorMaterial } from './geometria.js';
 import { limitaTexturas } from './texturas.js';
 
@@ -20,6 +21,7 @@ export async function cargaModelosCoches(ruta) {
   const carga = async (archivo) => {
     const gltf = await cargador.loadAsync(`${ruta}${archivo}`);
     gltf.scene.updateMatrixWorld(true);
+    sinTransmision(gltf.scene);
     limitaTexturas(gltf.scene, CALIDAD.texturaMax);
     return gltf.scene;
   };
