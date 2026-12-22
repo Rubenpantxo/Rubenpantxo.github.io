@@ -140,7 +140,7 @@ normal = relievePBR(-vViewPosition, normal, alturaM, faceDirection);`);
 
 function materialValla() {
   const material = new THREE.MeshStandardMaterial({
-    color: 0x6f7478, roughness: 0.55, metalness: 0.6, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    color: 0x6f7478, roughness: 0.55, metalness: 0.6, side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true,
   });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader

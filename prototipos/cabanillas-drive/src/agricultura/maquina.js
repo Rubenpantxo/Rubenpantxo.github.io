@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RUTA_MAQUINARIA } from '../config/maquinaria.js';
+import { sinTransmision } from '../escena/cristales.js';
 import { uneArbol } from '../escena/piezasUnidas.js';
 import { creaCoche } from '../vehiculo/coche.js';
 import { leeManifiesto } from './aperos.js';
@@ -17,6 +18,7 @@ export async function cargaModeloMaquina(id) {
   cargador.setMeshoptDecoder(MeshoptDecoder);
   const gltf = await cargador.loadAsync(`${RUTA_MAQUINARIA}${info.archivo}`);
   gltf.scene.updateMatrixWorld(true);
+  sinTransmision(gltf.scene);
   return { id, info, escena: gltf.scene };
 }
 

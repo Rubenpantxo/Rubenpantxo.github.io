@@ -185,7 +185,8 @@ export function creaParticulas(escena, { terreno, calidad = 'alto' }) {
         if (gp[k * 3 + 1] < terreno.alturaEn(gp[k * 3], gp[k * 3 + 2])) { gvivo[k] = 0; gp[k * 3 + 1] = -1e4; continue; }
         gVivos++;
       }
-      geoG.attributes.position.needsUpdate = true;
+      granulado.visible = gVivos > 0;
+      if (granulado.visible) geoG.attributes.position.needsUpdate = true;
       matG.color.setScalar(0.95 * luz);
       material.uniforms.uLuz.value = luz;
       material.uniforms.uEscala.value = escala;     // px por metro a 1 m de la cámara
@@ -204,9 +205,9 @@ export function creaParticulas(escena, { terreno, calidad = 'alto' }) {
         alfa[k] = vida[k] > 0 ? 0.3 * Math.min(1, t * 6) * (1 - t) ** 1.5 : 0;
         vivas++;
       }
-      geo.attributes.position.needsUpdate = true;
-      geo.attributes.aTam.needsUpdate = true;
-      geo.attributes.aAlfa.needsUpdate = true;
+      // Sin nada en el aire no se dibuja ni se sube a la gráfica
+      nube.visible = vivas > 0;
+      if (nube.visible) for (const a of Object.values(geo.attributes)) a.needsUpdate = true;
       // Terrones: vuelo, rebote y se quedan; al final se hunden
       for (let k = 0; k < terrones.count; k++) {
         if (tvida[k] <= 0) { m4.makeScale(0, 0, 0); terrones.setMatrixAt(k, m4); continue; }
@@ -228,7 +229,8 @@ export function creaParticulas(escena, { terreno, calidad = 'alto' }) {
         s.set(tr[k] * 1.2, tr[k] * 0.8, tr[k]);
         terrones.setMatrixAt(k, m4.compose(p, q, s));
       }
-      terrones.instanceMatrix.needsUpdate = true;
+      terrones.visible = tvida.some((v) => v > 0);
+      if (terrones.visible) terrones.instanceMatrix.needsUpdate = true;
     },
     get vivas() { return vivas; },
     get granosEnElAire() { return gVivos; },
