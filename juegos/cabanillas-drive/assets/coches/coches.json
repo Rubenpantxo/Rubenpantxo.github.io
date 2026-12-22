@@ -55,7 +55,9 @@
     "ancho": 0.3159
    }
   ],
-  "fuente": "3DExport (Toyota Land Cruiser)"
+  "fuente": "3DExport (Toyota Land Cruiser)",
+  "archivo_bajo": "landcruiser_bajo.glb",
+  "triangulos_bajo": 18670
  },
  "tesla": {
   "archivo": "tesla.glb",
@@ -68,7 +70,8 @@
   "color_original": null,
   "triangulos": 1500,
   "ruedas": [],
-  "fuente": "«Tesla model S Plaid 2023» de slowpoly (Sketchfab), CC-BY-4.0"
+  "fuente": "«Tesla model S Plaid 2023» de slowpoly (Sketchfab), CC-BY-4.0",
+  "archivo_bajo": "tesla_bajo.glb"
  },
  "gclass": {
   "archivo": "gclass.glb",
@@ -81,7 +84,8 @@
   "color_original": null,
   "triangulos": 1524,
   "ruedas": [],
-  "fuente": "«Mercedes-Benz G-Class Free Download» de slowpoly (Sketchfab), CC-BY-4.0"
+  "fuente": "«Mercedes-Benz G-Class Free Download» de slowpoly (Sketchfab), CC-BY-4.0",
+  "archivo_bajo": "gclass_bajo.glb"
  },
  "maxus": {
   "archivo": "maxus.glb",
@@ -92,13 +96,14 @@
   "alto": 1.758,
   "pintura": true,
   "color_original": [
-   1.0,
-   1.0,
-   1.0
+   1,
+   1,
+   1
   ],
   "triangulos": 22290,
   "ruedas": [],
-  "fuente": "3DExport (Maxus T60)"
+  "fuente": "3DExport (Maxus T60)",
+  "archivo_bajo": "maxus_bajo.glb"
  },
  "byd": {
   "archivo": "byd.glb",
@@ -160,13 +165,14 @@
   "alto": 1.72,
   "pintura": true,
   "color_original": [
-   0.0,
-   1.0,
-   1.0
+   0,
+   1,
+   1
   ],
   "triangulos": 8995,
   "ruedas": [],
-  "fuente": "3DExport (Ford Kuga 2017)"
+  "fuente": "3DExport (Ford Kuga 2017)",
+  "archivo_bajo": "kuga_bajo.glb"
  },
  "coche14": {
   "archivo": "coche14.glb",
@@ -179,7 +185,7 @@
   "color_original": [
    0.969,
    0.914,
-   1.0
+   1
   ],
   "triangulos": 9144,
   "ruedas": [],
@@ -196,7 +202,7 @@
   "color_original": [
    0.912,
    0.96,
-   1.0
+   1
   ],
   "triangulos": 10476,
   "ruedas": [],
@@ -213,7 +219,7 @@
   "color_original": [
    0.077,
    0.005,
-   0.0
+   0
   ],
   "triangulos": 9378,
   "ruedas": [],
