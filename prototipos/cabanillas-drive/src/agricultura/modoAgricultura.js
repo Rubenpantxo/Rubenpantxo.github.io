@@ -24,6 +24,7 @@ import { cargaApero } from './aperos.js';
 import { creaRecoleccion, RECOLECCION } from './recoleccion.js';
 import { creaEnganche } from './enganche.js';
 import { creaLabranza } from './labranza.js';
+import { CALIDAD } from '../config/calidad.js';
 import { creaMaquina } from './maquina.js';
 import { creaRegistro } from './registro.js';
 import { creaSonidoMotor } from './sonidoMotor.js';
@@ -652,6 +653,20 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
     },
     // Cada paso de física (antes de avanzar el mundo)
     paso(dt) { labranza.paso(dt); },
+    // Tractores, cosechadoras y aperos lejos de la cámara no se dibujan (siguen trabajando y chocando).
+    // Con margen entre aparecer y desaparecer, para que no parpadeen en el límite
+    reparteDetalle(foco) {
+      const reparte = (objeto) => {
+        const limite = CALIDAD.distanciaMaquinaria * (objeto.visible ? 1.1 : 1);
+        objeto.visible = objeto.position.distanceToSquared(foco) < limite * limite;
+      };
+      for (const m of Object.values(tractores)) reparte(m.modelo.grupo);
+      for (const c of Object.values(cosechadoras)) reparte(c.maquina.modelo.grupo);
+      // El apero suspendido cuelga de su tractor y va con él
+      for (const { objeto } of listaAperos) {
+        if (objeto.parent === raiz) reparte(objeto); else objeto.visible = true;
+      }
+    },
     // Cada fotograma, después de mover los vehículos
     actualiza(dt, mandos) {
       sincronizaVehiculo();

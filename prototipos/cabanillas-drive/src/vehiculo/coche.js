@@ -7,7 +7,7 @@
 // gira las de atrás (la cosechadora).
 import * as THREE from 'three';
 import { VEHICULO } from '../config/vehiculo.js';
-import { preparaCocheJugador } from '../escena/coches.js';
+import { liberaCocheJugador, preparaCocheJugador } from '../escena/coches.js';
 
 const DELANTERAS = [0, 1];
 const TRASERAS = [2, 3];
@@ -166,6 +166,7 @@ export function creaCoche(fisica, escena, modeloJugador, config = VEHICULO) {
     pieza.ruedas.forEach((r) => modelo.grupo.remove(r.pivote));
     modelo.grupo.add(nuevaPieza.grupo);
     nuevaPieza.ruedas.forEach((r) => modelo.grupo.add(r.pivote));
+    liberaCocheJugador(pieza);
     const ancho = Math.min(nuevoModelo.info.ancho, chasis.anchoMax);
     const largo = nuevoModelo.info.largo;
     collider.setHalfExtents({ x: ancho / 2, y: h / 2, z: largo / 2 });

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RUTA_MAQUINARIA } from '../config/maquinaria.js';
+import { uneArbol } from '../escena/piezasUnidas.js';
 import { creaCoche } from '../vehiculo/coche.js';
 import { leeManifiesto } from './aperos.js';
 
@@ -34,6 +35,7 @@ export async function creaMaquina(fisica, escena, config) {
   if (brazos) {
     tripuntal = { nodo: brazos, matrizPadre: brazos.parent.matrixWorld.clone() };
     brazos.removeFromParent();
+    uneArbol(brazos);
   }
   const sueltas = [];
   for (const nombre of config.piezasMoviles ?? []) {
@@ -52,6 +54,7 @@ export async function creaMaquina(fisica, escena, config) {
     marco.matrix.copy(matrizPadre);
     maquina.base.add(marco);
     marco.add(nodo);
+    uneArbol(nodo);
     maquina.piezas[nombre] = nodo;
   }
   // Sombras como el coche del jugador

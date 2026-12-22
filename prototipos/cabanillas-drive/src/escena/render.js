@@ -29,7 +29,7 @@ export function configuraSombras(raiz) {
 
 export function creaRender(renderer, escena, camara, luzSol, calidad) {
   renderer.shadowMap.enabled = calidad.sombras;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const direccion = luzSol.position.clone().normalize();
   if (calidad.sombras) {
     luzSol.castShadow = true;
@@ -53,6 +53,10 @@ export function creaRender(renderer, escena, camara, luzSol, calidad) {
       aoRadius: 3.0, distanceFalloff: 1.0, intensity: 4.5, gammaCorrection: false,
       halfRes: calidad.aoMediaResolucion,
     });
+    // Sin la pasada aparte de lo transparente: recorría la escena cuatro veces y la dibujaba dos más por
+    // fotograma, y en las capturas no se distingue
+    ao.autoDetectTransparency = false;
+    ao.configuration.transparencyAware = false;
     compositor.addPass(ao);
     compositor.addPass(new OutputPass());
     compositor.addPass(new SMAAPass());

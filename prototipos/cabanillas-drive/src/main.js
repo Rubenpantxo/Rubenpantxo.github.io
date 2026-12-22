@@ -195,7 +195,7 @@ if (esJuego) window.addEventListener('cabanillas:editaPersonaje', () => abrePers
 
 const modo = parametros.has('visor') ? iniciaVisor : parametros.has('arboles') ? iniciaVisorArboles
   : soloPersonaje ? async () => { abrePersonaje(); return { actualiza() {} }; } : iniciaJuego;
-const reloj = new THREE.Clock();
+const reloj = new THREE.Timer();
 let actualiza = () => {};
 // Mientras carga el juego, la portada (opaca) tapa el lienzo: dibujar el pueblo a medio montar en
 // cada fotograma solo quitaba tiempo a la carga (y compilaba los sombreadores uno a uno en el hilo
@@ -254,10 +254,12 @@ if (parametros.get('debug') === '1') {
 }
 
 renderer.setAnimationLoop(() => {
+  reloj.update();
   const dtReal = reloj.getDelta();
   const dt = Math.min(dtReal, 0.1);
   ajustaTamano();
   if (!tamanoAplicado) return;          // aún sin tamaño (panel oculto): no se dibuja
+  ui.dibujado = { llamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles };   // el fotograma anterior
   renderer.info.reset();
   // Editor de personaje abierto: se dibuja su estudio (el juego espera en la pantalla de inicio)
   if (editor?.abierto) {

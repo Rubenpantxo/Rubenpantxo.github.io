@@ -100,8 +100,6 @@ Las colisiones actuales se crean por código con Rapier, no desde nodos del `.gl
 | `PostProcessing` | `RenderPipeline` |
 | `CubeUVReflectionMapping` | `PMREMGenerator` y `scene.environment` |
 
-- Quedan dos usos antiguos: `PCFSoftShadowMap` en `src/escena/render.js` y `Clock` en `src/main.js`. Se
-  cambian en la fase que apruebe Rubén, no de paso en otro PR.
 - El render es `WebGLRenderer` con `EffectComposer` y sombreadores GLSL (`onBeforeCompile`). Nada de eso
   funciona en `WebGPURenderer`: ese cambio es una fase propia.
 - Objetos repetidos: `InstancedMesh`. Objetos distintos con el mismo material: `BatchedMesh`.
