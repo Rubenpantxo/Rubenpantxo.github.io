@@ -8,6 +8,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { registraEstatico } from '../fisica/fisica.js';
 import { geometriaFlotante } from './geometria.js';
 import { limitaTexturas } from './texturas.js';
+import { copaLigera, ligera, preparaLigero, sombraLigera, triangulosDe } from './ligero.js';
 import { CALIDAD } from '../config/calidad.js';
 
 const LADO_CASILLA = 256;         // px de cada impostor en el atlas
@@ -28,6 +29,7 @@ export async function cargaModelosArboles(ruta) {
   const respuesta = await fetch(`${ruta}arboles_modelos.json`);
   if (!respuesta.ok) throw new Error(`No se pudo leer ${ruta}arboles_modelos.json`);
   const manifiesto = await respuesta.json();
+  await preparaLigero();
   const cargador = new GLTFLoader();
   cargador.setMeshoptDecoder(MeshoptDecoder);
   const gltf = await cargador.loadAsync(`${ruta}arboles.glb`);
@@ -41,7 +43,16 @@ export async function cargaModelosArboles(ruta) {
       nodo.getObjectByName(`${id}_${sufijo}`).traverse((o) => { if (o.isMesh) m = o; });
       return { geometry: geometriaFlotante(m.geometry, m.matrixWorld), material: m.material };
     };
-    modelos[id] = { id, info, tronco: malla('tronco'), hojas: malla('hojas') };
+    const tronco = malla('tronco');
+    const hojas = malla('hojas');
+    // En calidad baja: menos hojas y más grandes, y el tronco simplificado
+    if (CALIDAD.ligero) {
+      const { tronco: t, hojas: h } = CALIDAD.ligero.arboles;
+      const n = triangulosDe(tronco.geometry);
+      tronco.geometry = ligera(tronco.geometry, { triangulos: n * t.parte, error: t.error, atributos: ['normal'], sombra: n * t.sombra });
+      hojas.geometry = copaLigera(hojas.geometry, h);
+    }
+    modelos[id] = { id, info, tronco, hojas };
   }
   return { modelos, manifiesto };
 }
@@ -216,11 +227,11 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
       inst.name = `${id}_${esHojas ? 'hojas' : 'tronco'}`;
       inst.frustumCulled = false;
       inst.count = 0;
-      raiz.add(inst);
+      raiz.add(sombraLigera(inst));
       return inst;
     };
     conjuntos.push({ id, lista, tronco: crea(tronco, false), hojas: crea(hojas, true),
-      triangulos: modelos[id].info.triangulos });
+      triangulos: triangulosDe(tronco.geometry) + triangulosDe(hojas.geometry) });
   }
 
   // Lejos: impostores en una sola malla instanciada

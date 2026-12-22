@@ -15,6 +15,7 @@ import { clone as clonaConEsqueleto } from 'three/examples/jsm/utils/SkeletonUti
 import { CALIDAD } from '../config/calidad.js';
 import { PEATONES } from '../config/peatones.js';
 import { limitaTexturas } from '../escena/texturas.js';
+import { ligera, preparaLigero, sombraLigera } from '../escena/ligero.js';
 import { corrigePersona } from './corrigePersonas.js';
 
 const CELDA = 10;
@@ -183,6 +184,7 @@ function creaCaminos(calles, caminos, edificios, muros, aceras) {
 export async function cargaPersonas(ruta) {
   const manifiesto = await fetch(`${ruta}personas.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!manifiesto) return null;
+  await preparaLigero();
   const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const lista = manifiesto.personas.slice(0, PEATONES.variantes[CALIDAD.nivel] ?? manifiesto.personas.length);
   const modelos = await Promise.all(lista.map(async (p) => {
@@ -211,12 +213,22 @@ export function creaPeatones({ calles, caminos, aceras = null, edificios, muros,
   raiz.name = 'peatones';
   const variantes = personas?.modelos ?? [];
   const metrosPorCiclo = personas?.metrosPorCiclo ?? 1.39;
+  // En calidad baja, con menos triángulos. Solo los que pasean: el personaje del jugador y el público
+  // de las fiestas, que se ven de cerca, usan el modelo completo
+  const ligeras = new Map();
+  const aligera = (malla) => {
+    const g = malla.geometry;
+    if (!ligeras.has(g)) ligeras.set(g, ligera(g, CALIDAD.ligero.personas));
+    malla.geometry = ligeras.get(g);
+    sombraLigera(malla);
+  };
   const agentes = Array.from({ length: variantes.length ? total : 0 }, (_, i) => {
     const v = variantes[i % variantes.length];
     const objeto = clonaConEsqueleto(v.escena);
     objeto.visible = false;
     let malla = null;
     objeto.traverse((o) => { if (o.isSkinnedMesh) malla = o; });
+    if (CALIDAD.ligero) objeto.traverse((o) => { if (o.isMesh) aligera(o); });
     raiz.add(objeto);
     const mezclador = new THREE.AnimationMixer(objeto);
     const andar = mezclador.clipAction(v.andar);
