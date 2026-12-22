@@ -12,13 +12,16 @@ const MAPAS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emi
   'specularColorMap', 'specularIntensityMap'];
 
 // Material de las piezas unidas. «pintura» tiñe solo los vértices de la carrocería (y, en una
-// InstancedMesh, también el color de cada instancia)
-export function materialUnido(pintura = 0xffffff) {
+// InstancedMesh o BatchedMesh, también el color de cada instancia). Con «capas» (las texturas de los
+// detalles, capas.js) dibuja además lo que lleva textura o transparencia
+export function materialUnido(pintura = 0xffffff, { capas = null } = {}) {
   const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, name: 'piezas_unidas' });
+  if (capas) Object.assign(material, { name: 'piezas_detalle', transparent: true, forceSinglePass: true });
   const uPintura = { value: new THREE.Color(pintura) };
   material.userData.pintura = uPintura.value;
   material.onBeforeCompile = (s) => {
     s.uniforms.uPintura = uPintura;
+    if (capas) s.uniforms.uCapas = { value: capas };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aColor; attribute vec4 aMaterial; attribute vec4 aEspecular; attribute vec4 aEmision;
@@ -28,6 +31,9 @@ export function materialUnido(pintura = 0xffffff) {
         vec3 tinte = uPintura;
         #ifdef USE_INSTANCING_COLOR
           tinte *= instanceColor.rgb;
+        #endif
+        #ifdef USE_BATCHING_COLOR
+          tinte *= getBatchingColor( getIndirectIndex( gl_DrawID ) ).rgb;
         #endif
         vColorPieza = aColor.rgb * mix( vec3( 1.0 ), tinte, aColor.a );
         vMaterialPieza = aMaterial.xyz;
@@ -44,8 +50,21 @@ export function materialUnido(pintura = 0xffffff) {
         material.specularColor = vEspecularPieza;
         material.specularColorBlended = mix( vEspecularPieza, diffuseColor.rgb, metalnessFactor );
         material.specularF90 = mix( vMaterialPieza.z, 1.0, metalnessFactor );`);
+    if (!capas) return;
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec2 aUvDetalle; attribute vec4 aCapa; varying vec2 vUvDetalle; varying vec3 vCapa;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vUvDetalle = aUvDetalle; vCapa = aCapa.xyz;`);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform mediump sampler2DArray uCapas; varying vec2 vUvDetalle; varying vec3 vCapa;`)
+      .replace('diffuseColor.rgb *= vColorPieza;', `diffuseColor.rgb *= vColorPieza;
+        vec4 detalle = texture( uCapas, vec3( vUvDetalle, floor( vCapa.x + 0.5 ) ) );
+        diffuseColor.rgb *= detalle.rgb;
+        diffuseColor.a = vCapa.y / 255.0 * mix( 1.0, detalle.a, vCapa.z );`);
   };
-  material.customProgramCacheKey = () => 'piezas_unidas';
+  material.customProgramCacheKey = () => (capas ? 'piezas_detalle' : 'piezas_unidas');
   return material;
 }
 
@@ -93,13 +112,31 @@ function conMaterial(g, m, tinte) {
 //   tinte   lo tiñe materialUnido o el color de la instancia
 //   aparte  conserva su material en una malla propia, para poder cambiarle el color después
 //   fija    se queda con el color que trae el modelo
-export function unePiezas(piezas, { pintura = 'tinte' } = {}) {
+// Con «texturas» (una lista, que se va llenando), lo que lleva textura o transparencia se une también, para
+// dibujarlo con las capas de esa lista: { …, detalle: true }. El relieve de las piezas sin textura se pierde
+export function unePiezas(piezas, { pintura = 'tinte', texturas = null } = {}) {
   const unidas = [];
+  const detalles = [];
   const porMaterial = new Map();
   for (const { malla, matriz } of piezas) {
     const m = malla.material;
     if (seUne(m) && malla.geometry.attributes.normal && !(pintura === 'aparte' && m.name === 'pintura')) {
       unidas.push(conMaterial(hornea(malla, matriz, ['position', 'normal']), m, pintura === 'tinte'));
+      continue;
+    }
+    if (texturas && malla.geometry.attributes.normal && !m.emissiveMap && !(m.alphaTest > 0)) {
+      if (!m.map && !m.transparent) {
+        unidas.push(conMaterial(hornea(malla, matriz, ['position', 'normal']), m, true));
+      } else {
+        const g = conMaterial(hornea(malla, matriz, ['position', 'normal', ...(m.map ? ['uv'] : [])]), m, true);
+        const n = g.attributes.position.count;
+        if (m.map && !texturas.includes(m.map)) texturas.push(m.map);
+        g.setAttribute('aUvDetalle', g.attributes.uv ?? new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+        g.deleteAttribute('uv');
+        const capa = [m.map ? texturas.indexOf(m.map) + 1 : 0, Math.round(m.transparent ? m.opacity * 255 : 255), m.transparent ? 1 : 0, 0];
+        g.setAttribute('aCapa', new THREE.BufferAttribute(Uint8Array.from({ length: n * 4 }, (_, i) => capa[i % 4]), 4));
+        if (m.transparent) detalles.push(g); else detalles.unshift(g);       // lo opaco, primero
+      }
       continue;
     }
     const clave = `${m.uuid}|${Object.keys(malla.geometry.attributes).sort().join()}`;
@@ -113,6 +150,10 @@ export function unePiezas(piezas, { pintura = 'tinte' } = {}) {
     lista.push({ geometria, material, unida: material === null });
   };
   if (unidas.length) agrega(une(unidas), null);
+  if (detalles.length) {
+    agrega(une(detalles), null);
+    Object.assign(lista.at(-1), { unida: false, detalle: true });
+  }
   for (const { material, geos } of porMaterial.values()) agrega(une(geos), material);
   return lista;
 }

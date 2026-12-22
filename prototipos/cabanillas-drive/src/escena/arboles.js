@@ -1,15 +1,18 @@
 // Árboles reales (tools/08_arboles.py: posición, altura, copa, tipo y color medidos en el LiDAR
 // y la ortofoto) con los modelos de tools/genera_arboles.mjs.
-// Cerca: modelos 3D instanciados con viento. Lejos: «impostores», una tarjeta por árbol que mira
+// Cerca: modelos 3D con viento, todos en una llamada de dibujo. Lejos: «impostores», una tarjeta por árbol que mira
 // a la cámara con la imagen del modelo renderizada al cargar.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { registraEstatico } from '../fisica/fisica.js';
 import { geometriaFlotante } from './geometria.js';
 import { limitaTexturas } from './texturas.js';
 import { cargaModelo, conKtx2 } from './ktx2.js';
-import { copaLigera, ligera, preparaLigero, sombraLigera, triangulosDe } from './ligero.js';
+import { copaLigera, ligera, preparaLigero, triangulosDe } from './ligero.js';
+import { capasComprimidas, capasDeTexturas } from './capas.js';
+import { creaLote, parteSombra, parteVista } from './lotes.js';
 import { CALIDAD } from '../config/calidad.js';
 import { enVista, vigila } from './celdas.js';
 
@@ -59,29 +62,124 @@ export async function cargaModelosArboles(ruta) {
   return { modelos, manifiesto };
 }
 
+// Todas las variantes, tronco y hojas, con el mismo material: las texturas van en capas y cada vértice
+// sabe la suya (aCapas: color, relieve, hoja) y su color (aArbol; el tinte del árbol solo va en las hojas).
 // Viento: balanceo de todo el árbol (más arriba, más) y aleteo extra en las hojas.
-// Las hojas usan normales «de copa»: sin darles la vuelta en la cara trasera.
-function conViento(material, uniformes, { hojas }) {
+function materialArboles(uniformes, capas, relieves, { tronco, hojas }) {
+  const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, name: 'arboles', metalness: 0 });
+  const escala = tronco.normalScale ?? new THREE.Vector2(1, 1);
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uTiempo = uniformes.uTiempo;
+    Object.assign(shader.uniforms, { uTiempo: uniformes.uTiempo, uCapas: { value: capas }, uRelieves: { value: relieves } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform float uTiempo;`)
+        uniform float uTiempo; attribute vec2 aUvArbol; attribute vec4 aCapas; attribute vec4 aArbol;
+        varying vec2 vUvArbol; varying vec3 vCapas;`)
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        vColor.rgb = mix(vec3(1.0), vColor.rgb, aCapas.z) * aArbol.rgb;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vUvArbol = aUvArbol; vCapas = aCapas.xyz;
         {
-          vec3 base = vec3(instanceMatrix[3]);
+          vec3 base = vec3(batchingMatrix[3]);
           float fase = base.x * 0.13 + base.z * 0.17;
           float k = transformed.y * transformed.y;
           transformed.x += sin(uTiempo * 1.3 + fase) * ${VIENTO.amplitud.toFixed(4)} * k;
           transformed.z += cos(uTiempo * 1.05 + fase * 1.3) * ${VIENTO.amplitud.toFixed(4)} * k;
-          ${hojas ? `transformed += sin(uTiempo * 3.1 + fase + position.x * 9.0 + position.z * 7.0)
-            * ${VIENTO.aleteo.toFixed(4)} * transformed.y * vec3(1.0, 0.4, 1.0);` : ''}
+          transformed += aCapas.z * sin(uTiempo * 3.1 + fase + position.x * 9.0 + position.z * 7.0)
+            * ${VIENTO.aleteo.toFixed(4)} * transformed.y * vec3(1.0, 0.4, 1.0);
         }`);
-    if (hojas) {
-      shader.fragmentShader = shader.fragmentShader.replace('normal *= faceDirection;', '');
-    }
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform mediump sampler2DArray uCapas; uniform mediump sampler2DArray uRelieves;
+        varying vec2 vUvArbol; varying vec3 vCapas;`)
+      .replace('#include <map_fragment>', `
+        diffuseColor *= texture(uCapas, vec3(vUvArbol, floor(vCapas.x + 0.5)));
+        if (vCapas.z > 0.5 && diffuseColor.a < ${hojas.alphaTest.toFixed(3)}) discard;`)
+      .replace('#include <roughnessmap_fragment>', `
+        float roughnessFactor = mix(${tronco.roughness.toFixed(3)}, ${hojas.roughness.toFixed(3)}, vCapas.z);`)
+      .replace('#include <normal_fragment_maps>', `
+        {
+          // Relieve de la corteza (como el normalMap de three, sin tangentes)
+          vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition);
+          vec2 st0 = dFdx(vUvArbol), st1 = dFdy(vUvArbol);
+          vec3 relieve = textureGrad(uRelieves, vec3(vUvArbol, floor(vCapas.y + 0.5)), st0, st1).xyz * 2.0 - 1.0;
+          if (vCapas.z < 0.5) {
+            vec3 q1perp = cross(q1, normal), q0perp = cross(normal, q0);
+            vec3 T = q1perp * st0.x + q0perp * st1.x, B = q1perp * st0.y + q0perp * st1.y;
+            float det = max(dot(T, T), dot(B, B));
+            float escala = det == 0.0 ? 0.0 : inversesqrt(det);
+            normal = normalize(mat3(T * escala, B * escala, normal)
+              * vec3(relieve.xy * vec2(${escala.x.toFixed(3)}, ${escala.y.toFixed(3)}), relieve.z));
+          }
+        }`);
   };
-  material.customProgramCacheKey = () => (hojas ? 'arbol_hojas' : 'arbol_tronco');
+  material.customProgramCacheKey = () => 'arboles';
+  return material;
+}
+
+// Sombra: el recorte de las hojas sale de la misma textura en capas
+function sombraArboles(capas, corte) {
+  const material = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uCapas = { value: capas };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec2 aUvArbol; attribute vec4 aCapas; varying vec2 vUvArbol; varying vec2 vCapas;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vUvArbol = aUvArbol; vCapas = aCapas.xz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform mediump sampler2DArray uCapas; varying vec2 vUvArbol; varying vec2 vCapas;`)
+      .replace('#include <map_fragment>', `
+        if (vCapas.y > 0.5 && texture(uCapas, vec3(vUvArbol, floor(vCapas.x + 0.5))).a < ${corte.toFixed(3)}) discard;`);
+  };
+  material.customProgramCacheKey = () => 'arboles_sombra';
+  return material;
+}
+
+// Un lote con los árboles cercanos de todas las variantes (lotes.js)
+function creaLoteArboles(renderer, modelos, usadas, uniformes) {
+  const lista = usadas.map((id) => modelos[id]);
+  const unicas = (de) => [...new Set(lista.flatMap(de).filter(Boolean))];
+  const enCapas = (texturas, opciones) => {
+    const comprimida = capasComprimidas(texturas, CALIDAD.capasArbolesPx);
+    if (comprimida) return { ...comprimida, primera: 0 };
+    return { textura: capasDeTexturas(renderer, texturas, CALIDAD.capasArbolesPx, opciones), repite: texturas.map(() => [1, 1]), primera: 1 };
+  };
+  const colores = unicas((m) => [m.tronco.material.map, m.hojas.material.map]);
+  const relieves = unicas((m) => [m.tronco.material.normalMap]);
+  const color = enCapas(colores, {});
+  const relieve = enCapas(relieves, { srgb: false, fondo: 0x8080ff });
+  const vista = new Map();
+  const sombra = new Map();
+  for (const { id, tronco, hojas } of lista) {
+    const prepara = ({ geometry, material }, esHojas, saca) => {
+      const g = saca(geometry);
+      const n = g.attributes.position.count;
+      const i = colores.indexOf(material.map);
+      const j = relieves.indexOf(material.normalMap);
+      const uv = new Float32Array(n * 2);
+      for (let k = 0; k < n * 2; k++) uv[k] = g.attributes.uv.getComponent(k >> 1, k & 1) / color.repite[i][k & 1];
+      const capas = [i + color.primera, Math.max(0, j + relieve.primera), esHojas ? 1 : 0, 0];
+      const tono = [material.color.r, material.color.g, material.color.b, 1].map((v) => Math.round(Math.min(1, v) * 65535));
+      const limpia = new THREE.BufferGeometry().setIndex(g.index);
+      limpia.setAttribute('position', g.attributes.position);
+      limpia.setAttribute('normal', g.attributes.normal);
+      limpia.setAttribute('aUvArbol', new THREE.BufferAttribute(uv, 2));
+      limpia.setAttribute('aCapas', new THREE.BufferAttribute(Uint8Array.from({ length: n * 4 }, (_, k) => capas[k & 3]), 4));
+      limpia.setAttribute('aArbol', new THREE.BufferAttribute(Uint16Array.from({ length: n * 4 }, (_, k) => tono[k & 3]), 4, true));
+      return limpia;
+    };
+    vista.set(id, mergeGeometries([prepara(tronco, false, parteVista), prepara(hojas, true, parteVista)]));
+    const deSombra = mergeGeometries([prepara(tronco, false, parteSombra), prepara(hojas, true, parteSombra)]);
+    for (const sobra of ['normal', 'aArbol']) deSombra.deleteAttribute(sobra);
+    sombra.set(id, deSombra);
+  }
+  const [{ tronco, hojas }] = lista;
+  return creaLote('arboles_cerca', {
+    vista, sombra, maximo: 256,
+    material: materialArboles(uniformes, color.textura, relieve.textura, { tronco: tronco.material, hojas: hojas.material }),
+    materialSombra: sombraArboles(color.textura, hojas.material.alphaTest),
+  });
 }
 
 // Imagen lateral de cada variante (alto 1, base abajo) en un atlas: el impostor de lejos
@@ -217,27 +315,14 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
   const raiz = new THREE.Group();
   raiz.name = 'arboles';
 
-  // Cerca: tronco y hojas instanciados por variante
-  const conjuntos = [];
-  for (const [id, lista] of porVariante) {
-    if (!lista.length) continue;
-    const { tronco, hojas } = modelos[id];
-    const crea = (malla, esHojas) => {
-      const material = malla.material.clone();
-      conViento(material, uniformes, { hojas: esHojas });
-      const inst = new THREE.InstancedMesh(malla.geometry, material, lista.length);
-      inst.name = `${id}_${esHojas ? 'hojas' : 'tronco'}`;
-      inst.frustumCulled = false;
-      inst.count = 0;
-      raiz.add(sombraLigera(inst));
-      return inst;
-    };
-    conjuntos.push({ id, lista, tronco: crea(tronco, false), hojas: crea(hojas, true),
-      triangulos: triangulosDe(tronco.geometry) + triangulosDe(hojas.geometry) });
-  }
+  const conjuntos = [...porVariante].filter(([, lista]) => lista.length).map(([id, lista]) => ({ id, lista,
+    triangulos: triangulosDe(modelos[id].tronco.geometry) + triangulosDe(modelos[id].hojas.geometry) }));
 
   // Lejos: impostores en una sola malla instanciada
   const atlas = creaAtlasImpostores(renderer, modelos, opciones.entorno ?? {});
+  // Cerca: todos en un lote (después de los impostores, que usan las texturas sueltas)
+  const cerca = creaLoteArboles(renderer, modelos, conjuntos.map((c) => c.id), uniformes);
+  raiz.add(cerca.raiz);
   const tarjeta = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
   tarjeta.setAttribute('aCasilla', new THREE.InstancedBufferAttribute(new Float32Array(datos.arboles.length * 2), 2));
   const lejos = new THREE.InstancedMesh(tarjeta, materialImpostor(atlas), datos.arboles.length);
@@ -275,29 +360,21 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
   function actualiza(posicionCamara, distanciaCerca) {
     const d2 = distanciaCerca * distanciaCerca;
     lejanos = [];
+    const cercanos = [];
     triangulos = 0;
     for (const c of conjuntos) {
-      let n = 0;
       const casilla = atlas.casillas[c.id];
       for (const inst of c.lista) {
         p.setFromMatrixPosition(inst.matriz);
         if (p.distanceToSquared(posicionCamara) < d2) {
-          c.tronco.setMatrixAt(n, inst.matriz);
-          c.hojas.setMatrixAt(n, inst.matriz);
-          c.hojas.setColorAt(n, inst.tinte);
-          n++;
+          cercanos.push({ clave: c.id, matriz: inst.matriz, color: inst.tinte });
+          triangulos += c.triangulos;
         } else {
           lejanos.push({ inst, casilla });
         }
       }
-      for (const inst of [c.tronco, c.hojas]) {
-        inst.count = n;
-        inst.visible = n > 0;   // sin llamadas de dibujo vacías
-        inst.instanceMatrix.needsUpdate = true;
-        if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-      }
-      triangulos += n * c.triangulos;
     }
+    cerca.reparte(cercanos);
     pintaLejanos();
     triangulos += lejanos.length * 2;
     return triangulos;

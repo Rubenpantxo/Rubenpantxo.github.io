@@ -24,6 +24,8 @@ export const NIVELES = {
     // Todo lo fijo va en una sola malla (src/escena/fijos.js) y se dibujan solo las celdas que se ven o
     // dan sombra (src/escena/celdas.js): lado de la celda de cada tipo (m), sin distancia máxima.
     // «capaPx»: lado de cada textura pintada al cargar
+    capasCochesPx: 512,         // texturas de los detalles de los coches (src/escena/coches.js)
+    capasArbolesPx: 512,
     fijos: { capaPx: 512 },
     celdas: {
       movimientoM: 8, giroGrados: 20, msPorFotograma: 1,
@@ -47,6 +49,8 @@ export const NIVELES = {
     terreno: 'assets/cabanillas.glb', atlasTejados: 'assets/tejados.jpg',
     cielo: { anchoFondo: 4096, anchoReflejos: 1024 },
     niebla: null, camaraLejos: 6000, descargaEstimadaMB: 35,
+    capasCochesPx: 512,         // texturas de los detalles de los coches (src/escena/coches.js)
+    capasArbolesPx: 512,
     fijos: { capaPx: 512 },
     celdas: {
       movimientoM: 8, giroGrados: 20, msPorFotograma: 1,
@@ -78,6 +82,8 @@ export const NIVELES = {
     // Texturas de coches, personas y árboles reducidas a este lado máximo (px)
     texturaMax: 512,
     // Texturas que el juego pinta al cargar (src/escena/lienzos.js), en px de lado
+    capasCochesPx: 256,
+    capasArbolesPx: 512,
     fijos: { capaPx: 256 },     // lado de cada textura de lo fijo (src/escena/fijos.js)
     lienzos: { fachadaMax: 256, letreroMitadDesde: 512 },
     // Mallas del pueblo entero: solo se dibujan las celdas que se ven o dan sombra

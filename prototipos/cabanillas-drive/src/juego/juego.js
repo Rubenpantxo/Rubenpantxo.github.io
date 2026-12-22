@@ -11,7 +11,7 @@ import { nodoMasCercano, nodosDeCalles } from '../datos/calles.js';
 import { creaGrafoCalles } from '../datos/grafoCalles.js';
 import { cargaModelosArboles, colisionaArboles, creaArboles } from '../escena/arboles.js';
 import { cargaVegetacion, creaHierba } from '../escena/hierba.js';
-import { cargaModelosCoches, colisionaCochesAparcados, creaCochesAparcados } from '../escena/coches.js';
+import { cargaModelosCoches, colisionaCochesAparcados, creaCochesAparcados, creaFlota } from '../escena/coches.js';
 import { creaReflejos } from '../escena/entorno.js';
 import { creaHud } from '../hud/hud.js';
 import { creaCarteles } from '../escena/carteles.js';
@@ -80,7 +80,9 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   const datosMuros = sinMurosSustituidos(murosLidar);
   escena.add(mundo.raiz);
   if (horizonte) escena.add(horizonte);
-  const cochesAparcados = creaCochesAparcados(modelosCoches, aparcados, mundo.terreno, { excluir: [modeloInicialId] });
+  const flota = creaFlota(renderer, Object.values(modelosCoches).filter((m) => m.id !== modeloInicialId));
+  escena.add(flota.raiz);
+  const cochesAparcados = creaCochesAparcados(modelosCoches, aparcados, mundo.terreno, { excluir: [modeloInicialId], flota });
   escena.add(cochesAparcados.raiz);
   const arboles = creaArboles(renderer, modelosArboles, sinArbolesSustituidos(datosArboles), mundo.terreno, { entorno: escena });
   escena.add(arboles.raiz);
@@ -129,7 +131,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   const camaraCoche = creaCamaraCoche(camara, fisica, mundo.terreno, coche);
   const trafico = creaTrafico({
     escena, fisica, modelos: modelosCoches, grafo: creaGrafoCalles(geoCalles), terreno: mundo.terreno,
-    excluirModelo: modeloInicialId,
+    excluirModelo: modeloInicialId, flota,
   });
   const peaton = creaPeaton(fisica, mundo.terreno);
   const peatones = creaPeatones({
