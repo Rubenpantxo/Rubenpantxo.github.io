@@ -29,7 +29,7 @@ export function configuraSombras(raiz) {
 
 export function creaRender(renderer, escena, camara, luzSol, calidad) {
   renderer.shadowMap.enabled = calidad.sombras;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const direccion = luzSol.position.clone().normalize();
   if (calidad.sombras) {
     luzSol.castShadow = true;

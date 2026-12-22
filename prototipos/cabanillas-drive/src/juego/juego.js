@@ -461,9 +461,9 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       fotogramas = 0;
       tiempoFps = 0;
       if (ui.mostrarFps) {
-        const r = renderer.info.render;
-        textoDepuracion = `${fps} FPS · ${msFotograma.toFixed(1)} ms · ${r.calls} llamadas · `
-          + `${Math.round(r.triangles / 1000)} k triángulos · ${colisiones.activos}/${colisiones.total} colisiones · `
+        const r = ui.dibujado ?? { llamadas: 0, triangulos: 0 };
+        textoDepuracion = `${fps} FPS · ${msFotograma.toFixed(1)} ms · ${r.llamadas} llamadas · `
+          + `${Math.round(r.triangulos / 1000)} k triángulos · ${colisiones.activos}/${colisiones.total} colisiones · `
           + `calidad ${CALIDAD.nivel} · resolución ${Math.round((ui.proporcionPixeles?.() ?? 1) * 100)} %`;
       }
     }
