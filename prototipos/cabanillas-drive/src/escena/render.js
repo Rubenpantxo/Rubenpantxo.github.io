@@ -98,6 +98,46 @@ export function creaRender(renderer, escena, camara, luzSol, calidad) {
       if (compositor && conAo) compositor.render();
       else renderer.render(escena, camara);
     },
+    // Compila los sombreadores de «objeto» como se van a usar: con posproceso se dibuja en una textura,
+    // sin él (y desde el aire) en la pantalla, y three los distingue. Con «espera», termina cuando están
+    async compila(objeto = escena, { espera = true } = {}) {
+      const esperas = [];
+      const previo = renderer.getRenderTarget();
+      for (const destino of compositor ? [compositor.renderTarget1, null] : [null]) {
+        renderer.setRenderTarget(destino);
+        if (espera) esperas.push(renderer.compileAsync(objeto, camara, escena));
+        else renderer.compile(objeto, camara, escena);
+      }
+      renderer.setRenderTarget(previo);
+      await Promise.all(esperas);
+    },
+    // Dibuja (sin que se vea) alrededor de donde está la cámara, para que las texturas, las mallas y
+    // las sombras estén ya en la gráfica en el primer giro
+    async calienta(giros, desde = null, ocultos = null) {
+      const q = camara.quaternion.clone();
+      const p = camara.position.clone();
+      if (desde) {
+        camara.position.set(desde.x, desde.y + 2, desde.z);
+        camara.rotation.set(0, 0, 0);
+      }
+      // Lo que aún no se ha enseñado (la gente): una vez entero, esté donde esté
+      const antes = [];
+      ocultos?.traverse((o) => {
+        antes.push([o, o.visible, o.frustumCulled]);
+        o.visible = true;
+        o.frustumCulled = false;
+      });
+      if (ocultos) this.render();
+      for (const [o, visible, frustumCulled] of antes) Object.assign(o, { visible, frustumCulled });
+      const eje = new THREE.Vector3(0, 1, 0);
+      for (let i = 0; i < giros; i++) {
+        camara.rotateOnWorldAxis(eje, (2 * Math.PI) / giros);
+        this.render();
+        await new Promise((sigue) => { setTimeout(sigue, 0); });
+      }
+      camara.quaternion.copy(q);
+      camara.position.copy(p);
+    },
     ponAo(valor) { conAo = valor; },
     ponDesdeElAire(valor) { desdeElAire = valor; },      // sin distancias máximas (celdas.js)
     redimensiona(ancho, alto) {

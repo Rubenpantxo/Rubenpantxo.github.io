@@ -328,6 +328,7 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
   const lejos = new THREE.InstancedMesh(tarjeta, materialImpostor(atlas), datos.arboles.length);
   lejos.name = 'arboles_impostores';
   lejos.frustumCulled = false;
+  lejos.setColorAt(0, new THREE.Color(1, 1, 1));     // el sombreador, ya con color
   lejos.count = 0;
   raiz.add(lejos);
 

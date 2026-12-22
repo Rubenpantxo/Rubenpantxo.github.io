@@ -26,6 +26,7 @@ import { juntaFijos } from '../escena/fijos.js';
 import { ENTRADA } from '../config/entradas.js';
 import { AGRICULTURA, agriculturaActiva } from '../config/agricultura.js';
 import { creaEntradas } from './entradas.js';
+import { retiene } from './turnos.js';
 import { atiendeMoviles, dibujaJuntos } from '../escena/moviles.js';
 import { creaTrafico } from './trafico.js';
 import { creaPeaton } from './peaton.js';
@@ -196,8 +197,20 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   let cargandoAgricultura = null;
   function cargaAgricultura() {
     cargandoAgricultura ??= import('../agricultura/modoAgricultura.js')
-      .then(({ creaModoAgricultura }) => creaModoAgricultura({ api, escena, fisica, camara, renderer }))
-      .then((m) => { agricultura = m; return m; });
+      .then(async ({ creaModoAgricultura }) => {
+        // Se monta a la vez que se juega: lo que añade a la escena no se dibuja hasta que está todo y
+        // con los sombreadores compilados
+        const ensenya = retiene(escena);
+        try {
+          const m = await creaModoAgricultura({ api, escena, fisica, camara, renderer });
+          await render?.compila(escena);
+          agricultura = m;
+          return m;
+        } finally {
+          ensenya();
+          agricultura?.reparteDetalle(camara.position);
+        }
+      });
     return cargandoAgricultura;
   }
   async function entraAgricultura(e) {
@@ -567,7 +580,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     try {
       // compile y no compileAsync: este se queda mirando los materiales y, si te saltas el salto
       // en seguida (se liberan los del avión y el personaje), da error
-      renderer.compile(escena, camara);
+      if (render) render.compila(escena, { espera: false }); else renderer.compile(escena, camara);
     } finally {
       for (const o of ocultos) o.visible = false;
     }
@@ -741,6 +754,24 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
         console.warn('[personaje] no se pudo preparar el jugador; se usa la persona por defecto', error);
         return false;
       }
+    },
+    // Durante la carga: el primer paso de física ordena los miles de obstáculos del pueblo (una décima de
+    // segundo en el móvil). Se da aquí y el coche se deja como estaba. Y lo de cerca (hierba, coches y
+    // árboles) se reparte donde se empieza a conducir. Devuelve ese sitio
+    preparaSalida() {
+      const { cuerpo } = cocheJugador;
+      const antes = [cuerpo.translation(), cuerpo.rotation(), cuerpo.linvel(), cuerpo.angvel()];
+      fisica.mundo.step();
+      cuerpo.setTranslation(antes[0], true);
+      cuerpo.setRotation(antes[1], true);
+      cuerpo.setLinvel(antes[2], true);
+      cuerpo.setAngvel(antes[3], true);
+      const { position } = cocheJugador.modelo.grupo;
+      hierba.actualiza(position);
+      cochesAparcados.actualiza(position, DISTANCIAS_COCHES);
+      arboles.actualiza(position, CALIDAD.distanciaArbolesDetalle);
+      tiempoReparto = 0;
+      return position;
     },
     get salto() { return salto; },
     get puedeOmitirSalto() { return Boolean(salto?.omitible); },

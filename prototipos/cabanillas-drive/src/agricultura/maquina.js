@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { RUTA_MAQUINARIA } from '../config/maquinaria.js';
 import { sinTransmision } from '../escena/cristales.js';
 import { uneArbol } from '../escena/piezasUnidas.js';
+import { turno } from '../juego/turnos.js';
 import { creaCoche } from '../vehiculo/coche.js';
 import { leeManifiesto } from './aperos.js';
 
@@ -32,6 +33,7 @@ export async function cargaModeloMaquina(id) {
 // matriz de su padre, y quedan en maquina.piezas[nombre] (su rotación y posición son las del modelo).
 export async function creaMaquina(fisica, escena, config) {
   const modelo = await cargaModeloMaquina(config.modelo);
+  await turno();
   const brazos = modelo.escena.getObjectByName('brazos_tripuntal');
   let tripuntal = null;
   if (brazos) {

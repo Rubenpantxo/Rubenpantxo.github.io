@@ -132,4 +132,5 @@ export const CALIDAD = {
   // Obstáculos fijos activos alrededor del coche (src/fisica/fisica.js)
   radioColisiones: 45,
   camaraCerca: 0.5,
+  girosPrevios: 6,             // vueltas de cámara dibujadas durante la carga (src/escena/render.js, calienta)
 };

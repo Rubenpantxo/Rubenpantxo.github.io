@@ -7,18 +7,23 @@ import * as THREE from 'three';
 export function recorta(geometria, { inicio = 0, cuenta = Infinity, atributos = null } = {}) {
   const total = (geometria.index ?? geometria.attributes.position).count;
   const n = Math.min(cuenta, total - inicio);
-  const sitio = new Map();
+  const sitio = new Int32Array(geometria.attributes.position.count).fill(-1);
+  const usados = [];                       // vértice nuevo → el de antes
   const indice = new Uint32Array(n);
+  const original = geometria.index?.array;
   for (let k = 0; k < n; k++) {
-    const i = geometria.index ? geometria.index.getX(inicio + k) : inicio + k;
-    if (!sitio.has(i)) sitio.set(i, sitio.size);
-    indice[k] = sitio.get(i);
+    const i = original ? original[inicio + k] : inicio + k;
+    if (sitio[i] < 0) sitio[i] = usados.push(i) - 1;
+    indice[k] = sitio[i];
   }
   const g = new THREE.BufferGeometry();
   for (const [nombre, a] of Object.entries(geometria.attributes)) {
     if (atributos && !atributos.includes(nombre)) continue;
-    const datos = new a.array.constructor(sitio.size * a.itemSize);
-    for (const [de, a2] of sitio) for (let k = 0; k < a.itemSize; k++) datos[a2 * a.itemSize + k] = a.array[de * a.itemSize + k];
+    const { array, itemSize } = a;
+    const datos = new array.constructor(usados.length * itemSize);
+    for (let i = 0, o = 0; i < usados.length; i++) {
+      for (let k = 0, de = usados[i] * itemSize; k < itemSize; k++) datos[o++] = array[de + k];
+    }
     g.setAttribute(nombre, new THREE.BufferAttribute(datos, a.itemSize, a.normalized));
   }
   g.setIndex(new THREE.BufferAttribute(indice, 1));

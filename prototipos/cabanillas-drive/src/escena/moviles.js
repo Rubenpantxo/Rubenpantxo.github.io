@@ -20,6 +20,16 @@ const huella = (m) => [m.type, m.color.getHex(), m.opacity, m.roughness, m.metal
 
 // raices: objetos (se pueden colgar y descolgar de la escena después). Devuelve { quita }
 export function dibujaJuntos(escena, nombre, raices) {
+  const pasos = preparaJuntos(escena, nombre, raices);
+  for (;;) { const { done, value } = pasos.next(); if (done) return value; }
+}
+// Lo mismo sin parar el juego: «espera» (una función que devuelve una promesa) entre objeto y objeto
+export async function dibujaJuntosSinPrisa(escena, nombre, raices, espera) {
+  const pasos = preparaJuntos(escena, nombre, raices);
+  for (;;) { const { done, value } = pasos.next(); if (done) return value; await espera(); }
+}
+
+function* preparaJuntos(escena, nombre, raices) {
   const vista = new Map();
   const sombra = new Map();
   const cristales = new Map();            // huella del material → { material, vista, sombra }
@@ -56,6 +66,7 @@ export function dibujaJuntos(escena, nombre, raices) {
         piezas.push({ malla, clave, tinte: null, lote: 1 + [...cristales.keys()].indexOf(h) });
       }
     });
+    yield;
   }
   if (!vista.size) return { quita() {} };
   const material = materialUnido();
