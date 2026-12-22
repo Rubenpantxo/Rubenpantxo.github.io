@@ -98,6 +98,13 @@ export function creaLote(nombre, { vista, sombra = null, material, materialSombr
   }
   const reserva = [];
   return {
+    // Quita el lote de la escena y suelta su memoria (el material, si es de otro, no se toca)
+    libera() {
+      raiz.removeFromParent();
+      ver.malla.dispose();
+      dar?.malla.dispose();
+      dar?.malla.material.dispose();
+    },
     raiz,
     nuevo,
     pon,

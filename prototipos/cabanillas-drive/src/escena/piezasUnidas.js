@@ -68,7 +68,7 @@ export function materialUnido(pintura = 0xffffff, { capas = null } = {}) {
   return material;
 }
 
-const seUne = (m) => m.isMeshStandardMaterial && !m.transparent && !(m.alphaTest > 0) && !MAPAS.some((k) => m[k])
+export const seUne = (m) => m.isMeshStandardMaterial && !m.transparent && !(m.alphaTest > 0) && !MAPAS.some((k) => m[k])
   && !(m.clearcoat > 0) && !(m.sheen > 0) && !(m.transmission > 0) && !m.vertexColors && !m.flatShading;
 
 // Al hornear una matriz con simetría los triángulos quedan del revés: se les da la vuelta
@@ -85,7 +85,7 @@ function hornea(malla, matriz, atributos) {
   return g;
 }
 
-function conMaterial(g, m, tinte) {
+export function conMaterial(g, m, tinte) {
   const n = g.attributes.position.count;
   const esPintura = tinte && m.name === 'pintura';
   const c = esPintura ? new THREE.Color(1, 1, 1) : m.color;

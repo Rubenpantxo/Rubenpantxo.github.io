@@ -26,6 +26,7 @@ import { juntaFijos } from '../escena/fijos.js';
 import { ENTRADA } from '../config/entradas.js';
 import { AGRICULTURA, agriculturaActiva } from '../config/agricultura.js';
 import { creaEntradas } from './entradas.js';
+import { atiendeMoviles, dibujaJuntos } from '../escena/moviles.js';
 import { creaTrafico } from './trafico.js';
 import { creaPeaton } from './peaton.js';
 import { creaLuces } from './luces.js';
@@ -125,6 +126,8 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   // El que no se conduce se queda aparcado donde se dejó (sigue en la física, frenado)
   let coche = creaCoche(fisica, escena, modelosCoches[modeloInicialId]);
   const cocheJugador = coche;
+  atiendeMoviles(escena);
+  let dibujoCoche = dibujaJuntos(escena, 'coche', [coche.modelo.grupo]);
   let modeloCocheSeleccionado = modeloInicialId;
   const vehiculosAparcados = new Set();
   const entrada = creaEntrada(ui.tactil);
@@ -240,7 +243,9 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   function seleccionaVehiculo(id) {
     const modelo = modelosCoches[id];
     if (!modelo?.info.jugador || coche !== cocheJugador || aPie || enFiestas()) return false;
+    dibujoCoche.quita();
     cocheJugador.ponModelo(modelo);
+    dibujoCoche = dibujaJuntos(escena, 'coche', [cocheJugador.modelo.grupo]);
     modeloCocheSeleccionado = id;
     luces.ponVehiculo(cocheJugador.modelo.grupo, modelo.info);
     try { localStorage.setItem('cabanillas.vehiculo', id); } catch { avisa('No se pudo guardar el vehículo elegido'); }
