@@ -69,16 +69,16 @@ export const NIVELES = {
         bordillos: { lado: 50, max: 120 }, pintura: { lado: 50, max: 250 },
         muros: { lado: 50, max: 400 }, vallas: { lado: 50, max: 250 }, postes: { max: 100 },
         farolas: { max: 250 }, mobiliario: { lado: 50, max: 250 }, singulares: { lado: 50 },
-        casas: { lado: 50 }, detalleCasas: { lado: 50, max: 300 }, rejas: { lado: 50, max: 120, sombraMax: 40 },
+        casas: { lado: 50 }, detalleCasas: { lado: 50, max: 300 }, rejas: { lado: 50, max: 100, sombraMax: 25 },
       },
     },
     // Modelos con menos triángulos, hechos al cargar (src/escena/ligero.js). «sombra»: triángulos (o
     // parte de ellos) de la versión que solo se usa para la sombra
     ligero: {
       sombraCoche: 500, sombraJugador: 0.1,
-      cocheLejos: { triangulos: 3500, error: 0.03 },
+      cocheCerca: { triangulos: 7000, error: 0.01 }, cocheLejos: { triangulos: 3000, error: 0.03 },
       arboles: {
-        tronco: { parte: 0.3, error: 0.05, sombra: 0.1 },
+        tronco: { parte: 0.2, error: 0.05, sombra: 0.1 },
         hojas: { parte: 0.42, agranda: 0.95 },
       },
       personas: { triangulos: 5000, error: 0.05, sombra: 500 },

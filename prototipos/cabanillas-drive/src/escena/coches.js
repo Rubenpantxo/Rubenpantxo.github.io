@@ -56,15 +56,15 @@ export function plantillasCoche(modelo) {
     // En calidad baja, con una versión aparte para la sombra, y la de media distancia sale de
     // simplificar la completa: se ve mejor que el archivo «_lejos» y comparte vértices y texturas
     if (CALIDAD.ligero) {
-      const { sombraCoche, cocheLejos } = CALIDAD.ligero;
+      const { sombraCoche, cocheCerca, cocheLejos } = CALIDAD.ligero;
       const total = cerca.reduce((s, p) => s + triangulosDe(p.geometria), 0);
       const reparte = (opciones) => cerca.map((p) => {
         const parte = triangulosDe(p.geometria) / total;
         return { ...p, geometria: ligera(p.geometria, { ...opciones, sombra: sombraCoche * parte,
-          ...(opciones && { triangulos: opciones.triangulos * parte }) }) };
+          triangulos: opciones.triangulos * parte, atributos: ['normal', 'color', 'uv'] }) };
       });
-      if (total > cocheLejos.triangulos) lejos = reparte({ ...cocheLejos, atributos: ['normal', 'color', 'uv'] });
-      cerca = reparte();
+      if (total > cocheLejos.triangulos) lejos = reparte(cocheLejos);
+      cerca = reparte(cocheCerca);
     }
     plantillas.set(modelo, { cerca, lejos });
   }

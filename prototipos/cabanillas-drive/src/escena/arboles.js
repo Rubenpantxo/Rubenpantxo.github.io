@@ -11,6 +11,7 @@ import { limitaTexturas } from './texturas.js';
 import { cargaModelo, conKtx2 } from './ktx2.js';
 import { copaLigera, ligera, preparaLigero, sombraLigera, triangulosDe } from './ligero.js';
 import { CALIDAD } from '../config/calidad.js';
+import { enVista, vigila } from './celdas.js';
 
 const LADO_CASILLA = 256;         // px de cada impostor en el atlas
 const ESCALA_COPA = [0.65, 1.5];  // límites del estiramiento horizontal respecto al modelo
@@ -249,11 +250,32 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
   const s = new THREE.Vector3();
   const m4 = new THREE.Matrix4();
   let triangulos = 0;
+  // Los lejanos: solo los que se ven
+  let lejanos = [];
+  const casillaAttr = tarjeta.attributes.aCasilla;
+  function pintaLejanos() {
+    let n = 0;
+    for (const { inst, casilla } of lejanos) {
+      p.setFromMatrixPosition(inst.matriz);
+      s.setFromMatrixScale(inst.matriz);
+      if (!enVista(p, Math.max(s.x, s.y) * casilla.lado)) continue;
+      m4.makeScale(s.x * casilla.lado, s.y * casilla.lado, 1).setPosition(p);
+      lejos.setMatrixAt(n, m4);
+      lejos.setColorAt(n, inst.tinte);
+      casillaAttr.setXY(n, casilla.u, casilla.v);
+      n++;
+    }
+    lejos.count = n;
+    lejos.visible = n > 0;
+    lejos.instanceMatrix.needsUpdate = true;
+    if (lejos.instanceColor) lejos.instanceColor.needsUpdate = true;
+    casillaAttr.needsUpdate = true;
+  }
+  vigila(pintaLejanos);
   function actualiza(posicionCamara, distanciaCerca) {
     const d2 = distanciaCerca * distanciaCerca;
-    let nLejos = 0;
+    lejanos = [];
     triangulos = 0;
-    const casillaAttr = tarjeta.attributes.aCasilla;
     for (const c of conjuntos) {
       let n = 0;
       const casilla = atlas.casillas[c.id];
@@ -265,12 +287,7 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
           c.hojas.setColorAt(n, inst.tinte);
           n++;
         } else {
-          s.setFromMatrixScale(inst.matriz);
-          m4.makeScale(s.x * casilla.lado, s.y * casilla.lado, 1).setPosition(p);
-          lejos.setMatrixAt(nLejos, m4);
-          lejos.setColorAt(nLejos, inst.tinte);
-          casillaAttr.setXY(nLejos, casilla.u, casilla.v);
-          nLejos++;
+          lejanos.push({ inst, casilla });
         }
       }
       for (const inst of [c.tronco, c.hojas]) {
@@ -281,12 +298,8 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
       }
       triangulos += n * c.triangulos;
     }
-    lejos.count = nLejos;
-    lejos.visible = nLejos > 0;
-    lejos.instanceMatrix.needsUpdate = true;
-    if (lejos.instanceColor) lejos.instanceColor.needsUpdate = true;
-    casillaAttr.needsUpdate = true;
-    triangulos += nLejos * 2;
+    pintaLejanos();
+    triangulos += lejanos.length * 2;
     return triangulos;
   }
 
