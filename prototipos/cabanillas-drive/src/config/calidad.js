@@ -55,6 +55,8 @@ export const NIVELES = {
     cielo: { anchoFondo: 1024, anchoReflejos: 512 },
     // Texturas de coches, personas y árboles reducidas a este lado máximo (px)
     texturaMax: 512,
+    // Texturas que el juego pinta al cargar (src/escena/lienzos.js), en px de lado
+    lienzos: { fachadaMax: 256, letreroMitadDesde: 512 },
     niebla: { cerca: 450, lejos: 1300 }, camaraLejos: 1400, descargaEstimadaMB: 22,
     resolucionDinamica: { objetivoFps: 30, minimo: 0.6 },
   },

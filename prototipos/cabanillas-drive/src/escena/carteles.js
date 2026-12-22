@@ -3,6 +3,7 @@
 // - placas de calle: el nombre de cada calle en la fachada de la esquina, en cada cruce
 //   (todas en una malla instanciada con un atlas de textos: una llamada de dibujo)
 import * as THREE from 'three';
+import { texturaDeLienzo } from './lienzos.js';
 
 const ICONOS = {
   place_of_worship: '⛪', townhall: '🏛️', school: '🏫', clinic: '🏥', hospital: '🏥', library: '📚',
@@ -48,13 +49,11 @@ export function rotulo(nombre, tipo, icono = ICONOS[tipo] ?? '📍') {
   ctx.fillStyle = '#ffffff';
   ctx.font = `600 44px ${FUENTE}`;
   ctx.fillText(nombre, 86, alto / 2 + 2);
-  const textura = new THREE.CanvasTexture(lienzo);
-  textura.colorSpace = THREE.SRGBColorSpace;
-  textura.anisotropy = 4;
+  const textura = texturaDeLienzo(lienzo, { anisotropia: 4 });
   const material = new THREE.SpriteMaterial({ map: textura, transparent: true, depthWrite: false, fog: true });
   const sprite = new THREE.Sprite(material);
   const escala = 0.028;                      // m por px: unos 2–3,5 m de ancho según el nombre
-  sprite.scale.set(lienzo.width * escala, lienzo.height * escala, 1);
+  sprite.scale.set(ancho * escala, (alto + 24) * escala, 1);
   sprite.center.set(0.5, 0);
   return sprite;
 }
@@ -89,10 +88,8 @@ function atlasPlacas(nombres) {
     ctx.fillText(nombre, x + cw / 2, y + ch / 2 + 3);
     casillas.set(nombre, [x / lienzo.width, 1 - (y + ch) / lienzo.height]);
   });
-  const textura = new THREE.CanvasTexture(lienzo);
-  textura.colorSpace = THREE.SRGBColorSpace;
-  textura.anisotropy = 8;
-  return { textura, casillas, tam: new THREE.Vector2(cw / lienzo.width, ch / lienzo.height) };
+  const tam = new THREE.Vector2(cw / lienzo.width, ch / lienzo.height);
+  return { textura: texturaDeLienzo(lienzo, { anisotropia: 8 }), casillas, tam };
 }
 
 // Índice de las paredes de los edificios (lados de las huellas) por celdas de 20 m

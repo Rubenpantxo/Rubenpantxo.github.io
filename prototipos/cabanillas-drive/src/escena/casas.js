@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FILAS_CASAS } from '../datos/casas.js';
 import { registraEstatico } from '../fisica/fisica.js';
+import { texturaDeLienzo } from './lienzos.js';
 import { caja, lienzo, sombras, texturaLadrillo, texturas } from './singulares.js';
 
 const GROSOR_FACHADA = 0.25;
@@ -306,10 +307,7 @@ function texPlaca(tipo) {
       g.fillStyle = grad; g.fillRect(10 + i * 17, 10, 14, 236);
     }
   }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+  return texturaDeLienzo(c, { anisotropia: 8 });
 }
 
 // Friso de azulejo de rombos a dos colores (cenefa bajo el alero de Las Planas): rombos de
@@ -392,8 +390,7 @@ function texReloj() {
   aguja((10 / 12) * Math.PI * 2 + (10 / 60) * (Math.PI / 6), 62, 10);
   aguja((10 / 60) * Math.PI * 2, 92, 7);
   g.beginPath(); g.arc(128, 128, 9, 0, Math.PI * 2); g.fill();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
+  return texturaDeLienzo(c, { anisotropia: 8 });
 }
 
 // Banderas (tela 3:2): 'espana', 'navarra', 'europa' o municipal (roja con escudo)
@@ -438,8 +435,7 @@ function texBandera(tipo) {
     g.fillStyle = '#c8102e'; g.fillRect(0, 0, W, H);
     escudo(W / 2, H / 2, 30, ['#e9c34a', '#2f5fa8', '#e9c34a']);
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
+  return texturaDeLienzo(c, { anisotropia: 8 });
 }
 
 // Cal vieja: blanco con churretes y manchas de humedad
@@ -595,9 +591,7 @@ function material(clave, color) {
       g.font = fuente;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(texto, 512, 100);
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-      m = std({ map: t, transparent: true, alphaTest: 0.35, roughness: 0.5, metalness: 0.2 });
+      m = std({ map: texturaDeLienzo(c, { anisotropia: 8 }), transparent: true, alphaTest: 0.35, roughness: 0.5, metalness: 0.2 });
       break;
     }
     case 'tronco': m = std({ color: '#5c4a3a', roughness: 0.95 }); break;

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { registraEstatico } from '../fisica/fisica.js';
 import { conFlujo, materialAgua, materialChorro } from './agua.js';
+import { texturaDeLienzo } from './lienzos.js';
 
 const FUENTE = 'system-ui, "Segoe UI", Roboto, sans-serif';
 const Y = new THREE.Vector3(0, 1, 0);
@@ -216,10 +217,7 @@ function lienzo(ancho, alto, dibuja) {
   c.width = ancho;
   c.height = alto;
   dibuja(c.getContext('2d'), ancho, alto);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
+  return texturaDeLienzo(c, { anisotropia: 4 });
 }
 
 function texturaStop() {
