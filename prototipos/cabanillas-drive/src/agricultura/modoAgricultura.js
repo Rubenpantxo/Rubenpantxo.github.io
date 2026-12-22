@@ -79,6 +79,7 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
   // (?agricultura=cosecha…) o con ?dia=N ni se carga ni se guarda, para no pisar la partida de verdad
   const guardaActivo = !parametros.get('agricultura') && !Number.isFinite(diaPedido);
   const guardado = guardaActivo ? leePartida() : null;
+  const granero = { ...(guardado?.granero ?? {}) };   // kg entregados en la COPE por cultivo, a la venta
   const reloj = creaReloj(Number.isFinite(diaPedido) && diaPedido >= 0 ? { dia: diaPedido } : guardado ? { dia: guardado.dia } : {});
   const economia = { dinero: guardado?.dinero ?? ECONOMIA.dineroInicial };
   // Parcelas registradas como tuyas en la COPE (solo de ellas se saca beneficio)
@@ -143,7 +144,6 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
   const cosechadoras = Object.fromEntries(paresCosechadoras);
   let cosechadora = cosechadoras.cosechadora;
   let combinada = cosechadora.maquina;
-  const granero = { ...(guardado?.granero ?? {}) };   // kg entregados en la COPE por cultivo, a la venta
   reloj.alCambiarDia((dia, pasados) => riego.alCambiarDia(dia, pasados));
   function pasaDias(n) {
     riego.resuelve();          // el agua que queda se mete en el suelo y se cierran las tajaderas
