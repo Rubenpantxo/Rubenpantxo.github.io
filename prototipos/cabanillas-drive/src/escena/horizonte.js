@@ -7,10 +7,11 @@ import { CALIDAD } from '../config/calidad.js';
 import { leeBinario } from '../datos/binarioComprimido.js';
 import { cargaTextura } from './ktx2.js';
 import { trocea } from './celdas.js';
+import { compactaLuego } from './compacta.js';
 
 const FALDA_RADIO_M = 15000;
 
-export async function cargaHorizonte(ruta) {
+export async function cargaHorizonte(ruta, renderer) {
   try {
     const meta = await fetch(`${ruta}horizonte.json`).then((r) => (r.ok ? r.json() : null));
     if (!meta) return null;
@@ -20,6 +21,7 @@ export async function cargaHorizonte(ruta) {
       cargaTextura(...(bajo ? ['horizonte_bajo.ktx2'] : []).concat(meta.texturas.alta).map((a) => `${ruta}${a}`)),
     ]);
     textura.colorSpace = THREE.SRGBColorSpace;
+    compactaLuego(renderer, textura);
     textura.anisotropy = 4;
     return creaMalla(meta, alturas, textura, bajo ? 2 : 1);
   } catch (error) {

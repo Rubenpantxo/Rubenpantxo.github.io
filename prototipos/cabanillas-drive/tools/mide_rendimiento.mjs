@@ -80,7 +80,7 @@ function cuentaMemoria() {
     P.getExtension = function (e) { return e === no ? null : una.call(this, e); };
   }
   const m = { texturas: new Map(), buferes: new Map(), renderbuffers: new Map() };
-  const BYTES = { 0x8058: 4, 0x8C43: 4, 0x8229: 1, 0x822B: 2, 0x8051: 3, 0x8C41: 3, 0x822D: 2, 0x822F: 4, 0x822E: 4, 0x8230: 8,
+  const BYTES = { 0x8057: 2, 0x8058: 4, 0x8C43: 4, 0x8229: 1, 0x822B: 2, 0x8051: 3, 0x8C41: 3, 0x822D: 2, 0x822F: 4, 0x822E: 4, 0x8230: 8,
     0x881A: 8, 0x8814: 16, 0x881B: 6, 0x8C3A: 4, 0x8C3D: 4, 0x81A5: 2, 0x81A6: 4, 0x8CAC: 4, 0x88F0: 4, 0x8CAD: 8, 0x8D7C: 4,
     0x8232: 1, 0x8236: 4, 0x8D70: 16, 0x8059: 4, 0x1908: 4, 0x1907: 3, 0x1903: 1 };
   // Comprimidos, en bytes por bloque de 4 × 4: BC1, BC3, BC7, ETC2 (sin y con alfa) y ASTC 4 × 4

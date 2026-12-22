@@ -11,6 +11,7 @@ import { nodoMasCercano, nodosDeCalles } from '../datos/calles.js';
 import { creaGrafoCalles } from '../datos/grafoCalles.js';
 import { cargaModelosArboles, colisionaArboles, creaArboles } from '../escena/arboles.js';
 import { cargaVegetacion, creaHierba } from '../escena/hierba.js';
+import { terminaCompacta } from '../escena/compacta.js';
 import { cargaModelosCoches, colisionaCochesAparcados, creaCochesAparcados, creaFlota } from '../escena/coches.js';
 import { creaReflejos } from '../escena/entorno.js';
 import { creaHud } from '../hud/hud.js';
@@ -67,10 +68,10 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     cargaGeoJSON(ESCENA.rutaPoi).catch(() => null),
     cargaGeoJSON(ESCENA.rutaCaminos).catch(() => null),
     cargaMuros(ESCENA.rutaMuros),
-    cargaPersonas(ESCENA.rutaPersonas),
+    cargaPersonas(ESCENA.rutaPersonas, renderer),
     cargaElementos(ESCENA.rutaElementos),
     cargaModelosSalto(),                       // avión y mochila-paracaídas (nunca falla: null si no están)
-    cargaHorizonte(ESCENA.rutaHorizonte),      // relieve y ortofoto de alrededor (null si no está)
+    cargaHorizonte(ESCENA.rutaHorizonte, renderer),      // relieve y ortofoto de alrededor (null si no está)
     cargaGeoJSON(ESCENA.rutaAceras).catch(() => null),   // dónde va la acera de cada calle (peatones)
   ]);
   terminaKtx2();
@@ -729,7 +730,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     ui.estado.textContent = texto;
   }
 
-  await fijos.lista;
+  await Promise.all([fijos.lista, terminaCompacta(escena)]);
   const api = { get coche() { return coche; }, mundo, fisica, entrada, camaraCoche, nodos, cochesAparcados, modelosCoches, arboles, hierba, hud, colisiones, trafico, peaton,
     get aPie() { return aPie; }, bajarse, subirse, irA, avisa, entraFiestas, saleFiestas,
     get fiestas() { return fiestas; },

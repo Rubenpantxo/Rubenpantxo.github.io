@@ -16,6 +16,7 @@ import { CALIDAD } from '../config/calidad.js';
 import { PEATONES } from '../config/peatones.js';
 import { limitaTexturas } from '../escena/texturas.js';
 import { cargaModelo, conKtx2 } from '../escena/ktx2.js';
+import { compactaMateriales, materialesDe } from '../escena/compacta.js';
 import { ligera, preparaLigero, sombraLigera } from '../escena/ligero.js';
 import { corrigePersona } from './corrigePersonas.js';
 
@@ -182,7 +183,7 @@ function creaCaminos(calles, caminos, edificios, muros, aceras) {
 }
 
 // Personas (public/assets/personas/): manifiesto y modelos. En calidad baja, menos variantes.
-export async function cargaPersonas(ruta) {
+export async function cargaPersonas(ruta, renderer) {
   const manifiesto = await fetch(`${ruta}personas.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!manifiesto) return null;
   await preparaLigero();
@@ -191,6 +192,7 @@ export async function cargaPersonas(ruta) {
   const modelos = await Promise.all(lista.map(async (p) => {
     const gltf = await cargaModelo(cargador, `${ruta}${p.archivo}`, CALIDAD.ktx2 && p.archivo_bajo && `${ruta}${p.archivo_bajo}`);
     limitaTexturas(gltf.scene, CALIDAD.texturaMax);
+    compactaMateriales(renderer, materialesDe(gltf.scene));
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
       o.material.alphaTest = 0.5;          // pelo, cejas y pestañas recortados

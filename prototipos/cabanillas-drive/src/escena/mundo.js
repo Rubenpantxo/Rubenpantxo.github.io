@@ -4,6 +4,7 @@ import { cargaTerreno } from '../datos/terreno.js';
 import { cargaEscena } from './cargaEscena.js';
 import { CALIDAD } from '../config/calidad.js';
 import { cargaTextura } from './ktx2.js';
+import { compactaLuego } from './compacta.js';
 import { creaEdificios } from './edificios.js';
 import { aplicaDetalleSuelo, cargaDetalleSuelo } from './suelo.js';
 import { EDIFICIOS_SUSTITUIDOS } from '../datos/singulares.js';
@@ -38,7 +39,11 @@ export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
     json(ajustes.rutaOrto),
     json(ajustes.rutaEdificios),
     json(ajustes.rutaAspecto),
-    cargaTextura(CALIDAD.atlasTejados ?? ajustes.rutaAtlasTejados, ajustes.rutaAtlasTejados),
+    cargaTextura(CALIDAD.atlasTejados ?? ajustes.rutaAtlasTejados, ajustes.rutaAtlasTejados).then((t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      compactaLuego(renderer, t);
+      return t;
+    }),
     cargaTejados(ajustes.rutaTejados),
     CALIDAD.detalleSuelo ? cargaDetalleSuelo(ajustes.rutaSuelo, renderer) : null,
   ]);
@@ -48,7 +53,6 @@ export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
   aplicaDetalleSuelo(modelo.terreno, detalleSuelo);
   // Fuera los edificios del Catastro que sustituye un modelo singular o que no existen
   geoEdificios.features = geoEdificios.features.filter((f) => !EDIFICIOS_SUSTITUIDOS.has(f.properties.id));
-  atlas.colorSpace = THREE.SRGBColorSpace;
   atlas.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   const rejilla = {
