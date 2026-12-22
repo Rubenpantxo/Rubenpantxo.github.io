@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
 import { leeBinario } from '../datos/binarioComprimido.js';
+import { cargaTextura } from './ktx2.js';
 import { trocea } from './celdas.js';
 
 const FALDA_RADIO_M = 15000;
@@ -16,7 +17,7 @@ export async function cargaHorizonte(ruta) {
     const bajo = CALIDAD.nivel === 'bajo';
     const [alturas, textura] = await Promise.all([
       leeBinario(`${ruta}horizonte.f32`, 4).then((b) => new Float32Array(b)),
-      new THREE.TextureLoader().loadAsync(`${ruta}${bajo ? meta.texturas.bajo : meta.texturas.alta}`),
+      cargaTextura(...(bajo ? ['horizonte_bajo.ktx2', meta.texturas.bajo] : []).concat(meta.texturas.alta).map((a) => `${ruta}${a}`)),
     ]);
     textura.colorSpace = THREE.SRGBColorSpace;
     textura.anisotropy = 4;

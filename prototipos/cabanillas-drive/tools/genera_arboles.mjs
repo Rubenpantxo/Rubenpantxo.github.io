@@ -13,6 +13,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { texturasKtx2 } from './texturas_ktx2.mjs';
 
 // EZ-Tree carga sus propias texturas con el ImageLoader de three al importarse. En Node basta
 // un documento falso: aquí se usan las texturas preparadas por texturas_arboles.py.
@@ -293,3 +294,4 @@ execFileSync('npx', ['gltf-transform', 'optimize', bruto, salida, '--compress', 
   '--flatten', 'false'], { cwd: raiz, stdio: 'pipe', shell: true });
 writeFileSync(join(destino, 'arboles_modelos.json'), JSON.stringify(manifiesto, null, 1));
 console.log(`${(statSync(bruto).size / 1024).toFixed(0)} KB → ${(statSync(salida).size / 1024).toFixed(0)} KB en ${salida}`);
+await texturasKtx2('arboles');   // versión para móvil

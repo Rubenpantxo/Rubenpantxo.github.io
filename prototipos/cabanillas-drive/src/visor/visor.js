@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ESCENA } from '../config/escena.js';
 import { cargaMundo } from '../escena/mundo.js';
+import { preparaKtx2 } from '../escena/ktx2.js';
 import { compruebaTerreno } from './comprobacion.js';
 import { cargaGeoJSON, lineasSobreTerreno } from './lineas.js';
 
@@ -30,6 +31,7 @@ export async function iniciaVisor({ renderer, escena, camara, ui }) {
   boton.addEventListener('click', alterna);
   window.addEventListener('keydown', (e) => { if (e.code === 'KeyL') alterna(); });
 
+  await preparaKtx2(renderer);
   const [mundo, geoCalles] = await Promise.all([
     cargaMundo(renderer, ESCENA, {
       alProgresar: (f) => { ui.estado.textContent = `Cargando escena… ${Math.round(f * 100)} %`; },

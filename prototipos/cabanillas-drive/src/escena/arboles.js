@@ -8,6 +8,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { registraEstatico } from '../fisica/fisica.js';
 import { geometriaFlotante } from './geometria.js';
 import { limitaTexturas } from './texturas.js';
+import { cargaModelo, conKtx2 } from './ktx2.js';
 import { copaLigera, ligera, preparaLigero, sombraLigera, triangulosDe } from './ligero.js';
 import { CALIDAD } from '../config/calidad.js';
 
@@ -30,9 +31,9 @@ export async function cargaModelosArboles(ruta) {
   if (!respuesta.ok) throw new Error(`No se pudo leer ${ruta}arboles_modelos.json`);
   const manifiesto = await respuesta.json();
   await preparaLigero();
-  const cargador = new GLTFLoader();
+  const cargador = conKtx2(new GLTFLoader());
   cargador.setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await cargador.loadAsync(`${ruta}arboles.glb`);
+  const gltf = await cargaModelo(cargador, `${ruta}arboles.glb`, CALIDAD.ktx2 && `${ruta}arboles_bajo.glb`);
   gltf.scene.updateMatrixWorld(true);
   limitaTexturas(gltf.scene, CALIDAD.texturaMax);
   const modelos = {};

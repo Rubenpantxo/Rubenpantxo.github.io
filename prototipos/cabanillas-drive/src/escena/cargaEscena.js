@@ -2,6 +2,7 @@
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { materialSuelo } from './suelo.js';
+import { conKtx2 } from './ktx2.js';
 import { trocea } from './celdas.js';
 
 // Nombre del nodo con prefijo terreno_ / edificios_ (el propio mesh o su grupo padre)
@@ -14,7 +15,7 @@ function grupoDe(objeto) {
 }
 
 export async function cargaEscena(renderer, ruta, { terrenoSinLuz, alProgresar, liberaImagenes = false } = {}) {
-  const cargador = new GLTFLoader();
+  const cargador = conKtx2(new GLTFLoader());
   cargador.setMeshoptDecoder(MeshoptDecoder);
   const gltf = await cargador.loadAsync(ruta, (e) => {
     if (alProgresar && e.total) alProgresar(e.loaded / e.total);

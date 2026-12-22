@@ -15,6 +15,7 @@ import { clone as clonaConEsqueleto } from 'three/examples/jsm/utils/SkeletonUti
 import { CALIDAD } from '../config/calidad.js';
 import { PEATONES } from '../config/peatones.js';
 import { limitaTexturas } from '../escena/texturas.js';
+import { cargaModelo, conKtx2 } from '../escena/ktx2.js';
 import { ligera, preparaLigero, sombraLigera } from '../escena/ligero.js';
 import { corrigePersona } from './corrigePersonas.js';
 
@@ -185,10 +186,10 @@ export async function cargaPersonas(ruta) {
   const manifiesto = await fetch(`${ruta}personas.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!manifiesto) return null;
   await preparaLigero();
-  const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const cargador = conKtx2(new GLTFLoader()).setMeshoptDecoder(MeshoptDecoder);
   const lista = manifiesto.personas.slice(0, PEATONES.variantes[CALIDAD.nivel] ?? manifiesto.personas.length);
   const modelos = await Promise.all(lista.map(async (p) => {
-    const gltf = await cargador.loadAsync(`${ruta}${p.archivo}`);
+    const gltf = await cargaModelo(cargador, `${ruta}${p.archivo}`, CALIDAD.ktx2 && p.archivo_bajo && `${ruta}${p.archivo_bajo}`);
     limitaTexturas(gltf.scene, CALIDAD.texturaMax);
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;

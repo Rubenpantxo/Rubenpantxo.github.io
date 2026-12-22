@@ -10,6 +10,7 @@ import { sinTransmision } from './cristales.js';
 import { liberaArbol, materialUnido, uneArbol, unePiezas } from './piezasUnidas.js';
 import { limitaTexturas } from './texturas.js';
 import { enVista, vigila } from './celdas.js';
+import { cargaModelo, conKtx2 } from './ktx2.js';
 import { ligera, preparaLigero, sombraLigera, triangulosDe } from './ligero.js';
 
 const CANDIDATOS_POR_LARGO = 3; // modelos de largo más parecido entre los que se sortea
@@ -19,18 +20,17 @@ export async function cargaModelosCoches(ruta) {
   if (!respuesta.ok) throw new Error(`No se pudo leer ${ruta}coches.json`);
   const manifiesto = await respuesta.json();
   await preparaLigero();
-  const cargador = new GLTFLoader();
+  const cargador = conKtx2(new GLTFLoader());
   cargador.setMeshoptDecoder(MeshoptDecoder);
-  const carga = async (archivo) => {
-    const gltf = await cargador.loadAsync(`${ruta}${archivo}`);
+  const carga = async (archivo, bajo) => {
+    const gltf = await cargaModelo(cargador, `${ruta}${archivo}`, bajo && `${ruta}${bajo}`);
     gltf.scene.updateMatrixWorld(true);
     sinTransmision(gltf.scene);
     limitaTexturas(gltf.scene, CALIDAD.texturaMax);
     return gltf.scene;
   };
   const entradas = await Promise.all(Object.entries(manifiesto).map(async ([id, info]) => {
-    const completo = () => carga(info.archivo);
-    const [escena, lejos] = await Promise.all([CALIDAD.ligero && info.archivo_bajo ? carga(info.archivo_bajo).catch(completo) : completo(),
+    const [escena, lejos] = await Promise.all([carga(info.archivo, CALIDAD.ligero ? info.archivo_bajo : null),
       info.archivo_lejos && !CALIDAD.ligero ? carga(info.archivo_lejos) : null]);
     return [id, { id, info, escena, lejos }];
   }));

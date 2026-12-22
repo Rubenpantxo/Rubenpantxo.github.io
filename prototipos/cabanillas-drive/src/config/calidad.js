@@ -50,7 +50,8 @@ export const NIVELES = {
     // Las sombras de los edificios ya están pintadas en la ortofoto (mismo sol): en móvil no se
     // calculan
     distanciaEdificiosDetalle: 160, sombrasEdificios: false,
-    terreno: 'assets/cabanillas_bajo.glb', atlasTejados: 'assets/tejados_bajo.jpg',
+    terreno: 'assets/cabanillas_bajo.glb', atlasTejados: 'assets/tejados_bajo.ktx2',
+    ktx2: true,                 // texturas de archivo comprimidas (src/escena/ktx2.js)
     // Sin esto el móvil se queda sin memoria gráfica y la vista 3D sale en blanco
     cielo: { anchoFondo: 1024, anchoReflejos: 512 },
     // Texturas de coches, personas y árboles reducidas a este lado máximo (px)
@@ -82,7 +83,7 @@ export const NIVELES = {
       },
       personas: { triangulos: 5000, error: 0.05, sombra: 500 },
     },
-    niebla: { cerca: 450, lejos: 1300 }, camaraLejos: 1400, descargaEstimadaMB: 22,
+    niebla: { cerca: 450, lejos: 1300 }, camaraLejos: 1400, descargaEstimadaMB: 28,
     resolucionDinamica: { objetivoFps: 30, minimo: 0.6 },
   },
 };

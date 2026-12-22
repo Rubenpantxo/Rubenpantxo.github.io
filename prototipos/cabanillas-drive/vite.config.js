@@ -5,8 +5,8 @@ import { defineConfig } from 'vite';
 
 // Archivos de public/assets que solo usa el pipeline (Blender) y no hacen falta en la web:
 // las teselas de ortofoto (el GLB ya lleva su copia) y las alturas en Float32 (el juego lee
-// terrain.u16 de tools/variantes_movil.mjs).
-const SOLO_PIPELINE = ['assets/orto/orto_*.jpg', 'assets/terrain/terrain.f32'];
+// terrain.u16 de tools/variantes_movil.mjs). Y los JPG de móvil, que ahora van en KTX2.
+const SOLO_PIPELINE = ['assets/orto/orto_*.jpg', 'assets/terrain/terrain.f32', 'assets/tejados_bajo.jpg', 'assets/horizonte/horizonte_bajo.jpg'];
 
 function quitaSoloPipeline() {
   let salida = 'dist';

@@ -38,6 +38,7 @@ import { cargaGeoJSON } from '../visor/lineas.js';
 import { creaSalto } from '../salto/salto.js';
 import { cargaModelosSalto } from '../salto/modelos.js';
 import { cargaHorizonte } from '../escena/horizonte.js';
+import { preparaKtx2, terminaKtx2 } from '../escena/ktx2.js';
 import { calleDesvio, creaIndiceTejados, eligeAterrizaje, tramosDeCalles } from '../salto/aterrizaje.js';
 
 const MAX_PASOS_POR_FOTOGRAMA = 4;
@@ -49,6 +50,7 @@ const DISTANCIAS_COCHES = {
 export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render = null }) {
   ui.estado.textContent = 'Cargando Cabanillas…';
   creaReflejos(renderer, escena);
+  await preparaKtx2(renderer);
   const [mundo, geoCalles, modelosCoches, aparcados, modelosArboles, datosArboles, vegetacion, geoPoi, geoCaminos, murosLidar, personas, datosElementos, modelosSalto, horizonte, datosAceras] = await Promise.all([
     cargaMundo(renderer, ESCENA, {
       alProgresar: (f) => { ui.estado.textContent = `Cargando escena… ${Math.round(f * 100)} %`; },
@@ -68,6 +70,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     cargaHorizonte(ESCENA.rutaHorizonte),      // relieve y ortofoto de alrededor (null si no está)
     cargaGeoJSON(ESCENA.rutaAceras).catch(() => null),   // dónde va la acera de cada calle (peatones)
   ]);
+  terminaKtx2();
   let modeloInicialId = VEHICULO.modelo;
   try {
     const guardado = localStorage.getItem('cabanillas.vehiculo');
