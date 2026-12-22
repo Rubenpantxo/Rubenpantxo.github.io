@@ -1,8 +1,8 @@
 // Dibujar solo lo que hace falta (calidad «bajo»). Las mallas que abarcan el pueblo entero (bordillos,
 // muros, farolas, terreno…) se dibujaban completas aunque solo se viera una calle. Aquí cada una se
 // parte en celdas SIN dejar de ser una sola malla: su índice se rellena con las celdas que hacen
-// falta, primero las que dan sombra (en todas las direcciones) y luego las que se ven. Así cuesta una
-// llamada de dibujo, como antes, y la pasada de sombra usa solo la primera parte.
+// falta en este orden: las que solo dan sombra, las que dan sombra y se ven, y las que solo se ven.
+// Así cada pasada dibuja un trozo seguido: la de sombra, el principio; la de la vista, el final.
 //
 // Se rehace al moverse o girar la cámara, con margen (CALIDAD.celdas) para no hacerlo en cada
 // fotograma, y repartido: unas mallas cada vez. Sin CALIDAD.celdas nada de esto actúa.
@@ -105,6 +105,10 @@ export function actualizaCeldas(camara, luzSol, { sinLimite = false } = {}) {
   }
 }
 
+// Uso de cada celda (se suman)
+const SE_VE = 1;
+const DA_SOMBRA = 2;
+
 // Sin nada que dibujar la malla se aparta con las capas: «visible» es de quien la creó
 const muestra = (malla, si) => { malla.layers.mask = si ? 1 : 0; };
 
@@ -181,7 +185,8 @@ export function trocea(malla, tipo, { indiceLejos = null } = {}) {
   for (const c of cerca.flat()) { atributo.array.set(c.indices, puestos); puestos += c.indices.length; }
   g.setIndex(atributo);
   let proyecta = null;           // si da sombra: lo decide configuraSombras, después de crearla
-  let nSombra = 0;
+  let soloSombra = 0;            // índices del trozo que solo da sombra
+  let nSombra = 0;               // … del que da sombra (con el anterior)
   let nTotal = puestos;
   let anterior = null;
   const hacer = () => {
@@ -191,8 +196,8 @@ export function trocea(malla, tipo, { indiceLejos = null } = {}) {
     anterior = juegos;
     for (const celdas of juegos) {
       for (const c of celdas) {
-        const uso = proyecta && c.centro.distanceTo(vista.posicion) - c.radio < sombraMax && enSombra(c.centro, c.radio) ? 2
-          : enVista(c.centro, c.radio, max) ? 1 : 0;
+        const uso = (enVista(c.centro, c.radio, max) ? SE_VE : 0)
+          + (proyecta && c.centro.distanceTo(vista.posicion) - c.radio < sombraMax && enSombra(c.centro, c.radio) ? DA_SOMBRA : 0);
         if (uso !== c.uso) { c.uso = uso; cambia = true; }
       }
     }
@@ -200,11 +205,16 @@ export function trocea(malla, tipo, { indiceLejos = null } = {}) {
     let o = 0;
     const agrega = (celdas, uso) => { for (const c of celdas) if (c.uso === uso) { atributo.array.set(c.indices, o); o += c.indices.length; } };
     nSombra = 0;
+    soloSombra = 0;
     juegos.forEach((celdas, k) => {
       const inicio = o;
-      agrega(celdas, 2);
-      if (proyecta) nSombra = o;
-      agrega(celdas, 1);
+      if (proyecta) {
+        agrega(celdas, DA_SOMBRA);
+        soloSombra = o;
+        agrega(celdas, DA_SOMBRA + SE_VE);
+        nSombra = o;
+      }
+      agrega(celdas, SE_VE);
       if (g.groups.length) { g.groups[k].start = inicio; g.groups[k].count = o - inicio; }
     });
     nTotal = o;
@@ -213,12 +223,12 @@ export function trocea(malla, tipo, { indiceLejos = null } = {}) {
       atributo.addUpdateRange(0, o);
       atributo.needsUpdate = true;
     }
-    g.setDrawRange(0, nTotal);
+    g.setDrawRange(soloSombra, nTotal - soloSombra);
     muestra(malla, nTotal > 0);
     if (proyecta) malla.castShadow = nSombra > 0;
   };
   malla.onBeforeShadow = () => { g.setDrawRange(0, nSombra); };
-  malla.onAfterShadow = () => { g.setDrawRange(0, nTotal); };
+  malla.onAfterShadow = () => { g.setDrawRange(soloSombra, nTotal - soloSombra); };
   malla.userData.celdas = vigila(hacer);
   return malla.userData.celdas;
 }
@@ -254,19 +264,19 @@ export function sueltas(malla, tipo) {
     let cambia = sucias;
     sucias = false;
     for (const u of unidades) {
-      const uso = !u.radio ? 0 : proyecta && enSombra(u.centro, u.radio) ? 2 : enVista(u.centro, u.radio, max) ? 1 : 0;
+      const uso = !u.radio ? 0 : proyecta && enSombra(u.centro, u.radio) ? DA_SOMBRA : enVista(u.centro, u.radio, max) ? SE_VE : 0;
       if (uso !== u.uso) { u.uso = uso; cambia = true; }
     }
     if (!cambia) return;
     let k = 0;
-    for (const uso of [2, 1]) {
+    for (const uso of [DA_SOMBRA, SE_VE]) {
       for (let i = 0; i < n; i++) {
         if (unidades[i].uso !== uso) continue;
         malla.instanceMatrix.array.set(matrices.subarray(i * 16, i * 16 + 16), k * 16);
         if (colores) malla.instanceColor.array.set(colores.subarray(i * 3, i * 3 + 3), k * 3);
         k++;
       }
-      if (uso === 2) nSombra = k;
+      if (uso === DA_SOMBRA) nSombra = k;
     }
     nTotal = k;
     if (k) {
