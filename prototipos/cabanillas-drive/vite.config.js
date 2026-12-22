@@ -72,6 +72,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('@dimforge/rapier3d')) return 'rapier';
+          if (id.includes('node_modules/stats-gl')) return 'telemetria';   // solo se descarga con ?debug=1
           if (id.includes('node_modules')) return 'librerias';
         },
       },

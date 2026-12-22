@@ -723,3 +723,14 @@ Rubén mandó una captura con los dos frontones y los dos caminos de entrada. Lo
 - **Peluquerías:** los tres sitios «Tu personaje» son ahora Peluquería RJ (San Francisco Javier), Peluquería Sheyla (plaza de la Constitución; con «Ir a…» se llega andando y el coche queda en la calle de al lado: `aPie` en `entradas.js`) y Peluquería Isabel (San Roque). Mismos id.
 - **Islote de San Roque** frente a la Peluquería Isabel (`SINGULARES.islote`, `creaIslote`): bordillo que sigue la calle, tierra con hierba, matas de estipa, piedra de granito, arbolito pelado, poste con las cuatro placas (centro villa, ayuntamiento, sala de cultura, biblioteca) mirando al oeste y señal redonda en la punta este (de la foto solo se ve su dorso: se ha puesto una de sentido obligatorio, a confirmar). Contorno medido en la vista cenital del juego.
 - **Pruebas:** `node tools/prueba_cope.mjs <carpeta>` (peluquerías, velocímetro, tractores aparcados, subirse a pie, panel en parcela ajena y propia, compra, tractorista: 95 % cultivado de la 2-700 en 1 470 s de juego y vuelta a la COPE) **todo bien**; `prueba_tractor.mjs` y `prueba_editor_mapa.mjs` adaptadas y bien. `prueba_labranza.mjs` y `prueba_siembra.mjs` adaptadas al nuevo flujo pero no ejecutadas aquí (son muy largas).
+
+## Optimización, Fase 0: línea base (2026-12-22, a petición de Rubén)
+- **Sin cambios de física, controles, interfaz ni assets.** Solo telemetría opcional, normas y mediciones.
+- `AGENTS.md` (esta carpeta): presupuestos (móvil ≤100 llamadas y ≤350 000 triángulos, dpr ≤2), KTX2 + Meshopt, `.dispose()` y nodos protegidos.
+- `?debug=1` carga `src/telemetria/telemetria.js` (stats-gl con `trackGPU`) y publica `window.__PERF_TELEMETRY__`. Sin `?debug=1` no se descarga.
+- `node tools/mide_rendimiento.mjs escritorio|movil <carpeta>` repite la medición (20 s, traza, desglose por grupos y volcado de memoria). Resumen en `docs/perf-baseline.json`.
+- **Escritorio** (RX 6700 XT, calidad alta): 44,5 FPS, 1 869 llamadas, 5,33 M triángulos, 1 145 MB de texturas en GPU. Limita la CPU (21,4 ms de JavaScript frente a 14,8 ms de GPU).
+- **Móvil emulado en el PC** (CPU ×4 más lenta, calidad baja): 11–15 FPS según la ronda, 587 llamadas, 1,43 M triángulos, 263 MB de texturas. Falta medir en un teléfono real.
+- Causas mayores: cristales con `transmission` de `challenger` y `maxus` (616 llamadas en el punto probado, escritorio), coches aparcados, maquinaria de la COPE dibujada aunque esté lejos, y `mapNewSoftBodies` de Rapier 0.21, que recorre los 10 222 colisionadores en cada paso (22–25 % de la CPU en móvil emulado).
+- Encontrado y sin tocar: `render.js` usa `PCFSoftShadowMap` y `main.js` usa `THREE.Clock` (obsoletos en r187), y el texto de depuración antiguo marca «0 llamadas» porque lee después de `info.reset()`.
+- **Siguiente:** Fase 1, a la espera de la aprobación de Rubén.
