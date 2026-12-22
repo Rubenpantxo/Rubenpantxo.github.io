@@ -12,7 +12,8 @@
    "triangulos": 10995,
    "alto_m": 1.814,
    "huesos": 53,
-   "archivo": "h_joven.glb"
+   "archivo": "h_joven.glb",
+   "archivo_bajo": "h_joven_bajo.glb"
   },
   {
    "id": "h_polo",
@@ -21,7 +22,8 @@
    "triangulos": 12424,
    "alto_m": 1.742,
    "huesos": 53,
-   "archivo": "h_polo.glb"
+   "archivo": "h_polo.glb",
+   "archivo_bajo": "h_polo_bajo.glb"
   },
   {
    "id": "h_mayor",
@@ -30,7 +32,8 @@
    "triangulos": 12239,
    "alto_m": 1.694,
    "huesos": 53,
-   "archivo": "h_mayor.glb"
+   "archivo": "h_mayor.glb",
+   "archivo_bajo": "h_mayor_bajo.glb"
   },
   {
    "id": "h_trabajo",
@@ -39,7 +42,8 @@
    "triangulos": 11082,
    "alto_m": 1.872,
    "huesos": 53,
-   "archivo": "h_trabajo.glb"
+   "archivo": "h_trabajo.glb",
+   "archivo_bajo": "h_trabajo_bajo.glb"
   },
   {
    "id": "h_camiseta",
@@ -48,7 +52,8 @@
    "triangulos": 9436,
    "alto_m": 1.83,
    "huesos": 53,
-   "archivo": "h_camiseta.glb"
+   "archivo": "h_camiseta.glb",
+   "archivo_bajo": "h_camiseta_bajo.glb"
   },
   {
    "id": "h_maduro",
@@ -57,7 +62,8 @@
    "triangulos": 11089,
    "alto_m": 1.724,
    "huesos": 53,
-   "archivo": "h_maduro.glb"
+   "archivo": "h_maduro.glb",
+   "archivo_bajo": "h_maduro_bajo.glb"
   },
   {
    "id": "m_joven",
@@ -66,7 +72,8 @@
    "triangulos": 13127,
    "alto_m": 1.614,
    "huesos": 53,
-   "archivo": "m_joven.glb"
+   "archivo": "m_joven.glb",
+   "archivo_bajo": "m_joven_bajo.glb"
   },
   {
    "id": "m_media",
@@ -75,7 +82,8 @@
    "triangulos": 11258,
    "alto_m": 1.598,
    "huesos": 53,
-   "archivo": "m_media.glb"
+   "archivo": "m_media.glb",
+   "archivo_bajo": "m_media_bajo.glb"
   },
   {
    "id": "m_mayor",
@@ -84,7 +92,8 @@
    "triangulos": 14096,
    "alto_m": 1.515,
    "huesos": 53,
-   "archivo": "m_mayor.glb"
+   "archivo": "m_mayor.glb",
+   "archivo_bajo": "m_mayor_bajo.glb"
   },
   {
    "id": "m_verano",
@@ -93,7 +102,8 @@
    "triangulos": 14314,
    "alto_m": 1.649,
    "huesos": 53,
-   "archivo": "m_verano.glb"
+   "archivo": "m_verano.glb",
+   "archivo_bajo": "m_verano_bajo.glb"
   },
   {
    "id": "m_elegante",
@@ -102,7 +112,8 @@
    "triangulos": 11065,
    "alto_m": 1.607,
    "huesos": 53,
-   "archivo": "m_elegante.glb"
+   "archivo": "m_elegante.glb",
+   "archivo_bajo": "m_elegante_bajo.glb"
   },
   {
    "id": "m_deporte",
@@ -111,7 +122,8 @@
    "triangulos": 11943,
    "alto_m": 1.582,
    "huesos": 53,
-   "archivo": "m_deporte.glb"
+   "archivo": "m_deporte.glb",
+   "archivo_bajo": "m_deporte_bajo.glb"
   }
  ]
 }

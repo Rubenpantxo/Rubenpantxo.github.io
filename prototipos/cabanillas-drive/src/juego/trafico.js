@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
 import { TRAFICO } from '../config/trafico.js';
 import { siguienteArista } from '../datos/grafoCalles.js';
-import { plantillaCoche } from '../escena/coches.js';
+import { plantillasCoche } from '../escena/coches.js';
+import { sombraLigera } from '../escena/ligero.js';
 import { materialUnido } from '../escena/piezasUnidas.js';
 
 const KMH = 1 / 3.6;
@@ -27,10 +28,7 @@ export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirMo
   const cantidad = TRAFICO.cantidad[CALIDAD.nivel] ?? 8;
   const r = azar(20261005);
   const disponibles = Object.values(modelos).filter((m) => m.id !== excluirModelo);
-  const plantillas = new Map(disponibles.map((m) => [m.id, {
-    cerca: plantillaCoche(m.escena),
-    lejos: m.lejos ? plantillaCoche(m.lejos) : null,
-  }]));
+  const plantillas = new Map(disponibles.map((m) => [m.id, plantillasCoche(m)]));
   const aristas = grafo.aristas;
   const raiz = new THREE.Group();
   raiz.name = 'trafico';
@@ -51,7 +49,7 @@ export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirMo
       for (const { geometria, material, unida } of piezas) {
         let suyo = unida ? unido : material;
         if (!unida && material.name === 'pintura') { suyo = material.clone(); suyo.color.copy(color); }
-        copia.add(new THREE.Mesh(geometria, suyo));
+        copia.add(sombraLigera(new THREE.Mesh(geometria, suyo)));
       }
       return copia;
     };

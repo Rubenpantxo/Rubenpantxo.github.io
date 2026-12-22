@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ESCENA } from '../config/escena.js';
 import { cargaModelosArboles, creaArboles } from '../escena/arboles.js';
+import { preparaKtx2 } from '../escena/ktx2.js';
 import { creaReflejos } from '../escena/entorno.js';
 
 const ALTURA_TIPICA = { frondosa: 8, conifera: 10, cipres: 9, chopo: 18, palmera: 6 };
@@ -13,6 +14,7 @@ export async function iniciaVisorArboles({ renderer, escena, camara, ui }) {
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2),
     new THREE.MeshLambertMaterial({ color: 0xb8a888 }));
   escena.add(suelo);
+  await preparaKtx2(renderer);
   const modelos = await cargaModelosArboles(ESCENA.rutaModelosArboles);
   const ids = Object.keys(modelos.modelos);
   const tipos = Object.keys(modelos.manifiesto.porTipo);

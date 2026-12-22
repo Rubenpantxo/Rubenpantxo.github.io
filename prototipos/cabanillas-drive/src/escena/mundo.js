@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { cargaTerreno } from '../datos/terreno.js';
 import { cargaEscena } from './cargaEscena.js';
 import { CALIDAD } from '../config/calidad.js';
+import { cargaTextura } from './ktx2.js';
 import { creaEdificios } from './edificios.js';
 import { aplicaDetalleSuelo, cargaDetalleSuelo } from './suelo.js';
 import { EDIFICIOS_SUSTITUIDOS } from '../datos/singulares.js';
@@ -28,7 +29,6 @@ async function json(ruta) {
 }
 
 export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
-  const cargadorTexturas = new THREE.TextureLoader();
   const [terreno, modelo, orto, geoEdificios, aspecto, atlas, tejados, detalleSuelo] = await Promise.all([
     cargaTerreno(ajustes.rutaTerreno),
     // Terreno y atlas según la calidad (móvil: versiones ligeras); si faltan, las normales
@@ -38,8 +38,7 @@ export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
     json(ajustes.rutaOrto),
     json(ajustes.rutaEdificios),
     json(ajustes.rutaAspecto),
-    cargadorTexturas.loadAsync(CALIDAD.atlasTejados ?? ajustes.rutaAtlasTejados)
-      .catch(() => cargadorTexturas.loadAsync(ajustes.rutaAtlasTejados)),
+    cargaTextura(CALIDAD.atlasTejados ?? ajustes.rutaAtlasTejados, ajustes.rutaAtlasTejados),
     cargaTejados(ajustes.rutaTejados),
     CALIDAD.detalleSuelo ? cargaDetalleSuelo(ajustes.rutaSuelo, renderer) : null,
   ]);

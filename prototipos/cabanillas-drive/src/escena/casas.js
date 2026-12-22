@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FILAS_CASAS } from '../datos/casas.js';
 import { registraEstatico } from '../fisica/fisica.js';
+import { texturaDeLienzo } from './lienzos.js';
+import { troceaGrupo } from './celdas.js';
+import { CALIDAD } from '../config/calidad.js';
 import { caja, lienzo, sombras, texturaLadrillo, texturas } from './singulares.js';
 
 const GROSOR_FACHADA = 0.25;
@@ -306,10 +309,7 @@ function texPlaca(tipo) {
       g.fillStyle = grad; g.fillRect(10 + i * 17, 10, 14, 236);
     }
   }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+  return texturaDeLienzo(c, { anisotropia: 8 });
 }
 
 // Friso de azulejo de rombos a dos colores (cenefa bajo el alero de Las Planas): rombos de
@@ -392,8 +392,7 @@ function texReloj() {
   aguja((10 / 12) * Math.PI * 2 + (10 / 60) * (Math.PI / 6), 62, 10);
   aguja((10 / 60) * Math.PI * 2, 92, 7);
   g.beginPath(); g.arc(128, 128, 9, 0, Math.PI * 2); g.fill();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
+  return texturaDeLienzo(c, { anisotropia: 8 });
 }
 
 // Banderas (tela 3:2): 'espana', 'navarra', 'europa' o municipal (roja con escudo)
@@ -438,8 +437,7 @@ function texBandera(tipo) {
     g.fillStyle = '#c8102e'; g.fillRect(0, 0, W, H);
     escudo(W / 2, H / 2, 30, ['#e9c34a', '#2f5fa8', '#e9c34a']);
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
+  return texturaDeLienzo(c, { anisotropia: 8 });
 }
 
 // Cal vieja: blanco con churretes y manchas de humedad
@@ -595,9 +593,7 @@ function material(clave, color) {
       g.font = fuente;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(texto, 512, 100);
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-      m = std({ map: t, transparent: true, alphaTest: 0.35, roughness: 0.5, metalness: 0.2 });
+      m = std({ map: texturaDeLienzo(c, { anisotropia: 8 }), transparent: true, alphaTest: 0.35, roughness: 0.5, metalness: 0.2 });
       break;
     }
     case 'tronco': m = std({ color: '#5c4a3a', roughness: 0.95 }); break;
@@ -1350,7 +1346,8 @@ const SIN_SOMBRA = /vidrio|aluminio|marco|puerta|persiana|cortina|rotulo/;
 // llamada de dibujo por material y celda (antes, una por material y fila: 519 mallas). Medido el
 // 2026-11-19: con 150 m las rayas de las celdas partían la plaza en seis y apenas mejoraba; con
 // 400 m quedan 176 mallas y en vista pasan de 142 a 114 en la plaza y de 271 a 132 desde el aire.
-const CELDA_CASAS_M = 400;
+// En calidad baja, todo el pueblo junto: ya se encarga celdas.js de dibujar solo lo que se ve.
+const CELDA_CASAS_M = CALIDAD.celdas ? Infinity : 400;
 
 // Familia de un material: todo menos el color. Los materiales de la misma familia (enfoscados,
 // persianas y lisos de igual aspereza y brillo) se juntan en uno con el color en cada vértice.
@@ -1421,6 +1418,8 @@ export function creaCasas(terreno, fisica) {
     m.castShadow = false;
     m.userData.sombrasPropias = true;      // render.configuraSombras no la toca
   }
+  troceaGrupo(raiz, ({ material }) => (/hierro/.test(material.name) ? 'rejas'
+    : DETALLE_FACHADA.test(material.name) ? 'detalleCasas' : 'casas'));
   let conDetalle = true;
   raiz.userData.ponDetalle = (valor) => {
     if (valor === conDetalle) return;

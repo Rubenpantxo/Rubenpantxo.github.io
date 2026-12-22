@@ -7,24 +7,21 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { SINGULARES, ZONAS_SIN_MUROS } from '../datos/singulares.js';
 import { enZonaCasas } from '../datos/casas.js';
 import { registraEstatico } from '../fisica/fisica.js';
+import { CALIDAD } from '../config/calidad.js';
+import { troceaGrupo } from './celdas.js';
+import { texturaDeLienzo, texturaRelieve } from './lienzos.js';
 
 // ---------- Texturas de canvas
 export function lienzo(lado) {
   const c = document.createElement('canvas');
   c.width = c.height = lado;
-  return [c, c.getContext('2d')];
+  return [c, c.getContext('2d', { willReadFrequently: true })];   // se lee entero al ponerle el grano
 }
 
 export function texturas(color, bump, metros, anisotropia = 8) {
-  const map = new THREE.CanvasTexture(color);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const bumpMap = bump ? new THREE.CanvasTexture(bump) : null;
-  for (const t of [map, bumpMap].filter(Boolean)) {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(1 / metros, 1 / metros);
-    t.anisotropy = anisotropia;
-  }
-  return { map, bumpMap };
+  const map = texturaDeLienzo(color, { anisotropia, repite: true });
+  map.repeat.set(1 / metros, 1 / metros);
+  return { map, bumpMap: bump ? texturaRelieve(bump, metros, anisotropia) : null };
 }
 
 // Aparejo de soga: ladrillo de 24 × 5 cm con llaga de 1 cm (el lienzo cubre 1,2 × 1,2 m)
@@ -97,10 +94,7 @@ function texturaCelosia() {
     g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 256, 256); g.stroke();
     g.beginPath(); g.moveTo(i, 256); g.lineTo(i + 256, 0); g.stroke();
   }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  return texturaDeLienzo(c, { repite: true });
 }
 
 function texturaPavés() {
@@ -111,10 +105,7 @@ function texturaPavés() {
     g.fillStyle = `rgb(${v - 20},${v},${v + 12})`;
     g.fillRect(x + 3, y + 3, 26, 26);
   }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  return texturaDeLienzo(c, { repite: true });
 }
 
 function texturaRotulo(texto) {
@@ -127,10 +118,7 @@ function texturaRotulo(texto) {
   g.textBaseline = 'middle';
   g.letterSpacing = '18px';
   g.fillText(texto, 10, 100);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+  return texturaDeLienzo(c, { anisotropia: 8 });
 }
 
 // ---------- Utilidades de geometría
@@ -382,10 +370,7 @@ function texturaAciculas() {
       x0 + Math.cos(ang) * largo, y0 + Math.sin(ang) * largo);
     g.stroke();
   }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+  return texturaDeLienzo(c, { anisotropia: 8 });
 }
 
 // Penachos sobre la superficie de la copa, un poco hacia fuera y mirando hacia fuera: rompen el
@@ -478,7 +463,7 @@ function creaPino(datos, terreno, fisica) {
     const ang = (i / n) * Math.PI * 2 + azar() * 0.4;
     const r = i < 4 ? azar() * 3 : 3 + azar() * (datos.radioCopa - 6.5);
     const radio = 2.8 + azar() * 2.2;
-    const g = new THREE.IcosahedronGeometry(radio, 3);
+    const g = new THREE.IcosahedronGeometry(radio, CALIDAD.ligero ? 2 : 3);
     const p = g.attributes.position;
     const v = new THREE.Vector3();
     for (let k = 0; k < p.count; k++) {
@@ -716,10 +701,7 @@ function texturaPlaca({ texto, fondo, tinta, icono }) {
   g.lineJoin = 'round';
   g.beginPath(); g.moveTo(-50, 0); g.lineTo(44, 0); g.moveTo(10, -36); g.lineTo(46, 0); g.lineTo(10, 36); g.stroke();
   g.restore();
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+  return texturaDeLienzo(c, { anisotropia: 8 });
 }
 
 // Mata de gramínea (estipa): hojas finas que salen en abanico, verde abajo y pajizo arriba
@@ -888,8 +870,7 @@ function creaIslote(datos, terreno, fisica) {
   gd.fillStyle = '#1f5fb4'; gd.beginPath(); gd.arc(128, 128, 116, 0, Math.PI * 2); gd.fill();
   gd.strokeStyle = '#ffffff'; gd.lineWidth = 22; gd.lineCap = 'round'; gd.lineJoin = 'round';
   gd.beginPath(); gd.moveTo(90, 170); gd.lineTo(170, 90); gd.moveTo(110, 86); gd.lineTo(172, 88); gd.lineTo(170, 150); gd.stroke();
-  const tDisco = new THREE.CanvasTexture(cDisco);
-  tDisco.colorSpace = THREE.SRGBColorSpace;
+  const tDisco = texturaDeLienzo(cDisco);
   const disco = new THREE.Group();
   const cara = new THREE.Mesh(new THREE.CircleGeometry(R.radio, 32), new THREE.MeshStandardMaterial({ map: tDisco, roughness: 0.5 }));
   cara.position.z = 0.012;
@@ -925,6 +906,7 @@ export function creaSingulares(terreno, fisica) {
   raiz.add(creaPino(SINGULARES.pino, terreno, fisica));
   raiz.add(creaSalaCultura(SINGULARES.salaCultura, terreno));
   raiz.add(creaIslote(SINGULARES.islote, terreno, fisica));
+  troceaGrupo(raiz, (m) => (m.material.transparent ? null : 'singulares'), 300);
   return raiz;
 }
 

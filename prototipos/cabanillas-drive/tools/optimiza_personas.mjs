@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { texturasKtx2 } from './texturas_ktx2.mjs';
 
 const raiz = resolve(import.meta.dirname, '..');
 const config = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf8'));
@@ -32,3 +33,4 @@ writeFileSync(join(destino, 'personas.json'), JSON.stringify({
   ...bruto,
 }, null, 1));
 console.log(`Total: ${(total / 1024).toFixed(1)} MB en ${destino}`);
+await texturasKtx2('personas');   // versión para móvil

@@ -8,7 +8,10 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { registraEstatico } from '../fisica/fisica.js';
 import { geometriaFlotante } from './geometria.js';
 import { limitaTexturas } from './texturas.js';
+import { cargaModelo, conKtx2 } from './ktx2.js';
+import { copaLigera, ligera, preparaLigero, sombraLigera, triangulosDe } from './ligero.js';
 import { CALIDAD } from '../config/calidad.js';
+import { enVista, vigila } from './celdas.js';
 
 const LADO_CASILLA = 256;         // px de cada impostor en el atlas
 const ESCALA_COPA = [0.65, 1.5];  // límites del estiramiento horizontal respecto al modelo
@@ -28,9 +31,10 @@ export async function cargaModelosArboles(ruta) {
   const respuesta = await fetch(`${ruta}arboles_modelos.json`);
   if (!respuesta.ok) throw new Error(`No se pudo leer ${ruta}arboles_modelos.json`);
   const manifiesto = await respuesta.json();
-  const cargador = new GLTFLoader();
+  await preparaLigero();
+  const cargador = conKtx2(new GLTFLoader());
   cargador.setMeshoptDecoder(MeshoptDecoder);
-  const gltf = await cargador.loadAsync(`${ruta}arboles.glb`);
+  const gltf = await cargaModelo(cargador, `${ruta}arboles.glb`, CALIDAD.ktx2 && `${ruta}arboles_bajo.glb`);
   gltf.scene.updateMatrixWorld(true);
   limitaTexturas(gltf.scene, CALIDAD.texturaMax);
   const modelos = {};
@@ -41,7 +45,16 @@ export async function cargaModelosArboles(ruta) {
       nodo.getObjectByName(`${id}_${sufijo}`).traverse((o) => { if (o.isMesh) m = o; });
       return { geometry: geometriaFlotante(m.geometry, m.matrixWorld), material: m.material };
     };
-    modelos[id] = { id, info, tronco: malla('tronco'), hojas: malla('hojas') };
+    const tronco = malla('tronco');
+    const hojas = malla('hojas');
+    // En calidad baja: menos hojas y más grandes, y el tronco simplificado
+    if (CALIDAD.ligero) {
+      const { tronco: t, hojas: h } = CALIDAD.ligero.arboles;
+      const n = triangulosDe(tronco.geometry);
+      tronco.geometry = ligera(tronco.geometry, { triangulos: n * t.parte, error: t.error, atributos: ['normal'], sombra: n * t.sombra });
+      hojas.geometry = copaLigera(hojas.geometry, h);
+    }
+    modelos[id] = { id, info, tronco, hojas };
   }
   return { modelos, manifiesto };
 }
@@ -216,11 +229,11 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
       inst.name = `${id}_${esHojas ? 'hojas' : 'tronco'}`;
       inst.frustumCulled = false;
       inst.count = 0;
-      raiz.add(inst);
+      raiz.add(sombraLigera(inst));
       return inst;
     };
     conjuntos.push({ id, lista, tronco: crea(tronco, false), hojas: crea(hojas, true),
-      triangulos: modelos[id].info.triangulos });
+      triangulos: triangulosDe(tronco.geometry) + triangulosDe(hojas.geometry) });
   }
 
   // Lejos: impostores en una sola malla instanciada
@@ -237,11 +250,32 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
   const s = new THREE.Vector3();
   const m4 = new THREE.Matrix4();
   let triangulos = 0;
+  // Los lejanos: solo los que se ven
+  let lejanos = [];
+  const casillaAttr = tarjeta.attributes.aCasilla;
+  function pintaLejanos() {
+    let n = 0;
+    for (const { inst, casilla } of lejanos) {
+      p.setFromMatrixPosition(inst.matriz);
+      s.setFromMatrixScale(inst.matriz);
+      if (!enVista(p, Math.max(s.x, s.y) * casilla.lado)) continue;
+      m4.makeScale(s.x * casilla.lado, s.y * casilla.lado, 1).setPosition(p);
+      lejos.setMatrixAt(n, m4);
+      lejos.setColorAt(n, inst.tinte);
+      casillaAttr.setXY(n, casilla.u, casilla.v);
+      n++;
+    }
+    lejos.count = n;
+    lejos.visible = n > 0;
+    lejos.instanceMatrix.needsUpdate = true;
+    if (lejos.instanceColor) lejos.instanceColor.needsUpdate = true;
+    casillaAttr.needsUpdate = true;
+  }
+  vigila(pintaLejanos);
   function actualiza(posicionCamara, distanciaCerca) {
     const d2 = distanciaCerca * distanciaCerca;
-    let nLejos = 0;
+    lejanos = [];
     triangulos = 0;
-    const casillaAttr = tarjeta.attributes.aCasilla;
     for (const c of conjuntos) {
       let n = 0;
       const casilla = atlas.casillas[c.id];
@@ -253,12 +287,7 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
           c.hojas.setColorAt(n, inst.tinte);
           n++;
         } else {
-          s.setFromMatrixScale(inst.matriz);
-          m4.makeScale(s.x * casilla.lado, s.y * casilla.lado, 1).setPosition(p);
-          lejos.setMatrixAt(nLejos, m4);
-          lejos.setColorAt(nLejos, inst.tinte);
-          casillaAttr.setXY(nLejos, casilla.u, casilla.v);
-          nLejos++;
+          lejanos.push({ inst, casilla });
         }
       }
       for (const inst of [c.tronco, c.hojas]) {
@@ -269,12 +298,8 @@ export function creaArboles(renderer, { modelos, manifiesto }, datos, terreno, o
       }
       triangulos += n * c.triangulos;
     }
-    lejos.count = nLejos;
-    lejos.visible = nLejos > 0;
-    lejos.instanceMatrix.needsUpdate = true;
-    if (lejos.instanceColor) lejos.instanceColor.needsUpdate = true;
-    casillaAttr.needsUpdate = true;
-    triangulos += nLejos * 2;
+    pintaLejanos();
+    triangulos += lejanos.length * 2;
     return triangulos;
   }
 

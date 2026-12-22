@@ -11,7 +11,7 @@ export function limitaTexturas(raiz, maximo) {
     for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
       for (const canal of CANALES) {
         const textura = material[canal];
-        if (!textura || hechas.has(textura)) continue;
+        if (!textura || textura.isCompressedTexture || hechas.has(textura)) continue;
         hechas.add(textura);
         const imagen = textura.image;
         const lado = Math.max(imagen?.width ?? 0, imagen?.height ?? 0);

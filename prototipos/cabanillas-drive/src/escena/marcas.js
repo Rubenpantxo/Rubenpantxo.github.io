@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { registraEstatico } from '../fisica/fisica.js';
+import { trocea } from './celdas.js';
 
 const SOBRE_SUELO = 0.035;
 const PINTURA = 0xe8e6dc;
@@ -292,6 +293,7 @@ export function creaMarcas(datos, terrenoBase, { mallasTerreno = [], fisica = nu
     malla.userData.sinSombra = true;
     malla.renderOrder = 1;
     raiz.add(malla);
+    trocea(malla, 'pintura');
   }
   const bordillos = (datos.bordillos ?? []).map((b) => liston(b, terreno)).filter(Boolean);
   if (bordillos.length) {
@@ -299,6 +301,7 @@ export function creaMarcas(datos, terrenoBase, { mallasTerreno = [], fisica = nu
     malla.name = 'bordillos';
     malla.receiveShadow = true;
     raiz.add(malla);
+    trocea(malla, 'bordillos');
   }
   return { raiz, alturaBadenes: altura, cantidad: { pasos: datos.pasos?.length ?? 0, badenes: badenes.length, bordillos: bordillos.length } };
 }

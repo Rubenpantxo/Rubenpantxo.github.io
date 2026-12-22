@@ -4,14 +4,16 @@
 //   en vez de Float32: la mitad de descarga. terrain.f32 se queda para el pipeline (Blender).
 // - public/assets/cabanillas_bajo.glb: terreno más simplificado (error ≤ ~10 cm, bordes de chunk
 //   fijos para que no se abran grietas) con la ortofoto a 768 px: ~4× menos memoria de vídeo.
-// - public/assets/tejados_bajo.jpg: atlas de tejados a la mitad (2048 × 1024).
+// - Ortofoto del terreno ligero y atlas de tejados a la mitad (2048 × 1024), comprimidos en KTX2
+//   (tools/texturas_ktx2.mjs; necesita KTX-Software).
 //
 // Requiere: npm run escena (cabanillas_raw.glb) y tools/06_aspecto.py (tejados.jpg).
 // Uso: npm run movil
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import sharp from 'sharp';
+import { agregaTerrenoLejos } from './terreno_lejos.mjs';
+import { texturasKtx2 } from './texturas_ktx2.mjs';
 
 const raiz = resolve(import.meta.dirname, '..');
 const config = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf8'));
@@ -48,10 +50,7 @@ execFileSync('npx', ['gltf-transform', 'optimize', join(procesados, 'cabanillas_
   '--simplify', 'true', '--simplify-ratio', '0', '--simplify-error', '0.0002', '--simplify-lock-border', 'true'],
 { cwd: raiz, stdio: 'pipe', shell: true });
 console.log(`cabanillas_bajo.glb: ${mb(glbBajo)} (normal: ${mb(join(assets, 'cabanillas.glb'))})`);
+await agregaTerrenoLejos(glbBajo);
 
-// 3. Atlas de tejados a la mitad
-const atlasBajo = join(assets, 'tejados_bajo.jpg');
-const info = await sharp(join(assets, 'tejados.jpg')).metadata();
-await sharp(join(assets, 'tejados.jpg')).resize(Math.round(info.width / 2), Math.round(info.height / 2))
-  .jpeg({ quality: 84, mozjpeg: true }).toFile(atlasBajo);
-console.log(`tejados_bajo.jpg: ${mb(atlasBajo)} (${info.width / 2}×${info.height / 2})`);
+// 3. Ortofoto y atlas de tejados comprimidos
+await texturasKtx2('terreno', 'tejados');

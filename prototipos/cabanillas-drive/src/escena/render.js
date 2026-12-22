@@ -7,6 +7,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { N8AOPass } from 'n8ao';
+import { actualizaCeldas } from './celdas.js';
 
 // Lo que no proyecta ni recibe sombras: cielo, hierba e impostores (lejos o diminutos)
 const SIN_SOMBRA = new Set(['cielo', 'hierba', 'arboles_impostores', 'coches_genericos', 'carteles']);
@@ -89,13 +90,16 @@ export function creaRender(renderer, escena, camara, luzSol, calidad) {
   // Sin oclusión ambiental (desde el aire no se ve y cuesta igual): render directo, como en la
   // calidad que no la usa
   let conAo = true;
+  let desdeElAire = false;
   return {
     render() {
       sigueCamara();
+      actualizaCeldas(camara, luzSol, { sinLimite: desdeElAire });
       if (compositor && conAo) compositor.render();
       else renderer.render(escena, camara);
     },
     ponAo(valor) { conAo = valor; },
+    ponDesdeElAire(valor) { desdeElAire = valor; },      // sin distancias máximas (celdas.js)
     redimensiona(ancho, alto) {
       if (compositor) compositor.setSize(ancho, alto);
     },

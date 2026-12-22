@@ -38,24 +38,52 @@ export const NIVELES = {
     resolucionDinamica: { objetivoFps: 35, minimo: 0.7 },
   },
   // Móvil: terreno simplificado con ortofoto a 768 px, atlas de tejados a la mitad, niebla
-  // más cercana (recorta lo lejano) y sin versión intermedia de los coches
+  // más cercana (recorta lo lejano)
   bajo: {
     pixelRatioMax: 1,
     sombras: true, mapaSombras: 1024, radioSombras: 50,
     ao: false, aoMediaResolucion: true,
     distanciaArbolesDetalle: 55, radioHierba: 30,
     detalleSuelo: false, lucesFarolas: 0,   // de noche, solo halos y charcos de luz
-    distanciaCochesDetalle: 40, distanciaCochesLejos: 0, distanciaCochesMax: 350,
+    distanciaCochesDetalle: 15, distanciaCochesLejos: 40, distanciaCochesMax: 350,
     distanciaMaquinaria: 200,
     // Las sombras de los edificios ya están pintadas en la ortofoto (mismo sol): en móvil no se
     // calculan
     distanciaEdificiosDetalle: 160, sombrasEdificios: false,
-    terreno: 'assets/cabanillas_bajo.glb', atlasTejados: 'assets/tejados_bajo.jpg',
+    terreno: 'assets/cabanillas_bajo.glb', atlasTejados: 'assets/tejados_bajo.ktx2',
+    ktx2: true,                 // texturas de archivo comprimidas (src/escena/ktx2.js)
     // Sin esto el móvil se queda sin memoria gráfica y la vista 3D sale en blanco
     cielo: { anchoFondo: 1024, anchoReflejos: 512 },
     // Texturas de coches, personas y árboles reducidas a este lado máximo (px)
     texturaMax: 512,
-    niebla: { cerca: 450, lejos: 1300 }, camaraLejos: 1400, descargaEstimadaMB: 22,
+    // Texturas que el juego pinta al cargar (src/escena/lienzos.js), en px de lado
+    lienzos: { fachadaMax: 256, letreroMitadDesde: 512 },
+    // Mallas del pueblo entero: solo se dibujan las celdas que se ven o dan sombra
+    // (src/escena/celdas.js). Se rehacen al moverse o girar la cámara esto como mucho. Por tipo:
+    // lado de la celda, distancia máxima (sin contar desde el aire), hasta dónde da sombra, y desde
+    // dónde el terreno usa su versión lejana (m)
+    celdas: {
+      movimientoM: 5, giroGrados: 15, msPorFotograma: 1,
+      tipos: {
+        terreno: { lado: 60, lejos: 60 }, horizonte: { lado: 500 }, edificios: { lado: 60 },
+        bordillos: { lado: 50, max: 120 }, pintura: { lado: 50, max: 250 },
+        muros: { lado: 50, max: 400 }, vallas: { lado: 50, max: 250 }, postes: { max: 100 },
+        farolas: { max: 250 }, mobiliario: { lado: 50, max: 250 }, singulares: { lado: 50 },
+        casas: { lado: 50 }, detalleCasas: { lado: 50, max: 300 }, rejas: { lado: 50, max: 100, sombraMax: 25 },
+      },
+    },
+    // Modelos con menos triángulos, hechos al cargar (src/escena/ligero.js). «sombra»: triángulos (o
+    // parte de ellos) de la versión que solo se usa para la sombra
+    ligero: {
+      sombraCoche: 500, sombraJugador: 0.1,
+      cocheCerca: { triangulos: 6500, error: 0.01 }, cocheLejos: { triangulos: 2600, error: 0.03 },
+      arboles: {
+        tronco: { parte: 0.2, error: 0.05, sombra: 0.1 },
+        hojas: { parte: 0.42, agranda: 0.95 },
+      },
+      personas: { triangulos: 5000, error: 0.05, sombra: 500 },
+    },
+    niebla: { cerca: 450, lejos: 1300 }, camaraLejos: 1400, descargaEstimadaMB: 28,
     resolucionDinamica: { objetivoFps: 30, minimo: 0.6 },
   },
 };

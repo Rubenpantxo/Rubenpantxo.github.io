@@ -9,7 +9,7 @@ const requiere = createRequire(process.env.PLAYWRIGHT_RAIZ ? `${process.env.PLAY
 const { chromium } = requiere('playwright');
 const S = process.argv[2] ?? '.';
 const calidad = process.argv[3] ?? 'bajo';
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ channel: process.env.CANAL, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 1100, height: 620 } });
 let fallos = 0;
 const comprueba = (ok, texto) => { console.log(`  ${ok ? 'bien ' : 'FALLO'}  ${texto}`); if (!ok) fallos++; };
