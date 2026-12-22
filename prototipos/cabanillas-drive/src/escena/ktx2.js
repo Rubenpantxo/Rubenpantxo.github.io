@@ -11,7 +11,10 @@ export async function preparaKtx2(renderer) {
   if (!CALIDAD.ktx2 || cargador) return;
   try {
     const { KTX2Loader } = await import('three/examples/jsm/loaders/KTX2Loader.js');
-    cargador = new KTX2Loader().setWorkerLimit(2).detectSupport(renderer);
+    const nuevo = new KTX2Loader().setWorkerLimit(2).detectSupport(renderer);
+    // Se espera al conversor: si no llega, GLTFLoader daría los modelos por buenos, pero sin texturas
+    await nuevo.init();
+    cargador = nuevo;
   } catch (error) {
     console.warn('[ktx2] no disponible: se usan las texturas normales', error?.message ?? error);
   }

@@ -17,7 +17,7 @@ export async function cargaHorizonte(ruta) {
     const bajo = CALIDAD.nivel === 'bajo';
     const [alturas, textura] = await Promise.all([
       leeBinario(`${ruta}horizonte.f32`, 4).then((b) => new Float32Array(b)),
-      cargaTextura(...(bajo ? ['horizonte_bajo.ktx2', meta.texturas.bajo] : []).concat(meta.texturas.alta).map((a) => `${ruta}${a}`)),
+      cargaTextura(...(bajo ? ['horizonte_bajo.ktx2'] : []).concat(meta.texturas.alta).map((a) => `${ruta}${a}`)),
     ]);
     textura.colorSpace = THREE.SRGBColorSpace;
     textura.anisotropy = 4;
