@@ -1,6 +1,42 @@
 // Varias texturas en las capas de una sola (para dibujar juntos objetos con texturas distintas). Las
 // copia la gráfica, así que valen también las comprimidas.
 import * as THREE from 'three';
+import { comprimeCapas } from './comprime.js';
+
+// Capas pintadas por el juego (RGBA seguidas, sRGB), comprimidas si la gráfica puede: ocupan la octava
+// parte. Se comprimen en un proceso aparte mientras sigue la carga. Devuelve { textura, lista }: la
+// textura no se puede dibujar hasta que se cumpla «lista»
+export function capasPintadas(renderer, datos, lado) {
+  const total = datos.length / (lado * lado * 4);
+  const { extensions } = renderer;
+  let formato = null;
+  if (extensions.has('WEBGL_compressed_texture_etc')) formato = 'etc';
+  else if (extensions.has('WEBGL_compressed_texture_s3tc') && extensions.has('WEBGL_compressed_texture_s3tc_srgb')) formato = 'bc1';
+  const textura = formato
+    ? new THREE.CompressedArrayTexture([], lado, lado, total, formato === 'etc' ? THREE.RGB_ETC2_Format : THREE.RGB_S3TC_DXT1_Format)
+    : new THREE.DataArrayTexture(datos, lado, lado, total);
+  textura.colorSpace = THREE.SRGBColorSpace;
+  textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
+  textura.magFilter = THREE.LinearFilter;
+  textura.minFilter = THREE.LinearMipmapLinearFilter;
+  textura.anisotropy = 8;
+  if (!formato) {
+    textura.generateMipmaps = true;
+    textura.needsUpdate = true;
+    textura.onUpdate = () => { textura.image.data = null; };   // ya está en la gráfica
+    return { textura, lista: Promise.resolve() };
+  }
+  const lista = new Promise((bien, mal) => {
+    const proceso = new Worker(new URL('./comprimeAparte.js', import.meta.url), { type: 'module' });
+    proceso.onmessage = ({ data }) => { proceso.terminate(); bien(data); };
+    proceso.onerror = (e) => { e.preventDefault(); proceso.terminate(); mal(new Error(e.message)); };
+    proceso.postMessage({ datos, lado, formato });
+  }).catch(() => comprimeCapas(datos, lado, formato)).then((mipmaps) => {
+    textura.mipmaps = mipmaps;
+    textura.needsUpdate = true;
+  });
+  return { textura, lista };
+}
 
 // Capa 0, blanca (o el «fondo» indicado); después, cada textura en su orden, estirada a lado × lado
 export function capasDeTexturas(renderer, texturas, lado, { srgb = true, fondo = 0xffffff } = {}) {

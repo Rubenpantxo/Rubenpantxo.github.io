@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
 import { atiendeCeldas, parteEnCeldas, ponLimites, sueltas, trocea } from './celdas.js';
+import { capasPintadas } from './capas.js';
 
 const LADO = CALIDAD.fijos.capaPx;
 const TINTE_MAX = 2;           // el color del vértice puede pasar de 1 (aclara la textura)
@@ -35,7 +36,7 @@ function creaCapas(canales, fondo) {
       if (!indices.has(textura)) { indices.set(textura, capas.length); capas.push(textura); }
       return indices.get(textura);
     },
-    textura() {
+    datos() {
       const datos = new Uint8Array(LADO * LADO * canales * capas.length).fill(fondo);
       const lienzo = document.createElement('canvas');
       lienzo.width = lienzo.height = LADO;
@@ -52,9 +53,12 @@ function creaCapas(canales, fondo) {
         if (canales === 4) datos.set(data, base);
         else for (let k = 0; k < LADO * LADO; k++) datos[base + k] = data[k * 4];
       });
-      const t = new THREE.DataArrayTexture(datos, LADO, LADO, capas.length);
-      t.format = canales === 4 ? THREE.RGBAFormat : THREE.RedFormat;
-      if (canales === 4) t.colorSpace = THREE.SRGBColorSpace;
+      return datos;
+    },
+    // Las de un canal (relieve), sin comprimir
+    textura() {
+      const t = new THREE.DataArrayTexture(this.datos(), LADO, LADO, capas.length);
+      t.format = THREE.RedFormat;
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.magFilter = THREE.LinearFilter;
       t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -141,8 +145,8 @@ const v = new THREE.Vector3();
 const uv = new THREE.Vector2();
 
 // grupos: [{ raiz, tipo }], con tipo(malla) → su entrada en CALIDAD.celdas.tipos, o null para dejarla
-// como está. Las mallas juntadas se quitan de «raiz». Devuelve { raiz, ponTipo }
-export function juntaFijos(grupos) {
+// como está. Las mallas juntadas se quitan de «raiz». Devuelve { raiz, lista, ponTipo }
+export function juntaFijos(renderer, grupos) {
   const color = creaCapas(4, 255);
   const relieve = creaCapas(1, 0);
   const piezas = [];             // { malla, material, desde, hasta, tipo, sombra, unidad }
@@ -278,7 +282,8 @@ export function juntaFijos(grupos) {
   for (const c of celdas) { indice.set(c.indices, o); o += c.indices.length; }
   geometria.setIndex(new THREE.BufferAttribute(indice, 1).setUsage(THREE.DynamicDrawUsage));
 
-  const malla = new THREE.Mesh(geometria, materialFijos(color.textura(), relieve.textura()));
+  const pintadas = capasPintadas(renderer, color.datos(), LADO);
+  const malla = new THREE.Mesh(geometria, materialFijos(pintadas.textura, relieve.textura()));
   malla.name = 'fijos';
   malla.castShadow = true;
   malla.receiveShadow = true;
@@ -306,6 +311,7 @@ export function juntaFijos(grupos) {
   }
   return {
     raiz: malla,
+    lista: pintadas.lista,             // hasta que se cumpla no se puede dibujar
     // Muestra u oculta todo lo de unos tipos (el detalle de las fachadas, desde el aire)
     ponTipo(tipos, visible) {
       for (const c of celdas) if (tipos.includes(c.tipo)) c.oculta = !visible;

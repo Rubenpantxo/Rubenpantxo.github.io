@@ -114,7 +114,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   const farolas = creaFarolas(await cargaFarolas(ESCENA.rutaFarolas), { terreno: mundo.terreno, fisica, luces: CALIDAD.lucesFarolas });
   escena.add(farolas.raiz);
   const opaca = (tipo) => (m) => (m.material.transparent ? null : tipo);
-  const fijos = juntaFijos([
+  const fijos = juntaFijos(renderer, [
     { raiz: casas, tipo: tipoCasas }, { raiz: singulares, tipo: opaca('singulares') },
     { raiz: elementos.raiz, tipo: opaca('mobiliario') }, { raiz: farolas.raiz, tipo: opaca('farolas') },
     { raiz: marcas.raiz, tipo: (m) => (m.name === 'bordillos' ? 'bordillos' : null) },
@@ -729,6 +729,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     ui.estado.textContent = texto;
   }
 
+  await fijos.lista;
   const api = { get coche() { return coche; }, mundo, fisica, entrada, camaraCoche, nodos, cochesAparcados, modelosCoches, arboles, hierba, hud, colisiones, trafico, peaton,
     get aPie() { return aPie; }, bajarse, subirse, irA, avisa, entraFiestas, saleFiestas,
     get fiestas() { return fiestas; },
