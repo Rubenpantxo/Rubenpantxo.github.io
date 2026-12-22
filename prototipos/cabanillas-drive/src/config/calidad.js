@@ -38,14 +38,14 @@ export const NIVELES = {
     resolucionDinamica: { objetivoFps: 35, minimo: 0.7 },
   },
   // Móvil: terreno simplificado con ortofoto a 768 px, atlas de tejados a la mitad, niebla
-  // más cercana (recorta lo lejano) y sin versión intermedia de los coches
+  // más cercana (recorta lo lejano)
   bajo: {
     pixelRatioMax: 1,
     sombras: true, mapaSombras: 1024, radioSombras: 50,
     ao: false, aoMediaResolucion: true,
     distanciaArbolesDetalle: 55, radioHierba: 30,
     detalleSuelo: false, lucesFarolas: 0,   // de noche, solo halos y charcos de luz
-    distanciaCochesDetalle: 40, distanciaCochesLejos: 0, distanciaCochesMax: 350,
+    distanciaCochesDetalle: 15, distanciaCochesLejos: 40, distanciaCochesMax: 350,
     distanciaMaquinaria: 200,
     // Las sombras de los edificios ya están pintadas en la ortofoto (mismo sol): en móvil no se
     // calculan
@@ -70,6 +70,17 @@ export const NIVELES = {
         farolas: { max: 250 }, mobiliario: { lado: 50, max: 250 }, singulares: { lado: 50 },
         casas: { lado: 50 }, detalleCasas: { lado: 50, max: 300 }, rejas: { lado: 50, max: 120, sombraMax: 40 },
       },
+    },
+    // Modelos con menos triángulos, hechos al cargar (src/escena/ligero.js). «sombra»: triángulos (o
+    // parte de ellos) de la versión que solo se usa para la sombra
+    ligero: {
+      sombraCoche: 500, sombraJugador: 0.1,
+      cocheLejos: { triangulos: 3500, error: 0.03 },
+      arboles: {
+        tronco: { parte: 0.3, error: 0.05, sombra: 0.1 },
+        hojas: { parte: 0.42, agranda: 0.95 },
+      },
+      personas: { triangulos: 5000, error: 0.05, sombra: 500 },
     },
     niebla: { cerca: 450, lejos: 1300 }, camaraLejos: 1400, descargaEstimadaMB: 22,
     resolucionDinamica: { objetivoFps: 30, minimo: 0.6 },

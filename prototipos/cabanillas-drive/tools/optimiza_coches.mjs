@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { cochesMovil } from './coches_movil.mjs';
 
 const raiz = resolve(import.meta.dirname, '..');
 const config = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf8'));
@@ -26,4 +27,5 @@ for (const archivo of readdirSync(origen).filter((f) => f.endsWith('.glb')).sort
   console.log(`${archivo.padEnd(18)} ${(statSync(join(origen, archivo)).size / 1024).toFixed(0).padStart(7)} KB → ${kb.toFixed(0).padStart(6)} KB`);
 }
 copyFileSync(join(origen, 'coches.json'), join(destino, 'coches.json'));
+await cochesMovil(destino);
 console.log(`Total: ${(total / 1024).toFixed(1)} MB en ${destino}`);

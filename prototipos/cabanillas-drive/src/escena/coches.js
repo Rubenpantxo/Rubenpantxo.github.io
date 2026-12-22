@@ -10,6 +10,7 @@ import { sinTransmision } from './cristales.js';
 import { liberaArbol, materialUnido, uneArbol, unePiezas } from './piezasUnidas.js';
 import { limitaTexturas } from './texturas.js';
 import { enVista, vigila } from './celdas.js';
+import { ligera, preparaLigero, sombraLigera, triangulosDe } from './ligero.js';
 
 const CANDIDATOS_POR_LARGO = 3; // modelos de largo más parecido entre los que se sortea
 
@@ -17,6 +18,7 @@ export async function cargaModelosCoches(ruta) {
   const respuesta = await fetch(`${ruta}coches.json`);
   if (!respuesta.ok) throw new Error(`No se pudo leer ${ruta}coches.json`);
   const manifiesto = await respuesta.json();
+  await preparaLigero();
   const cargador = new GLTFLoader();
   cargador.setMeshoptDecoder(MeshoptDecoder);
   const carga = async (archivo) => {
@@ -27,7 +29,9 @@ export async function cargaModelosCoches(ruta) {
     return gltf.scene;
   };
   const entradas = await Promise.all(Object.entries(manifiesto).map(async ([id, info]) => {
-    const [escena, lejos] = await Promise.all([carga(info.archivo), info.archivo_lejos ? carga(info.archivo_lejos) : null]);
+    const completo = () => carga(info.archivo);
+    const [escena, lejos] = await Promise.all([CALIDAD.ligero && info.archivo_bajo ? carga(info.archivo_bajo).catch(completo) : completo(),
+      info.archivo_lejos && !CALIDAD.ligero ? carga(info.archivo_lejos) : null]);
     return [id, { id, info, escena, lejos }];
   }));
   return Object.fromEntries(entradas);
@@ -43,11 +47,28 @@ function piezas(modelo, escena = modelo.escena) {
 }
 
 // Piezas de un modelo ya unidas (una malla, más lo que lleve textura o transparencia). Las comparten los
-// coches aparcados y los del tráfico
+// coches aparcados y los del tráfico. { cerca, lejos }: «lejos» es la media distancia (null si no hay)
 const plantillas = new WeakMap();
-export function plantillaCoche(escena) {
-  if (!plantillas.has(escena)) plantillas.set(escena, unePiezas(piezas(null, escena)));
-  return plantillas.get(escena);
+export function plantillasCoche(modelo) {
+  if (!plantillas.has(modelo)) {
+    let cerca = unePiezas(piezas(modelo));
+    let lejos = modelo.lejos ? unePiezas(piezas(modelo, modelo.lejos)) : null;
+    // En calidad baja, con una versión aparte para la sombra, y la de media distancia sale de
+    // simplificar la completa: se ve mejor que el archivo «_lejos» y comparte vértices y texturas
+    if (CALIDAD.ligero) {
+      const { sombraCoche, cocheLejos } = CALIDAD.ligero;
+      const total = cerca.reduce((s, p) => s + triangulosDe(p.geometria), 0);
+      const reparte = (opciones) => cerca.map((p) => {
+        const parte = triangulosDe(p.geometria) / total;
+        return { ...p, geometria: ligera(p.geometria, { ...opciones, sombra: sombraCoche * parte,
+          ...(opciones && { triangulos: opciones.triangulos * parte }) }) };
+      });
+      if (total > cocheLejos.triangulos) lejos = reparte({ ...cocheLejos, atributos: ['normal', 'color', 'uv'] });
+      cerca = reparte();
+    }
+    plantillas.set(modelo, { cerca, lejos });
+  }
+  return plantillas.get(modelo);
 }
 
 function azar(semilla) {
@@ -109,8 +130,8 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = 
   raiz.name = 'coches_aparcados';
   const conjuntos = [];
   const materialAparcados = materialUnido();
-  const creaConjunto = (modelo, escena, lista) => {
-    const partes = plantillaCoche(escena).map(({ geometria, material: original, unida }, i) => {
+  const creaConjunto = (modelo, plantilla, lista) => {
+    const partes = plantilla.map(({ geometria, material: original, unida }, i) => {
       const esPintura = unida || original.name === 'pintura';
       const material = unida ? materialAparcados : esPintura ? original.clone() : original;
       if (esPintura && !unida) material.color.set(0xffffff);
@@ -120,19 +141,20 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = 
       instancias.frustumCulled = false;   // el reparto por distancia ya limita lo que se dibuja
       instancias.count = 0;
       instancias.visible = false;
-      raiz.add(instancias);
-      return { instancias, esPintura, triangulos: geometria.index.count / 3 };
+      raiz.add(sombraLigera(instancias));
+      return { instancias, esPintura, triangulos: triangulosDe(geometria) };
     });
     return partes;
   };
   for (const modelo of disponibles) {
     const lista = porModelo.get(modelo.id);
     if (!lista.length) continue;
+    const { cerca, lejos } = plantillasCoche(modelo);
     conjuntos.push({
       lista,
       info: modelo.info,
-      cerca: creaConjunto(modelo, modelo.escena, lista),
-      lejos: modelo.lejos ? creaConjunto(modelo, modelo.lejos, lista) : null,
+      cerca: creaConjunto(modelo, cerca, lista),
+      lejos: lejos ? creaConjunto(modelo, lejos, lista) : null,
     });
   }
   const generico = creaCocheGenerico(colocados.length);
@@ -272,6 +294,16 @@ export function liberaCocheJugador({ grupo, ruedas }) {
   for (const r of ruedas) liberaArbol(r.pivote);
 }
 
+// Sombra del coche del jugador con la décima parte de triángulos (calidad baja)
+function aligeraSombra(raiz) {
+  if (!CALIDAD.ligero) return;
+  raiz.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry = ligera(o.geometry, { sombra: Math.max(60, triangulosDe(o.geometry) * CALIDAD.ligero.sombraJugador) });
+    sombraLigera(o);
+  });
+}
+
 // Coche del jugador: carrocería + 4 ruedas con el origen en su centro para que giren.
 // Devuelve el grupo (origen = suelo bajo el centro del coche) y las ruedas ordenadas:
 // 0 delantera izquierda (+X), 1 delantera derecha, 2 trasera izquierda, 3 trasera derecha.
@@ -281,6 +313,7 @@ export function preparaCocheJugador(modelo, colorCarroceria) {
     const grupo = modelo.escena.clone(true);
     grupo.name = `jugador_${modelo.id}`;
     uneArbol(grupo);
+    aligeraSombra(grupo);
     const radio = Math.min(0.42, Math.max(0.29, modelo.info.alto * 0.21));
     const x = Math.min(modelo.info.ancho * 0.36, 0.82);
     const z = modelo.info.largo * 0.31;
@@ -336,5 +369,6 @@ export function preparaCocheJugador(modelo, colorCarroceria) {
   // Menos llamadas de dibujo: carrocería y cada rueda, unidas; la pintura, aparte para poder teñirla
   uneArbol(grupo, { pintura: 'aparte' });
   for (const r of ruedas) uneArbol(r.giro, { pintura: 'aparte' });
+  for (const raiz of [grupo, ...ruedas.map((r) => r.giro)]) aligeraSombra(raiz);
   return { grupo, ruedas };
 }
