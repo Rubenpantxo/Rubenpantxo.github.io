@@ -7,6 +7,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { SINGULARES, ZONAS_SIN_MUROS } from '../datos/singulares.js';
 import { enZonaCasas } from '../datos/casas.js';
 import { registraEstatico } from '../fisica/fisica.js';
+import { CALIDAD } from '../config/calidad.js';
 import { troceaGrupo } from './celdas.js';
 import { texturaDeLienzo, texturaRelieve } from './lienzos.js';
 
@@ -462,7 +463,7 @@ function creaPino(datos, terreno, fisica) {
     const ang = (i / n) * Math.PI * 2 + azar() * 0.4;
     const r = i < 4 ? azar() * 3 : 3 + azar() * (datos.radioCopa - 6.5);
     const radio = 2.8 + azar() * 2.2;
-    const g = new THREE.IcosahedronGeometry(radio, 3);
+    const g = new THREE.IcosahedronGeometry(radio, CALIDAD.ligero ? 2 : 3);
     const p = g.attributes.position;
     const v = new THREE.Vector3();
     for (let k = 0; k < p.count; k++) {
