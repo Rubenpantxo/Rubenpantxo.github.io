@@ -446,6 +446,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       arboles.actualiza(camara.position, CALIDAD.distanciaArbolesDetalle);
       mundo.edificios.actualiza(enSalto() ? salto.focoEdificios() : camara.position);
       carteles.actualiza(camara.position);
+      agricultura?.reparteDetalle(camara.position);
       tiempoReparto = ESCENA.segundosRepartoCoches;
     }
     mundo.edificios.avanza(ESCENA.msObraEdificios);

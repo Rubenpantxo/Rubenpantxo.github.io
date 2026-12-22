@@ -9,6 +9,7 @@ export const NIVELES = {
     detalleSuelo: true, lucesFarolas: 8,
     // Coches aparcados: modelo completo / versión ligera / coche genérico hasta el máximo
     distanciaCochesDetalle: 70, distanciaCochesLejos: 180, distanciaCochesMax: 900,
+    distanciaMaquinaria: 450,    // tractores, cosechadoras y aperos: más lejos no se dibujan
     // Edificios con tejado del LiDAR hasta esta distancia (más lejos, techo plano)
     distanciaEdificiosDetalle: 700, sombrasEdificios: true, unirMaterialesCoche: false,
     terreno: 'assets/cabanillas.glb', atlasTejados: 'assets/tejados.jpg',
@@ -29,6 +30,7 @@ export const NIVELES = {
     distanciaArbolesDetalle: 90, radioHierba: 55,
     detalleSuelo: true, lucesFarolas: 4,
     distanciaCochesDetalle: 55, distanciaCochesLejos: 120, distanciaCochesMax: 600,
+    distanciaMaquinaria: 320,
     distanciaEdificiosDetalle: 400, sombrasEdificios: true, unirMaterialesCoche: false,
     terreno: 'assets/cabanillas.glb', atlasTejados: 'assets/tejados.jpg',
     cielo: { anchoFondo: 4096, anchoReflejos: 1024 },
@@ -44,6 +46,7 @@ export const NIVELES = {
     distanciaArbolesDetalle: 55, radioHierba: 30,
     detalleSuelo: false, lucesFarolas: 0,   // de noche, solo halos y charcos de luz
     distanciaCochesDetalle: 40, distanciaCochesLejos: 0, distanciaCochesMax: 350,
+    distanciaMaquinaria: 200,
     // Las sombras de los edificios ya están pintadas en la ortofoto (mismo sol): en móvil no se
     // calculan; y el coche del jugador agrupa sus materiales (menos llamadas de dibujo)
     distanciaEdificiosDetalle: 160, sombrasEdificios: false, unirMaterialesCoche: true,
