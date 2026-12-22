@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { registraEstatico } from '../fisica/fisica.js';
+import { leeInstancia, ponInstancia, sueltas } from './celdas.js';
 
 const FAROLA = {
   brazo: 0.9,                 // vuelo del brazo sobre la calle (m)
@@ -106,6 +107,7 @@ export function creaFarolas(datos, { terreno, fisica, luces = 6 }) {
     m.castShadow = true;
     m.computeBoundingSphere();
     raiz.add(m);
+    sueltas(m, 'farolas');
   }
   charcos.computeBoundingSphere();
   charcos.userData.sinSombra = true;
@@ -136,23 +138,21 @@ export function creaFarolas(datos, { terreno, fisica, luces = 6 }) {
     let cuantas = 0;
     lista.forEach((f, i) => {
       if (guardadas.has(i) || !filtro(f.x, f.z)) return;
-      guardadas.set(i, instanciadas.map((m) => { const g = new THREE.Matrix4(); m.getMatrixAt(i, g); return g; }));
-      for (const m of instanciadas) m.setMatrixAt(i, nula);
+      guardadas.set(i, instanciadas.map((m) => leeInstancia(m, i, new THREE.Matrix4())));
+      for (const m of instanciadas) ponInstancia(m, i, nula);
       const c = choques[i];
       c?.collider.setTranslation({ x: c.x, y: -500, z: c.z });
       cuantas++;
     });
-    for (const m of instanciadas) m.instanceMatrix.needsUpdate = true;
     return cuantas;
   }
   function repone() {
     for (const [i, matrices] of guardadas) {
-      instanciadas.forEach((m, k) => m.setMatrixAt(i, matrices[k]));
+      instanciadas.forEach((m, k) => ponInstancia(m, i, matrices[k]));
       const c = choques[i];
       c?.collider.setTranslation({ x: c.x, y: c.y, z: c.z });
     }
     guardadas.clear();
-    for (const m of instanciadas) m.instanceMatrix.needsUpdate = true;
   }
 
   return {

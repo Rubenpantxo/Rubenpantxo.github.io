@@ -9,6 +9,7 @@ import { CALIDAD } from '../config/calidad.js';
 import { sinTransmision } from './cristales.js';
 import { liberaArbol, materialUnido, uneArbol, unePiezas } from './piezasUnidas.js';
 import { limitaTexturas } from './texturas.js';
+import { enVista, vigila } from './celdas.js';
 
 const CANDIDATOS_POR_LARGO = 3; // modelos de largo más parecido entre los que se sortea
 
@@ -154,6 +155,27 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = 
     }
   };
   let triangulos = 0;
+  // Los genéricos (los lejanos): solo los que se ven
+  let lejanos = [];
+  function pintaGenericos() {
+    let n = 0;
+    for (const { info, matriz, color: tono } of lejanos) {
+      if (!enVista(p.setFromMatrixPosition(matriz), info.largo)) continue;
+      escalaGenerico.makeScale(Math.min(info.ancho, 2.0), info.alto, info.largo);
+      m.multiplyMatrices(matriz, escalaGenerico);
+      generico.carroceria.setMatrixAt(n, m);
+      generico.resto.setMatrixAt(n, m);
+      generico.carroceria.setColorAt(n, tono);
+      n++;
+    }
+    for (const malla of [generico.carroceria, generico.resto]) {
+      malla.count = n;
+      malla.visible = n > 0;
+      malla.instanceMatrix.needsUpdate = true;
+      if (malla.instanceColor) malla.instanceColor.needsUpdate = true;
+    }
+  }
+  vigila(pintaGenericos);
   // distancias: número (solo detalle) o { detalle, lejos, max }; lejos ≤ detalle quita el nivel medio
   function actualiza(posicionCamara, distancias) {
     const { detalle, lejos = 0, max = Infinity } = typeof distancias === 'number' ? { detalle: distancias } : distancias;
@@ -161,7 +183,7 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = 
     const d2Lejos = lejos * lejos;
     const d2Max = max * max;
     triangulos = 0;
-    let nGenerico = 0;
+    lejanos = [];
     for (const c of conjuntos) {
       const cerca = [];
       const medios = [];
@@ -170,27 +192,15 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = 
         const d2 = p.distanceToSquared(posicionCamara);
         if (d2 < d2Detalle || (!c.lejos && d2 < d2Lejos)) cerca.push(inst);
         else if (c.lejos && d2 < d2Lejos) medios.push(inst);
-        else if (d2 < d2Max) {
-          escalaGenerico.makeScale(Math.min(c.info.ancho, 2.0), c.info.alto, c.info.largo);
-          m.multiplyMatrices(inst.matriz, escalaGenerico);
-          generico.carroceria.setMatrixAt(nGenerico, m);
-          generico.resto.setMatrixAt(nGenerico, m);
-          generico.carroceria.setColorAt(nGenerico, inst.color);
-          nGenerico++;
-        }
+        else if (d2 < d2Max) lejanos.push({ info: c.info, matriz: inst.matriz, color: inst.color });
       }
       escribe(c.cerca, cerca);
       if (c.lejos) escribe(c.lejos, medios);
       triangulos += c.cerca.reduce((s, x) => s + x.triangulos, 0) * cerca.length
         + (c.lejos ? c.lejos.reduce((s, x) => s + x.triangulos, 0) * medios.length : 0);
     }
-    for (const malla of [generico.carroceria, generico.resto]) {
-      malla.count = nGenerico;
-      malla.visible = nGenerico > 0;
-      malla.instanceMatrix.needsUpdate = true;
-      if (malla.instanceColor) malla.instanceColor.needsUpdate = true;
-    }
-    triangulos += nGenerico * generico.triangulos;
+    pintaGenericos();
+    triangulos += lejanos.length * generico.triangulos;
     return triangulos;
   }
   return { raiz, colocados, actualiza, get triangulos() { return triangulos; } };

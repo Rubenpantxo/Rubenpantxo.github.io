@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
 import { leeBinario } from '../datos/binarioComprimido.js';
+import { trocea } from './celdas.js';
 
 const FALDA_RADIO_M = 15000;
 
@@ -78,5 +79,6 @@ function creaMalla(meta, alturas, textura, salto) {
   falda.position.y = minimo - 25;
   falda.userData.sinSombra = true;
   malla.add(falda);
+  trocea(malla, 'horizonte');
   return malla;
 }

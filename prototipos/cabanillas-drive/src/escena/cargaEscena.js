@@ -2,6 +2,7 @@
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { materialSuelo } from './suelo.js';
+import { trocea } from './celdas.js';
 
 // Nombre del nodo con prefijo terreno_ / edificios_ (el propio mesh o su grupo padre)
 function grupoDe(objeto) {
@@ -43,5 +44,10 @@ export async function cargaEscena(renderer, ruta, { terrenoSinLuz, alProgresar, 
     }
   });
   gltf.scene.updateMatrixWorld(true);
+  // Versión lejana del terreno (tools/terreno_lejos.mjs): los mismos vértices con menos triángulos
+  const lejanos = new Map();
+  gltf.scene.traverse((o) => { if (o.isMesh && o.name.startsWith('lejos_')) lejanos.set(o.name.slice(6), o); });
+  for (const o of lejanos.values()) o.removeFromParent();
+  for (const m of terreno) trocea(m, 'terreno', { indiceLejos: lejanos.get(m.name)?.geometry.index.array ?? null });
   return { raiz: gltf.scene, terreno, edificios };
 }

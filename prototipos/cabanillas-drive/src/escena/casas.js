@@ -9,6 +9,8 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { FILAS_CASAS } from '../datos/casas.js';
 import { registraEstatico } from '../fisica/fisica.js';
 import { texturaDeLienzo } from './lienzos.js';
+import { troceaGrupo } from './celdas.js';
+import { CALIDAD } from '../config/calidad.js';
 import { caja, lienzo, sombras, texturaLadrillo, texturas } from './singulares.js';
 
 const GROSOR_FACHADA = 0.25;
@@ -1344,7 +1346,8 @@ const SIN_SOMBRA = /vidrio|aluminio|marco|puerta|persiana|cortina|rotulo/;
 // llamada de dibujo por material y celda (antes, una por material y fila: 519 mallas). Medido el
 // 2026-11-19: con 150 m las rayas de las celdas partían la plaza en seis y apenas mejoraba; con
 // 400 m quedan 176 mallas y en vista pasan de 142 a 114 en la plaza y de 271 a 132 desde el aire.
-const CELDA_CASAS_M = 400;
+// En calidad baja, todo el pueblo junto: ya se encarga celdas.js de dibujar solo lo que se ve.
+const CELDA_CASAS_M = CALIDAD.celdas ? Infinity : 400;
 
 // Familia de un material: todo menos el color. Los materiales de la misma familia (enfoscados,
 // persianas y lisos de igual aspereza y brillo) se juntan en uno con el color en cada vértice.
@@ -1415,6 +1418,8 @@ export function creaCasas(terreno, fisica) {
     m.castShadow = false;
     m.userData.sombrasPropias = true;      // render.configuraSombras no la toca
   }
+  troceaGrupo(raiz, ({ material }) => (/hierro/.test(material.name) ? 'rejas'
+    : DETALLE_FACHADA.test(material.name) ? 'detalleCasas' : 'casas'));
   let conDetalle = true;
   raiz.userData.ponDetalle = (valor) => {
     if (valor === conDetalle) return;

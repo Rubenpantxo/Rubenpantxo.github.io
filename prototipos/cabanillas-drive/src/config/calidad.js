@@ -57,6 +57,20 @@ export const NIVELES = {
     texturaMax: 512,
     // Texturas que el juego pinta al cargar (src/escena/lienzos.js), en px de lado
     lienzos: { fachadaMax: 256, letreroMitadDesde: 512 },
+    // Mallas del pueblo entero: solo se dibujan las celdas que se ven o dan sombra
+    // (src/escena/celdas.js). Se rehacen al moverse o girar la cámara esto como mucho. Por tipo:
+    // lado de la celda, distancia máxima (sin contar desde el aire), hasta dónde da sombra, y desde
+    // dónde el terreno usa su versión lejana (m)
+    celdas: {
+      movimientoM: 5, giroGrados: 15, msPorFotograma: 1,
+      tipos: {
+        terreno: { lado: 60, lejos: 60 }, horizonte: { lado: 500 }, edificios: { lado: 60 },
+        bordillos: { lado: 50, max: 120 }, pintura: { lado: 50, max: 250 },
+        muros: { lado: 50, max: 400 }, vallas: { lado: 50, max: 250 }, postes: { max: 100 },
+        farolas: { max: 250 }, mobiliario: { lado: 50, max: 250 }, singulares: { lado: 50 },
+        casas: { lado: 50 }, detalleCasas: { lado: 50, max: 300 }, rejas: { lado: 50, max: 120, sombraMax: 40 },
+      },
+    },
     niebla: { cerca: 450, lejos: 1300 }, camaraLejos: 1400, descargaEstimadaMB: 22,
     resolucionDinamica: { objetivoFps: 30, minimo: 0.6 },
   },

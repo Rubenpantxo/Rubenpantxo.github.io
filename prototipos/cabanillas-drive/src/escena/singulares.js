@@ -7,6 +7,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { SINGULARES, ZONAS_SIN_MUROS } from '../datos/singulares.js';
 import { enZonaCasas } from '../datos/casas.js';
 import { registraEstatico } from '../fisica/fisica.js';
+import { troceaGrupo } from './celdas.js';
 import { texturaDeLienzo, texturaRelieve } from './lienzos.js';
 
 // ---------- Texturas de canvas
@@ -904,6 +905,7 @@ export function creaSingulares(terreno, fisica) {
   raiz.add(creaPino(SINGULARES.pino, terreno, fisica));
   raiz.add(creaSalaCultura(SINGULARES.salaCultura, terreno));
   raiz.add(creaIslote(SINGULARES.islote, terreno, fisica));
+  troceaGrupo(raiz, (m) => (m.material.transparent ? null : 'singulares'), 300);
   return raiz;
 }
 

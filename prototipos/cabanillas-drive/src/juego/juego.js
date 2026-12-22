@@ -439,6 +439,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   // lo que diga el salto: nada bajo la cámara si va alta y las celdas del sitio de aterrizaje
   function repartoDetalle(dt) {
     const foco = enSalto() ? salto.focoDetalle() : camara.position;
+    render?.ponDesdeElAire(enSalto());
     hierba.actualiza(foco);
     tiempoReparto -= dt;
     if (tiempoReparto <= 0) {

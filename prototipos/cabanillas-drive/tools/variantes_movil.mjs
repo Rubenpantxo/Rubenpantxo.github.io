@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
+import { agregaTerrenoLejos } from './terreno_lejos.mjs';
 
 const raiz = resolve(import.meta.dirname, '..');
 const config = JSON.parse(readFileSync(join(raiz, 'config.json'), 'utf8'));
@@ -48,6 +49,7 @@ execFileSync('npx', ['gltf-transform', 'optimize', join(procesados, 'cabanillas_
   '--simplify', 'true', '--simplify-ratio', '0', '--simplify-error', '0.0002', '--simplify-lock-border', 'true'],
 { cwd: raiz, stdio: 'pipe', shell: true });
 console.log(`cabanillas_bajo.glb: ${mb(glbBajo)} (normal: ${mb(join(assets, 'cabanillas.glb'))})`);
+await agregaTerrenoLejos(glbBajo);
 
 // 3. Atlas de tejados a la mitad
 const atlasBajo = join(assets, 'tejados_bajo.jpg');
