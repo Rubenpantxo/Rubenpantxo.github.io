@@ -285,11 +285,19 @@ export function juntaFijos(grupos) {
   malla.frustumCulled = false;                       // ya lo hacen las celdas
   const registro = atiendeCeldas(malla, () => [celdas]);
 
+  const apagadas = new Set();                        // lo quitado con ponInstancia (farolas)
+  malla.userData.apagadas = apagadas;
   const quitadas = new Set(piezas.map((p) => p.malla));
   for (const m of quitadas) {
     m.removeFromParent();
     const { unidades } = m.userData;
-    if (unidades) m.userData.fija = (i, visible) => { for (const c of unidades[i]) c.oculta = !visible; registro.hecho = false; };
+    if (unidades) {
+      m.userData.fija = (i, visible) => {
+        for (const c of unidades[i]) c.oculta = !visible;
+        if (visible) apagadas.delete(unidades[i]); else apagadas.add(unidades[i]);
+        registro.hecho = false;
+      };
+    }
     else m.geometry.dispose();
   }
   for (const [m, tipo] of aparte) {

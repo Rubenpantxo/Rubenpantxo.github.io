@@ -42,6 +42,7 @@ function creaMalla(geometrias, material, maximo) {
 // vista y sombra: Map clave → geometría (la sombra puede no tener todas las claves). Las dos, con los
 // mismos atributos en todas sus geometrías
 export function creaLote(nombre, { vista, sombra = null, material, materialSombra = null, maximo = 64 }) {
+  maximo += 1;
   const raiz = new THREE.Group();
   raiz.name = nombre;
   const ver = creaMalla(vista, material, maximo);
@@ -96,7 +97,8 @@ export function creaLote(nombre, { vista, sombra = null, material, materialSombr
       dar.malla.setMatrixAt(i, matriz);
     }
   }
-  const reserva = [];
+  // Uno desde el principio: con el color de los objetos ya creado, el sombreador no cambia después
+  const reserva = [nuevo()];
   return {
     // Quita el lote de la escena y suelta su memoria (el material, si es de otro, no se toca)
     libera() {

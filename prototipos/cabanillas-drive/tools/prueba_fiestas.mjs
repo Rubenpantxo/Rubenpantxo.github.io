@@ -35,7 +35,7 @@ await p.waitForFunction(() => window.__juego, null, { timeout: 240000 });
 const cuenta = () => p.evaluate(() => {
   const j = window.__juego; let mallas = 0; j.escena.traverse((o) => { if ((o.isMesh || o.isLine) && !/^edificios_.*_detalle$/.test(o.name)) mallas++; });   // los detalles de edificios van y vienen con la cámara
   return { mallas, colliders: j.fisica.mundo.colliders.len(), hora: j.ciclo.modo, trafico: j.trafico.raiz.visible, peatones: j.peatones.raiz.visible,
-    aPie: j.aPie, fov: j.camara.fov, farola: (() => { const m = new j.THREE.Matrix4(); const f = j.farolas.raiz.getObjectByName('farolas_postes'); let n = 0; for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, m); if (m.elements[0] === 0 && m.elements[5] === 0) n++; } return n; })() };
+    aPie: j.aPie, fov: j.camara.fov, farola: j.escena.getObjectByName('fijos').userData.apagadas.size };
 });
 await p.evaluate(() => document.getElementById('jugar').click());
 // La agricultura termina de cargar después de empezar: sin esperarla, sus mallas saldrían de más al final
