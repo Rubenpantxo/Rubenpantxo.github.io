@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { uneArbol } from '../escena/piezasUnidas.js';
 import { APEROS, RUTA_MAQUINARIA } from '../config/maquinaria.js';
 import { MODELOS_CODIGO } from './modelosCodigo.js';
 
@@ -66,6 +67,8 @@ export async function cargaApero(id, { fisica }) {
   const tam = caja.getSize(new THREE.Vector3());
   const centro = caja.getCenter(new THREE.Vector3());
   let cuerpo = null;
+  // Menos llamadas de dibujo: todo unido salvo lo que se mueve, que se une por separado
+  uneArbol(modelo, { moviles: [rodillo, ruedaControl, ...discos, ...ruedas, rejas, pata, nodoCarga].filter(Boolean) });
 
   const apero = {
     id, config, info, objeto, modelo, volteo, rodillo, ruedaControl, discos, ruedas, rejas, pata,

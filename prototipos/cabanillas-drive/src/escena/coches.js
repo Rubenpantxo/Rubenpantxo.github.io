@@ -7,7 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { registraEstatico } from '../fisica/fisica.js';
 import { CALIDAD } from '../config/calidad.js';
 import { sinTransmision } from './cristales.js';
-import { uneCochePorClase, unePorMaterial } from './geometria.js';
+import { liberaArbol, materialUnido, uneArbol, unePiezas } from './piezasUnidas.js';
 import { limitaTexturas } from './texturas.js';
 
 const CANDIDATOS_POR_LARGO = 3; // modelos de largo más parecido entre los que se sortea
@@ -39,6 +39,14 @@ function piezas(modelo, escena = modelo.escena) {
     if (o.isMesh) lista.push({ malla: o, matriz: o.matrixWorld.clone() });
   });
   return lista;
+}
+
+// Piezas de un modelo ya unidas (una malla, más lo que lleve textura o transparencia). Las comparten los
+// coches aparcados y los del tráfico
+const plantillas = new WeakMap();
+export function plantillaCoche(escena) {
+  if (!plantillas.has(escena)) plantillas.set(escena, unePiezas(piezas(null, escena)));
+  return plantillas.get(escena);
 }
 
 function azar(semilla) {
@@ -99,18 +107,20 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = 
   const raiz = new THREE.Group();
   raiz.name = 'coches_aparcados';
   const conjuntos = [];
+  const materialAparcados = materialUnido();
   const creaConjunto = (modelo, escena, lista) => {
-    const partes = piezas(modelo, escena).map(({ malla, matriz }) => {
-      const esPintura = malla.material.name === 'pintura';
-      const material = esPintura ? malla.material.clone() : malla.material;
-      if (esPintura) material.color.set(0xffffff);
-      const instancias = new THREE.InstancedMesh(malla.geometry, material, lista.length);
-      instancias.name = `${modelo.id}_${malla.name}`;
+    const partes = plantillaCoche(escena).map(({ geometria, material: original, unida }, i) => {
+      const esPintura = unida || original.name === 'pintura';
+      const material = unida ? materialAparcados : esPintura ? original.clone() : original;
+      if (esPintura && !unida) material.color.set(0xffffff);
+      const instancias = new THREE.InstancedMesh(geometria, material, lista.length);
+      if (esPintura) instancias.setColorAt(0, color.set(0xffffff));   // reserva ya los colores: el sombreador no cambia al acercarse
+      instancias.name = `${modelo.id}_${i}`;
       instancias.frustumCulled = false;   // el reparto por distancia ya limita lo que se dibuja
       instancias.count = 0;
       instancias.visible = false;
       raiz.add(instancias);
-      return { instancias, matriz, esPintura, triangulos: malla.geometry.index ? malla.geometry.index.count / 3 : 0 };
+      return { instancias, esPintura, triangulos: geometria.index.count / 3 };
     });
     return partes;
   };
@@ -134,7 +144,7 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [] } = 
   const escribe = (partes, elegidos) => {
     for (const parte of partes) {
       elegidos.forEach((inst, k) => {
-        parte.instancias.setMatrixAt(k, m.multiplyMatrices(inst.matriz, parte.matriz));
+        parte.instancias.setMatrixAt(k, inst.matriz);
         if (parte.esPintura) parte.instancias.setColorAt(k, inst.color);
       });
       parte.instancias.count = elegidos.length;
@@ -246,6 +256,12 @@ export function colisionaCochesAparcados(fisica, colocados) {
   }
 }
 
+// Libera las geometrías propias de un coche hecho con preparaCocheJugador
+export function liberaCocheJugador({ grupo, ruedas }) {
+  liberaArbol(grupo);
+  for (const r of ruedas) liberaArbol(r.pivote);
+}
+
 // Coche del jugador: carrocería + 4 ruedas con el origen en su centro para que giren.
 // Devuelve el grupo (origen = suelo bajo el centro del coche) y las ruedas ordenadas:
 // 0 delantera izquierda (+X), 1 delantera derecha, 2 trasera izquierda, 3 trasera derecha.
@@ -254,6 +270,7 @@ export function preparaCocheJugador(modelo, colorCarroceria) {
   if (datosRuedas.length !== 4) {
     const grupo = modelo.escena.clone(true);
     grupo.name = `jugador_${modelo.id}`;
+    uneArbol(grupo);
     const radio = Math.min(0.42, Math.max(0.29, modelo.info.alto * 0.21));
     const x = Math.min(modelo.info.ancho * 0.36, 0.82);
     const z = modelo.info.largo * 0.31;
@@ -306,10 +323,8 @@ export function preparaCocheJugador(modelo, colorCarroceria) {
     destino.add(copia);
   }
   if (ruedas.some((r) => !r)) throw new Error(`El modelo ${modelo.id} no tiene las 4 ruedas separadas`);
-  // Menos llamadas de dibujo: piezas con el mismo material, unidas (carrocería y cada rueda);
-  // en móvil, además, agrupadas por tipo de material
-  const une = CALIDAD.unirMaterialesCoche ? uneCochePorClase : unePorMaterial;
-  une(grupo);
-  for (const r of ruedas) une(r.giro);
+  // Menos llamadas de dibujo: carrocería y cada rueda, unidas; la pintura, aparte para poder teñirla
+  uneArbol(grupo, { pintura: 'aparte' });
+  for (const r of ruedas) uneArbol(r.giro, { pintura: 'aparte' });
   return { grupo, ruedas };
 }

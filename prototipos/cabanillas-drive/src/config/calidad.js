@@ -8,10 +8,10 @@ export const NIVELES = {
     distanciaArbolesDetalle: 110, radioHierba: 70,
     detalleSuelo: true, lucesFarolas: 8,
     // Coches aparcados: modelo completo / versión ligera / coche genérico hasta el máximo
-    distanciaCochesDetalle: 70, distanciaCochesLejos: 180, distanciaCochesMax: 900,
+    distanciaCochesDetalle: 55, distanciaCochesLejos: 180, distanciaCochesMax: 900,
     distanciaMaquinaria: 450,    // tractores, cosechadoras y aperos: más lejos no se dibujan
     // Edificios con tejado del LiDAR hasta esta distancia (más lejos, techo plano)
-    distanciaEdificiosDetalle: 700, sombrasEdificios: true, unirMaterialesCoche: false,
+    distanciaEdificiosDetalle: 700, sombrasEdificios: true,
     terreno: 'assets/cabanillas.glb', atlasTejados: 'assets/tejados.jpg',
     // Cielo fotográfico: ancho máximo del fondo y de la imagen de la que salen los reflejos
     // (con 4096 px los reflejos ocupan ~200 MB de memoria gráfica; con 2048, ~50 MB)
@@ -29,9 +29,9 @@ export const NIVELES = {
     ao: true, aoMediaResolucion: true,
     distanciaArbolesDetalle: 90, radioHierba: 55,
     detalleSuelo: true, lucesFarolas: 4,
-    distanciaCochesDetalle: 55, distanciaCochesLejos: 120, distanciaCochesMax: 600,
+    distanciaCochesDetalle: 45, distanciaCochesLejos: 120, distanciaCochesMax: 600,
     distanciaMaquinaria: 320,
-    distanciaEdificiosDetalle: 400, sombrasEdificios: true, unirMaterialesCoche: false,
+    distanciaEdificiosDetalle: 400, sombrasEdificios: true,
     terreno: 'assets/cabanillas.glb', atlasTejados: 'assets/tejados.jpg',
     cielo: { anchoFondo: 4096, anchoReflejos: 1024 },
     niebla: null, camaraLejos: 6000, descargaEstimadaMB: 35,
@@ -48,8 +48,8 @@ export const NIVELES = {
     distanciaCochesDetalle: 40, distanciaCochesLejos: 0, distanciaCochesMax: 350,
     distanciaMaquinaria: 200,
     // Las sombras de los edificios ya están pintadas en la ortofoto (mismo sol): en móvil no se
-    // calculan; y el coche del jugador agrupa sus materiales (menos llamadas de dibujo)
-    distanciaEdificiosDetalle: 160, sombrasEdificios: false, unirMaterialesCoche: true,
+    // calculan
+    distanciaEdificiosDetalle: 160, sombrasEdificios: false,
     terreno: 'assets/cabanillas_bajo.glb', atlasTejados: 'assets/tejados_bajo.jpg',
     // Sin esto el móvil se queda sin memoria gráfica y la vista 3D sale en blanco
     cielo: { anchoFondo: 1024, anchoReflejos: 512 },

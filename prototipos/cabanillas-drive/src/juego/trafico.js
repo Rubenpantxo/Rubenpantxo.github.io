@@ -4,11 +4,11 @@
 // cuando se alejan demasiado. Cada uno es un cuerpo cinemático de Rapier: el jugador choca
 // con ellos (y ellos se paran si lo tienen delante).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CALIDAD } from '../config/calidad.js';
 import { TRAFICO } from '../config/trafico.js';
 import { siguienteArista } from '../datos/grafoCalles.js';
-import { geometriaFlotante } from '../escena/geometria.js';
+import { plantillaCoche } from '../escena/coches.js';
+import { materialUnido } from '../escena/piezasUnidas.js';
 
 const KMH = 1 / 3.6;
 
@@ -22,37 +22,14 @@ function azar(semilla) {
   };
 }
 
-// Plantilla de un modelo: todas sus piezas unidas por material (pocas llamadas de dibujo por coche)
-function plantilla(escena) {
-  escena.updateMatrixWorld(true);
-  const porMaterial = new Map();
-  escena.traverse((o) => {
-    if (!o.isMesh) return;
-    if (!porMaterial.has(o.material)) porMaterial.set(o.material, []);
-    porMaterial.get(o.material).push(geometriaFlotante(o.geometry, o.matrixWorld, ['position', 'normal', 'uv']));
-  });
-  const grupo = new THREE.Group();
-  for (const [material, geos] of porMaterial) {
-    // Solo se unen las que tienen los mismos atributos (con y sin UV por separado)
-    const conUv = geos.filter((g) => g.attributes.uv);
-    const sinUv = geos.filter((g) => !g.attributes.uv);
-    for (const lote of [conUv, sinUv]) {
-      if (!lote.length) continue;
-      const unida = lote.length === 1 ? lote[0] : mergeGeometries(lote, false);
-      if (unida) grupo.add(new THREE.Mesh(unida, material));
-    }
-  }
-  return grupo;
-}
-
 export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirModelo }) {
   const { RAPIER, mundo } = fisica;
   const cantidad = TRAFICO.cantidad[CALIDAD.nivel] ?? 8;
   const r = azar(20261005);
   const disponibles = Object.values(modelos).filter((m) => m.id !== excluirModelo);
   const plantillas = new Map(disponibles.map((m) => [m.id, {
-    cerca: plantilla(m.escena),
-    lejos: m.lejos ? plantilla(m.lejos) : null,
+    cerca: plantillaCoche(m.escena),
+    lejos: m.lejos ? plantillaCoche(m.lejos) : null,
   }]));
   const aristas = grafo.aristas;
   const raiz = new THREE.Group();
@@ -68,14 +45,14 @@ export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirMo
     const modelo = disponibles[Math.floor(r() * disponibles.length)];
     const p = plantillas.get(modelo.id);
     const color = new THREE.Color(TRAFICO.colores[Math.floor(r() * TRAFICO.colores.length)]);
-    const viste = (g) => {
-      const copia = g.clone();
-      copia.traverse((o) => {
-        if (o.isMesh && o.material.name === 'pintura') {
-          o.material = o.material.clone();
-          o.material.color.copy(color);
-        }
-      });
+    const unido = materialUnido(color);
+    const viste = (piezas) => {
+      const copia = new THREE.Group();
+      for (const { geometria, material, unida } of piezas) {
+        let suyo = unida ? unido : material;
+        if (!unida && material.name === 'pintura') { suyo = material.clone(); suyo.color.copy(color); }
+        copia.add(new THREE.Mesh(geometria, suyo));
+      }
       return copia;
     };
     const grupo = new THREE.Group();
