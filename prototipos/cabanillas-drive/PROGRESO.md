@@ -734,3 +734,13 @@ Rubén mandó una captura con los dos frontones y los dos caminos de entrada. Lo
 - Causas mayores: cristales con `transmission` de `challenger` y `maxus` (616 llamadas en el punto probado, escritorio), coches aparcados, maquinaria de la COPE dibujada aunque esté lejos, y `mapNewSoftBodies` de Rapier 0.21, que recorre los 10 222 colisionadores en cada paso (22–25 % de la CPU en móvil emulado).
 - Encontrado y sin tocar: `render.js` usa `PCFSoftShadowMap` y `main.js` usa `THREE.Clock` (obsoletos en r187), y el texto de depuración antiguo marca «0 llamadas» porque lee después de `info.reset()`.
 - **Siguiente:** Fase 1, a la espera de la aprobación de Rubén.
+
+## Optimización, Fase 1: menos carga de CPU (2026-12-22, a petición de Rubén)
+- **Cristales** (`src/escena/cristales.js`): `challenger` y `maxus` usaban `transmission`, que dibuja otra vez toda la escena. Al cargar pasan a transparencia normal; los `.glb` no cambian.
+- **Maquinaria lejana:** tractores, cosechadoras y aperos no se dibujan a más de 450 / 320 / 200 m de la cámara (`distanciaMaquinaria` en `calidad.js`). Siguen trabajando y chocando.
+- **Piezas unidas** (`src/escena/piezasUnidas.js`): las piezas sin textura ni transparencia de coches, tráfico, máquinas y aperos van en una sola malla, con el color, la rugosidad, el metal y la emisión en los vértices. Sustituye a `unePorMaterial` y `uneCochePorClase`. La versión ligera de los aparcados entra a 55 m (alta) y 45 m (media).
+- **Oclusión y sombras:** sin la pasada aparte de transparentes de N8AO; las ventanas, puertas, persianas y rótulos ya no proyectan sombra (balcones y rejas, sí).
+- **r187:** `PCFShadowMap` y `Timer`. El texto de `?debug=1` ya da las llamadas del fotograma anterior en vez de 0.
+- **Medido** (misma ruta que la Fase 0, `docs/perf-fase1.json`). Escritorio, 3 rondas: 1 869 → 460 llamadas, 5,33 → 2,98 M triángulos, CPU 21,4 → 7,6–12,4 ms, 44,5 → 73–115 FPS y a resolución completa (antes 75 %). Móvil emulado, 4 rondas: 587 → 226 llamadas, 1,43 → 1,24 M triángulos; los tiempos varían demasiado entre rondas (9,6–23,5 FPS) para dar una mejora. Falta un teléfono real.
+- **Pruebas:** COPE con tractorista, salto y fiestas, bien. `prueba_tractor`, `prueba_cosecha`, `prueba_vehiculos` y `prueba_variantes_maquinaria` dan los mismos fallos con el código anterior: hay que ponerlas al día.
+- La tarea 6 (física) va en otro PR.
