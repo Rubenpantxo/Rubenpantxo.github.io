@@ -38,6 +38,8 @@ const cuenta = () => p.evaluate(() => {
     aPie: j.aPie, fov: j.camara.fov, farola: (() => { const m = new j.THREE.Matrix4(); const f = j.farolas.raiz.getObjectByName('farolas_postes'); let n = 0; for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, m); if (m.elements[0] === 0 && m.elements[5] === 0) n++; } return n; })() };
 });
 await p.evaluate(() => document.getElementById('jugar').click());
+// La agricultura termina de cargar después de empezar: sin esperarla, sus mallas saldrían de más al final
+await p.waitForFunction(() => window.__juego.agricultura, null, { timeout: 120000 });
 await p.waitForTimeout(1500);
 const antes = await cuenta();
 await p.evaluate((m) => window.__juego.entraFiestas(m), modo);
