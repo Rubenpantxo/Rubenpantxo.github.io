@@ -21,7 +21,8 @@ import { avanzaAgua, creaCanal } from '../escena/agua.js';
 import { cargaMarcas, creaMarcas } from '../escena/marcas.js';
 import { cargaFarolas, creaFarolas } from '../escena/farolas.js';
 import { creaSingulares, sinArbolesSustituidos, sinMurosSustituidos } from '../escena/singulares.js';
-import { creaCasas } from '../escena/casas.js';
+import { DETALLES_CASAS, creaCasas, tipoCasas } from '../escena/casas.js';
+import { juntaFijos } from '../escena/fijos.js';
 import { ENTRADA } from '../config/entradas.js';
 import { AGRICULTURA, agriculturaActiva } from '../config/agricultura.js';
 import { creaEntradas } from './entradas.js';
@@ -102,11 +103,20 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   const marcas = creaMarcas(await cargaMarcas(ESCENA.rutaMarcas), mundo.terreno,
     { mallasTerreno: mundo.mallasTerreno, fisica });
   escena.add(marcas.raiz);
-  escena.add(creaSingulares(mundo.terreno, fisica));
+  const singulares = creaSingulares(mundo.terreno, fisica);
+  escena.add(singulares);
   const casas = creaCasas(mundo.terreno, fisica);
   escena.add(casas);
   const farolas = creaFarolas(await cargaFarolas(ESCENA.rutaFarolas), { terreno: mundo.terreno, fisica, luces: CALIDAD.lucesFarolas });
   escena.add(farolas.raiz);
+  const opaca = (tipo) => (m) => (m.material.transparent ? null : tipo);
+  const fijos = juntaFijos([
+    { raiz: casas, tipo: tipoCasas }, { raiz: singulares, tipo: opaca('singulares') },
+    { raiz: elementos.raiz, tipo: opaca('mobiliario') }, { raiz: farolas.raiz, tipo: opaca('farolas') },
+    { raiz: marcas.raiz, tipo: (m) => (m.name === 'bordillos' ? 'bordillos' : null) },
+    { raiz: muros.raiz, tipo: (m) => (m.name === 'muros_postes' ? 'postes' : null) },
+  ]);
+  escena.add(fijos.raiz);
   const colisiones = creaGestorColisiones(fisica, { radio: CALIDAD.radioColisiones });
   const nodos = nodosDeCalles(geoCalles);
   // Vehículo que conduce el jugador: el coche, o el tractor del modo agricultura (cambiaVehiculo).
@@ -503,7 +513,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     entrada.ponModo('salto');
     document.getElementById('hud').classList.add('salto');      // M: sonido, no girar el minimapa
     salto = creaSalto({
-      escena, camara, terreno: mundo.terreno, render, semilla, tactil, detalles: [casas.userData.ponDetalle], modelos: modelosSalto, personas,
+      escena, camara, terreno: mundo.terreno, render, semilla, tactil, detalles: [(valor) => fijos.ponTipo(DETALLES_CASAS, valor)], modelos: modelosSalto, personas,
       zona: { mitadAncho: mundo.rejilla.ancho / 2, mitadAlto: mundo.rejilla.alto / 2 },
       centro: { x: salida.x, z: salida.z },
       suelo: sueloSalto,

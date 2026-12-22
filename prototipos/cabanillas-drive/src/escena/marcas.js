@@ -301,7 +301,6 @@ export function creaMarcas(datos, terrenoBase, { mallasTerreno = [], fisica = nu
     malla.name = 'bordillos';
     malla.receiveShadow = true;
     raiz.add(malla);
-    trocea(malla, 'bordillos');
   }
   return { raiz, alturaBadenes: altura, cantidad: { pasos: datos.pasos?.length ?? 0, badenes: badenes.length, bordillos: bordillos.length } };
 }

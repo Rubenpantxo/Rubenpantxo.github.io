@@ -9,7 +9,6 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { FILAS_CASAS } from '../datos/casas.js';
 import { registraEstatico } from '../fisica/fisica.js';
 import { texturaDeLienzo } from './lienzos.js';
-import { troceaGrupo } from './celdas.js';
 import { CALIDAD } from '../config/calidad.js';
 import { caja, lienzo, sombras, texturaLadrillo, texturas } from './singulares.js';
 
@@ -1335,96 +1334,26 @@ function creaFila(fila, terreno, fisica) {
 }
 
 // Materiales de detalle de fachada (carpintería, cristal, rejas, persianas…): desde el aire no
-// se ven y cada uno es una llamada de dibujo por fila. El salto en paracaídas los oculta en lo alto.
+// se ven: el salto en paracaídas los oculta en lo alto.
 const DETALLE_FACHADA = /vidrio|aluminio|hierro|marco|puerta|persiana|cortina|plastico|negr|oscuro|marmol|rotulo|farol/;
 
 // De ese detalle, lo que va a ras de la pared no proyecta sombra (los balcones y las rejas, sí): la
-// sombra no se distingue y era otra llamada de dibujo por material y celda
+// sombra no se distingue
 const SIN_SOMBRA = /vidrio|aluminio|marco|puerta|persiana|cortina|rotulo/;
 
-// Las mallas de todas las filas se juntan por material dentro de celdas de este tamaño: una
-// llamada de dibujo por material y celda (antes, una por material y fila: 519 mallas). Medido el
-// 2026-11-19: con 150 m las rayas de las celdas partían la plaza en seis y apenas mejoraba; con
-// 400 m quedan 176 mallas y en vista pasan de 142 a 114 en la plaza y de 271 a 132 desde el aire.
-// En calidad baja, todo el pueblo junto: ya se encarga celdas.js de dibujar solo lo que se ve.
-const CELDA_CASAS_M = CALIDAD.celdas ? Infinity : 400;
-
-// Familia de un material: todo menos el color. Los materiales de la misma familia (enfoscados,
-// persianas y lisos de igual aspereza y brillo) se juntan en uno con el color en cada vértice.
-// El detalle de fachada va siempre aparte, para poder ocultarlo desde el aire.
-function familia(m) {
-  return [m.type, m.map?.uuid, m.bumpMap?.uuid, m.roughness, m.metalness, m.bumpScale, m.side, m.transparent,
-    m.alphaTest, m.emissive?.getHex(), DETALLE_FACHADA.test(m.name)].join('|');
-}
-const MATERIALES_FAMILIA = new Map();
-function materialDeFamilia(clave, ejemplo, nombres) {
-  if (!MATERIALES_FAMILIA.has(clave)) {
-    const m = ejemplo.clone();
-    m.color.setRGB(1, 1, 1);
-    m.vertexColors = true;
-    m.name = nombres.length > 1 ? `${ejemplo.name}+${nombres.length - 1}` : ejemplo.name;
-    MATERIALES_FAMILIA.set(clave, m);
-  }
-  return MATERIALES_FAMILIA.get(clave);
-}
-
-function juntaPorCeldas(raiz, filas, celdaM) {
-  const grupos = new Map();
-  for (const fila of filas) {
-    fila.updateMatrixWorld(true);
-    const celda = `${Math.floor(fila.position.x / celdaM)},${Math.floor(fila.position.z / celdaM)}`;
-    fila.traverse((m) => {
-      if (!m.isMesh) return;
-      const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
-      m.geometry.dispose();
-      // El color del material, en cada vértice (lineal, como lo usa el sombreador)
-      const n = g.attributes.position.count;
-      const colores = new Float32Array(n * 3);
-      const { r, g: v, b } = m.material.color;
-      for (let i = 0; i < n; i++) { colores[i * 3] = r; colores[i * 3 + 1] = v; colores[i * 3 + 2] = b; }
-      g.setAttribute('color', new THREE.BufferAttribute(colores, 3));
-      // Solo se juntan geometrías con los mismos atributos (y todas con índice o todas sin él)
-      const firma = `${Object.keys(g.attributes).sort().join(',')}${g.index ? '|i' : ''}`;
-      const fam = familia(m.material);
-      const clave = `${celda}|${fam}|${firma}`;
-      if (!grupos.has(clave)) grupos.set(clave, { familia: fam, ejemplo: m.material, nombres: new Set(), geos: [], celda });
-      const grupo = grupos.get(clave);
-      grupo.nombres.add(m.material.name);
-      grupo.geos.push(g);
-    });
-  }
-  for (const { familia: fam, ejemplo, nombres, geos, celda } of grupos.values()) {
-    const mat = materialDeFamilia(fam, ejemplo, [...nombres]);
-    const unida = geos.length === 1 ? geos[0] : mergeGeometries(geos);
-    for (const g of unida ? [unida] : geos) {
-      const malla = new THREE.Mesh(g, mat);
-      malla.name = mat.name;
-      malla.userData.celda = celda;
-      raiz.add(malla);
-    }
-    if (unida && geos.length > 1) for (const g of geos) g.dispose();
-  }
-  sombras(raiz);
-}
+// Entrada de CALIDAD.celdas.tipos de cada malla, para juntarlas (fijos.js)
+export const DETALLES_CASAS = ['detalleCasas', 'rejas'];
+export const tipoCasas = ({ material }) => (/hierro/.test(material.name) ? 'rejas'
+  : DETALLE_FACHADA.test(material.name) ? 'detalleCasas' : 'casas');
 
 export function creaCasas(terreno, fisica) {
   const raiz = new THREE.Group();
   raiz.name = 'casas';
-  juntaPorCeldas(raiz, FILAS_CASAS.map((fila) => creaFila(fila, terreno, fisica)), CELDA_CASAS_M);
-  const detalles = [];
-  raiz.traverse((o) => { if (o.isMesh && DETALLE_FACHADA.test(o.material?.name ?? '')) detalles.push(o); });
-  for (const m of detalles) {
-    if (!SIN_SOMBRA.test(m.material.name)) continue;
-    m.castShadow = false;
-    m.userData.sombrasPropias = true;      // render.configuraSombras no la toca
-  }
-  troceaGrupo(raiz, ({ material }) => (/hierro/.test(material.name) ? 'rejas'
-    : DETALLE_FACHADA.test(material.name) ? 'detalleCasas' : 'casas'));
-  let conDetalle = true;
-  raiz.userData.ponDetalle = (valor) => {
-    if (valor === conDetalle) return;
-    conDetalle = valor;
-    for (const m of detalles) m.visible = valor;
-  };
+  for (const fila of FILAS_CASAS) raiz.add(creaFila(fila, terreno, fisica));
+  raiz.traverse((o) => {
+    if (!o.isMesh || !SIN_SOMBRA.test(o.material.name)) return;
+    o.castShadow = false;
+    o.userData.sombrasPropias = true;        // render.configuraSombras no la toca
+  });
   return raiz;
 }

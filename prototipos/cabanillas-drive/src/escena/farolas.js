@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { registraEstatico } from '../fisica/fisica.js';
-import { leeInstancia, ponInstancia, sueltas } from './celdas.js';
+import { leeInstancia, ponInstancia } from './celdas.js';
 
 const FAROLA = {
   brazo: 0.9,                 // vuelo del brazo sobre la calle (m)
@@ -106,11 +106,11 @@ export function creaFarolas(datos, { terreno, fisica, luces = 6 }) {
     }
   });
   for (const m of [postes, brazos, lampara]) {
-    m.castShadow = true;
+    m.userData.quitable = true;            // oculta() las quita de una en una
     m.computeBoundingSphere();
     raiz.add(m);
-    sueltas(m, 'farolas');
   }
+  lampara.userData.sinSombra = true;       // va debajo del brazo, que ya la da
   charcos.computeBoundingSphere();
   charcos.userData.sinSombra = true;
   charcos.renderOrder = 2;

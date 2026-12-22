@@ -9,7 +9,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { registraEstatico } from '../fisica/fisica.js';
 import { conFlujo, materialAgua, materialChorro } from './agua.js';
 import { texturaDeLienzo } from './lienzos.js';
-import { troceaGrupo } from './celdas.js';
 
 const FUENTE = 'system-ui, "Segoe UI", Roboto, sans-serif';
 const Y = new THREE.Vector3(0, 1, 0);
@@ -578,6 +577,5 @@ export function creaElementos(datos, { terreno, fisica, calles, edificios, muros
     raiz.add(malla);
   }
 
-  troceaGrupo(raiz, (m) => (m.material.transparent ? null : 'mobiliario'), 300);
   return { raiz, cantidad: Object.fromEntries(Object.entries(datos).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.length])) };
 }
