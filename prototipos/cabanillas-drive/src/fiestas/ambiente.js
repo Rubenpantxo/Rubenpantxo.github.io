@@ -320,7 +320,7 @@ function creaPublico(recinto, terreno, personas, sitiosGradas, sombras) {
   const grupo = new THREE.Group();
   grupo.name = 'fiestas_publico';
   const variantes = personas?.modelos ?? [];
-  const total = variantes.length ? (P.cantidad[CALIDAD.nivel] ?? P.cantidad.medio) : 0;
+  const total = variantes.length ? (P.cantidad[CALIDAD.base] ?? P.cantidad.medio) : 0;
   const azar = azarCon(P.semilla);
   const entre = ([a, b]) => a + (b - a) * azar();
   const enGradas = Math.min(sitiosGradas.length, Math.round(total * P.enGradas));
@@ -376,9 +376,9 @@ function creaPublico(recinto, terreno, personas, sitiosGradas, sombras) {
     return { objeto, mezclador, capa, fijados, apoyado, mallas, conSombra: sombras, enValla: Boolean(s.enValla), turno: i % 4, pendiente: 0,
       reaccion: null, ritmo: 2.6 + azar() * 1.4, base: apoyado ? POSTURAS.apoyado() : POSTURA_NULA, movido: true };
   });
-  const visibleM = P.visibleHastaM[CALIDAD.nivel] ?? 75;
+  const visibleM = P.visibleHastaM[CALIDAD.base] ?? 75;
   const animadosM = Math.min(visibleM, P.animadosHastaM);
-  const sombraM = P.sombraHastaM[CALIDAD.nivel] ?? 28;
+  const sombraM = P.sombraHastaM[CALIDAD.base] ?? 28;
   let contador = 0;
   let reloj = 0;
   const postura = { brazoX: [0, 0], brazoY: [0, 0], antebrazoX: [0, 0], antebrazoY: [0, 0] };

@@ -3,6 +3,7 @@
 // Convención: 1 unidad = 1 m, Y arriba, norte = −Z.
 import * as THREE from 'three';
 import { CALIDAD } from './config/calidad.js';
+import { NOMBRES, bajaAutomatica, ponCalidad } from './config/nivel.js';
 import { CAMARA } from './config/camara.js';
 import { ESCENA } from './config/escena.js';
 import { cargaCielo, creaEntorno } from './escena/entorno.js';
@@ -11,6 +12,7 @@ import { creaCicloDia } from './escena/cicloDia.js';
 import { creaPantallas } from './hud/pantallas.js';
 import { creaReportes } from './hud/reportes.js';
 import { vigilaDescargas } from './hud/progresoCarga.js';
+import { creaGobierno } from './juego/gobierno.js';
 import { iniciaJuego } from './juego/juego.js';
 import { iniciaVisor } from './visor/visor.js';
 import { iniciaVisorArboles } from './visor/visorArboles.js';
@@ -59,9 +61,8 @@ else pantallas.omite();
 
 const fallo = document.getElementById('fallo');
 fallo.querySelectorAll('[data-recarga-fallo]').forEach((b) => b.addEventListener('click', () => {
-  const p = new URLSearchParams(location.search);
-  if (b.dataset.recargaFallo) p.set('calidad', b.dataset.recargaFallo);
-  location.search = p.toString();
+  if (b.dataset.recargaFallo) ponCalidad(b.dataset.recargaFallo);
+  else location.reload();
 }));
 function muestraFallo(titulo, texto, detalle = '') {
   document.getElementById('titulo-fallo').textContent = titulo;
@@ -223,33 +224,25 @@ async function preparaPrimerFotograma() {
   dibujaEscena = true;
 }
 
-// Resolución dinámica: ventanas de 2 s; por debajo del objetivo baja la proporción de píxeles
-// (hasta el mínimo de la calidad), y con margen de sobra la recupera poco a poco
-const dinamica = CALIDAD.resolucionDinamica;
+// Mantener los FPS: resolución dinámica y, con la calidad automática, bajar de calidad (gobierno.js)
 const proporcionMax = Math.min(window.devicePixelRatio, CALIDAD.pixelRatioMax);
-let proporcion = proporcionMax;
-let ventanaT = 0;
-let ventanaN = 0;
+const gobierno = creaGobierno({
+  ...CALIDAD.resolucionDinamica,
+  maximo: proporcionMax,
+  automatica: CALIDAD.origen === 'auto',
+  alivios: CALIDAD.ao ? [() => render.quitaAo()] : [],
+  ponResolucion: (p) => render.ponProporcionPixeles(p),
+  alNoLlegar() {
+    const nivel = bajaAutomatica(CALIDAD.nivel);
+    if (nivel) api.avisa(`Va justo en este aparato: la próxima vez empezará en calidad ${NOMBRES[nivel].toLowerCase()}`, 8);
+  },
+});
 function gobiernaResolucion(dtReal) {
-  if (!dinamica || !esJuego || !api || api.pausado || document.hidden) {
-    ventanaT = 0; ventanaN = 0;
-    return;
-  }
-  ventanaT += dtReal;
-  ventanaN++;
-  if (ventanaT < 2) return;
-  const fps = ventanaN / ventanaT;
-  ventanaT = 0; ventanaN = 0;
-  let nueva = proporcion;
-  if (fps < dinamica.objetivoFps - 2) nueva = Math.max(dinamica.minimo * proporcionMax, proporcion - 0.1);
-  else if (fps > dinamica.objetivoFps + 15) nueva = Math.min(proporcionMax, proporcion + 0.05);
-  if (Math.abs(nueva - proporcion) > 1e-3) {
-    proporcion = nueva;
-    render.ponProporcionPixeles(proporcion);
-  }
+  if (!esJuego || !api || api.pausado || document.hidden) gobierno.reinicia();
+  else gobierno.paso(dtReal);
 }
-if (import.meta.env.DEV) window.__resolucion = () => proporcion;
-ui.proporcionPixeles = () => proporcion / proporcionMax;
+if (import.meta.env.DEV) window.__resolucion = () => gobierno.proporcion;
+ui.proporcionPixeles = () => gobierno.proporcion / proporcionMax;
 
 // Telemetría de rendimiento (panel de stats-gl y window.__PERF_TELEMETRY__): solo con ?debug=1
 let telemetria = null;

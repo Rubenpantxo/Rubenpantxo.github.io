@@ -29,7 +29,7 @@ export function creaLabranza({ api, escena, camara, renderer, registro, tractor:
   raiz.name = 'raizAgricultura';
   if (!raiz.parent) escena.add(raiz);
   const parcelas = new Map();          // ref → parcela activa
-  const particulas = creaParticulas(escena, { terreno, calidad: CALIDAD.nivel });
+  const particulas = creaParticulas(escena, { terreno, calidad: CALIDAD.base });
   const aves = creaAves(escena, { terreno });
   const sol = escena.getObjectByName('sol');
 
@@ -61,7 +61,7 @@ export function creaLabranza({ api, escena, camara, renderer, registro, tractor:
   function activa(info) {
     let p = parcelas.get(info.ref);
     if (!p) {
-      p = creaParcela(info, { terreno, nivelCalidad: CALIDAD.nivel });
+      p = creaParcela(info, { terreno, nivelCalidad: CALIDAD.base });
       raiz.add(p.malla);
       parcelas.set(info.ref, p);
     }

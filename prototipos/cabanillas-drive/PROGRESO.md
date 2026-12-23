@@ -799,3 +799,13 @@ Estaban en la rama `feat/cabanillas-salto` (commit `e73cef5`, 30-11-2026) y nunc
 - **Medido** (`docs/perf-fase5.json`, 60 puntos): en horizontal, máximo de 156 → 77 llamadas y 530.000 → 333.000 triángulos; en vertical, 110 → 59 y 347.000 → 248.000. Texturas, 48,7 MB (móvil emulado). Parón mayor al entrar en las fiestas con la CPU 4 veces más lenta: 1.010 → 209 ms (la entrada completa pasa de 1,3 a 1,5 s).
 - **Fuera de presupuesto todavía:** en escritorio, 8 de 60 puntos pasan de 2,5 M de triángulos (máximo 2,88 M).
 - **Pruebas:** choques, COPE, maniobra, entradas, salto y los tres festejos, y la nueva `tools/prueba_bordillos.mjs` (subir y bajar de la acera en coche y a pie). **Falta el Xiaomi.**
+
+## Optimización, Fase 6: la calidad adecuada para cada aparato (2026-12-23, a petición de Rubén)
+- **Elección por potencia** (`src/config/nivel.js`): la primera vez se miden gráfica y procesador (medio segundo) y se calcula qué calidad llega a 60 FPS. Ya no se mira solo si la pantalla es pequeña y táctil. Topes: móviles y equipos con 4 GB o menos, intermedia; tabletas, media; sin gráfica o PowerVR, baja.
+- **La elegida a mano manda** y se guarda en el navegador. En el desplegable hay «Automática», que vuelve a medir. `?calidad=` manda sobre todo y no se guarda.
+- **Si no llega a los FPS** (`src/juego/gobierno.js`): baja la resolución; con la calidad automática, además, quita la oclusión ambiental y, si aún no llega, avisa y la próxima carga empieza un nivel por debajo. No cambia de nivel en plena partida: habría que recargar.
+- **Calidad intermedia** (`intermedio`): los archivos de la baja con hasta 1,5 veces más resolución, sombras más nítidas y más distancia. En las tablas `{ alto, medio, bajo }` cuenta como `bajo` (`CALIDAD.base`).
+- **Qué frena la media, estimado en el PC:** la oclusión ambiental es un tercio del tiempo de gráfica y dibuja de 4 a 5 veces más triángulos que la baja. **Falta confirmarlo en el Xiaomi.**
+- **Medido** (`docs/perf-fase6.json`): intermedia, máximo de 80 llamadas y 384.000 triángulos, 58 MB de texturas. Pasa algo de los límites de móvil (350.000 y 50 MB), que se siguen cumpliendo en baja.
+- **Pruebas:** nueva `tools/prueba_calidad.mjs`; choques, COPE y entradas en baja; maniobra, salto, aceras y los tres festejos en intermedia.
+- **Pendiente:** 60 FPS durante 5 minutos en el Xiaomi en intermedia (y que la automática le toque bien), y un portátil sin gráfica dedicada.

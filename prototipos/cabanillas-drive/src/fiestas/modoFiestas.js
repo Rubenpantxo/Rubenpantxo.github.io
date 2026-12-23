@@ -203,10 +203,10 @@ export function creaModoFiestas({ escena, terreno, fisica, personas, ciclo, faro
         },
       });
       // Los mozos (F6): en la plaza, menos
-      const cuantos = Math.round((FIESTAS.mozos.cantidad[CALIDAD.nivel] ?? FIESTAS.mozos.cantidad.medio) * (cual === 'plaza' ? FIESTAS.mozos.enPlaza : 1));
+      const cuantos = Math.round((FIESTAS.mozos.cantidad[CALIDAD.base] ?? FIESTAS.mozos.cantidad.medio) * (cual === 'plaza' ? FIESTAS.mozos.enPlaza : 1));
       if (conMozos(parametros) && cuantos > 0 && personas?.modelos?.length) {
         mozos = creaMozos({ recinto, modo: cual, puertaAbierta: cual !== 'plaza', camino, alturaSuelo: sueloEn, personas, cantidad: cuantos,
-          semilla: Math.floor(Math.random() * 100000), sombras: CALIDAD.sombras, excluye: FIESTAS.personaje.modelo, nivel: CALIDAD.nivel });
+          semilla: Math.floor(Math.random() * 100000), sombras: CALIDAD.sombras, excluye: FIESTAS.personaje.modelo, nivel: CALIDAD.base });
         escena.add(mozos.grupo);
       }
     }

@@ -188,7 +188,7 @@ export async function cargaPersonas(ruta, renderer) {
   if (!manifiesto) return null;
   await preparaLigero();
   const cargador = conKtx2(new GLTFLoader()).setMeshoptDecoder(MeshoptDecoder);
-  const lista = manifiesto.personas.slice(0, PEATONES.variantes[CALIDAD.nivel] ?? manifiesto.personas.length);
+  const lista = manifiesto.personas.slice(0, PEATONES.variantes[CALIDAD.base] ?? manifiesto.personas.length);
   const modelos = await Promise.all(lista.map(async (p) => {
     const gltf = await cargaModelo(cargador, `${ruta}${p.archivo}`, CALIDAD.ktx2 && p.archivo_bajo && `${ruta}${p.archivo_bajo}`);
     limitaTexturas(gltf.scene, CALIDAD.texturaMax);
@@ -211,7 +211,7 @@ export async function cargaPersonas(ruta, renderer) {
 
 export function creaPeatones({ calles, caminos, aceras = null, edificios, muros, terreno, personas, altoAcera = () => 0, azar = Math.random }) {
   const aristas = creaCaminos(calles, caminos, indiceEdificios(edificios), indiceMuros(muros), aceras);
-  const total = PEATONES.cantidad[CALIDAD.nivel] ?? PEATONES.cantidad.medio;
+  const total = PEATONES.cantidad[CALIDAD.base] ?? PEATONES.cantidad.medio;
   const raiz = new THREE.Group();
   raiz.name = 'peatones';
   const variantes = personas?.modelos ?? [];
@@ -334,7 +334,7 @@ export function creaPeatones({ calles, caminos, aceras = null, edificios, muros,
   }
 
   const anterior = new THREE.Vector2();
-  const visibleM = PEATONES.visibleHastaM[CALIDAD.nivel] ?? 90;
+  const visibleM = PEATONES.visibleHastaM[CALIDAD.base] ?? 90;
   let activos = 0;
   let contador = 0;
   return {

@@ -281,7 +281,7 @@ vMuro2 = aMuro2;
 vReal = aReal;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-${CALIDAD.nivel === 'bajo' ? '#define FACHADA_SIMPLE' : ''}
+${CALIDAD.base === 'bajo' ? '#define FACHADA_SIMPLE' : ''}
 ${GLSL_FACHADA}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float vidrioFachada = 0.0;
@@ -299,7 +299,7 @@ totalEmissiveRadiance += colorLuzFachada * luzFachada * uIntensidadVentanas;`)
       .replace('#include <common>', `#include <common>
 uniform float uIntensidadVentanas;`);
   };
-  material.customProgramCacheKey = () => `fachada-v6-${CALIDAD.nivel}`;
+  material.customProgramCacheKey = () => `fachada-v6-${CALIDAD.base}`;
   return material;
 }
 
