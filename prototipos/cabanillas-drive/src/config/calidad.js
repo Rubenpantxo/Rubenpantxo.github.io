@@ -8,6 +8,7 @@ export const NIVELES = {
     distanciaArbolesDetalle: 110, radioHierba: 70,
     detalleSuelo: true, lucesFarolas: 8,
     // Coches aparcados: modelo completo / versión ligera / coche genérico hasta el máximo
+    cocheLejos: { triangulos: 3000, error: 0.03 },   // coches a media distancia (src/escena/ligero.js)
     distanciaCochesDetalle: 55, distanciaCochesLejos: 180, distanciaCochesMax: 900,
     distanciaMaquinaria: 450,    // tractores, cosechadoras y aperos: más lejos no se dibujan
     // Edificios con tejado del LiDAR hasta esta distancia (más lejos, techo plano)
@@ -44,6 +45,7 @@ export const NIVELES = {
     ao: true, aoMediaResolucion: true,
     distanciaArbolesDetalle: 90, radioHierba: 55,
     detalleSuelo: true, lucesFarolas: 4,
+    cocheLejos: { triangulos: 3000, error: 0.03 },   // coches a media distancia (src/escena/ligero.js)
     distanciaCochesDetalle: 45, distanciaCochesLejos: 120, distanciaCochesMax: 600,
     distanciaMaquinaria: 320,
     distanciaEdificiosDetalle: 400, sombrasEdificios: true,
@@ -106,7 +108,7 @@ export const NIVELES = {
     // parte de ellos) de la versión que solo se usa para la sombra
     ligero: {
       sombraCoche: 500, sombraJugador: 0.1,
-      cocheCerca: { triangulos: 5500, error: 0.01 }, cocheLejos: { triangulos: 2200, error: 0.03 },
+      cocheCerca: { triangulos: 5200, error: 0.01 }, cocheLejos: { triangulos: 2000, error: 0.03 },
       arboles: {
         tronco: { parte: 0.2, error: 0.05, sombra: 0.1 },
         hojas: { parte: 0.42, agranda: 0.95 },
