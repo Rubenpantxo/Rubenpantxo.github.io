@@ -20,9 +20,12 @@ export function recorta(geometria, { inicio = 0, cuenta = Infinity, atributos = 
   for (const [nombre, a] of Object.entries(geometria.attributes)) {
     if (atributos && !atributos.includes(nombre)) continue;
     const { array, itemSize } = a;
+    // Los modelos comprimidos traen los datos con relleno: cada vértice, cada «salto» números
+    const salto = a.isInterleavedBufferAttribute ? a.data.stride : itemSize;
+    const desde = a.isInterleavedBufferAttribute ? a.offset : 0;
     const datos = new array.constructor(usados.length * itemSize);
     for (let i = 0, o = 0; i < usados.length; i++) {
-      for (let k = 0, de = usados[i] * itemSize; k < itemSize; k++) datos[o++] = array[de + k];
+      for (let k = 0, de = desde + usados[i] * salto; k < itemSize; k++) datos[o++] = array[de + k];
     }
     g.setAttribute(nombre, new THREE.BufferAttribute(datos, a.itemSize, a.normalized));
   }

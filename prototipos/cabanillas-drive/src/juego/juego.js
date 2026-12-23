@@ -399,12 +399,19 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     document.exitPointerLock?.();
   }
 
-  // Ir a un lugar (menú de pausa): el coche aparece en la calle más cercana, a lo largo de la
-  // calle y en el sentido que más se acerca al sitio
+  // Ir a un lugar (menú de pausa) con lo que se lleve: el vehículo aparece en la calle más cercana, a
+  // lo largo de la calle y en el sentido que más se acerca al sitio; a pie se llega andando y el
+  // vehículo se queda donde estaba
   function irA(nombre) {
     const lugar = lugares.find((l) => l.nombre === nombre);
     if (!lugar) return;
     if (enFiestas()) { avisa('Estás en las fiestas: en la pausa, «Volver al pueblo»', 4); return; }
+    if (enSalto()) omiteSalto();
+    if (aPie) {
+      llegaAPie(lugar.x, lugar.z, Boolean(lugar.entrada));
+      avisa(`${lugar.icono} ${lugar.nombre} · has llegado a pie`, 3);
+      return;
+    }
     if (lugar.aPie) {
       // Zona sin coches: el coche se queda en la calle más cercana y se aparece andando en el sitio
       llevaA(lugar.x, lugar.z, false);
@@ -416,6 +423,24 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     }
     llevaA(lugar.x, lugar.z, Boolean(lugar.entrada));
     avisa(`${lugar.icono} ${lugar.nombre}`, 3);
+  }
+  // El sitio pedido o, si ahí hay un vehículo dejado antes, el punto de calle libre más cercano.
+  // «margen»: lo que ocupa quien llega (m)
+  function sitioLibre(x, z, encima, nodo, margen) {
+    const otros = [coche, ...vehiculosAparcados].filter((v) => v !== coche || aPie);
+    const vale = (p) => otros.every((v) => {
+      const t = v.cuerpo.translation();
+      return Math.hypot(t.x - p.x, t.z - p.z) > v.info.largo / 2 + margen;
+    });
+    const p = encima ? { ...nodo, x, z } : nodo;
+    return vale(p) ? p : nodoMasCercano(nodos, x, z, { excluirServicio: true, vale }) ?? p;
+  }
+  // A pie, en el sitio mismo («encima») o en la calle más cercana, mirando hacia él
+  function llegaAPie(x, z, encima) {
+    const n = nodoMasCercano(nodos, x, z, { excluirServicio: true });
+    const p = sitioLibre(x, z, encima, n, 1.5);
+    colisiones.fuerza({ x: p.x, z: p.z });
+    ponAPie(p.x, p.z, Math.atan2(-(x - n.x), -(z - n.z)));
   }
   function subirseYa() {
     peaton.desactiva();
@@ -476,8 +501,9 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     if (enSalto()) omiteSalto();
     if (aPie) subirseYa();
     const n = nodoMasCercano(nodos, x, z, { excluirServicio: true });
-    const signo = n.dx * (x - n.x) + n.dz * (z - n.z) >= 0 ? 1 : -1;
-    colocaEn({ ...n, ...(encima ? { x, z } : {}), dx: n.dx * signo, dz: n.dz * signo });
+    const p = sitioLibre(x, z, encima, n, coche.info.largo / 2 + 1);
+    const signo = p.dx * (x - n.x) + p.dz * (z - n.z) >= 0 ? 1 : -1;
+    colocaEn({ ...p, dx: p.dx * signo, dz: p.dz * signo });
   }
   function aparece(id) {
     const e = entradas.porId(id);
@@ -797,7 +823,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     get aPie() { return aPie; }, bajarse, subirse, irA, avisa, entraFiestas, saleFiestas,
     get fiestas() { return fiestas; },
     get modoFiestas() { return enFiestas() ? fiestas.modo : null; }, carteles, luces, ciclo, peatones, muros, elementos, farolas,
-    lugares: lugares.map(({ nombre, icono, aPie: andando }) => ({ nombre, icono, aPie: andando })),
+    lugares: lugares.map(({ nombre, icono, x, z, aPie: andando }) => ({ nombre, icono, x, z, aPie: andando })),
     entradas, aparece, empiezaSalto, omiteSalto, cambiaVehiculo, aparcaVehiculo, cocheJugador, entraAgricultura, cargaAgricultura,
     ponPiloto, ponAPie,
     get vehiculosAparcados() { return vehiculosAparcados; },

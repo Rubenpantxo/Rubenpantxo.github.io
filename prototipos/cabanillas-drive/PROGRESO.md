@@ -841,3 +841,9 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - Se quitan 128 de 401 farolas: las de las calles de tierra (`SIN_ASFALTAR`), las estimadas a más de 25 m de un edificio y dos manchas del LiDAR entre campos. 126 eran estimadas: el script rellenaba cada 25 m todo lo que el Catastro llama casco, que incluye caminos.
 - Quedan 273: 65 vistas por el LiDAR (también las de la entrada por la carretera) y 208 estimadas en calles del pueblo.
 - `tools/17_farolas.py` ya lo hace al generar; con `--revisa` solo limpia el archivo que hay, sin perder las que `11_suelo.py` llevó a la acera.
+
+## Cosechadora y «Ir a…» (2026-12-23, fallos vistos por Rubén)
+- **Mancha oscura delante de las cosechadoras:** era el molinete. `recorta` (`src/escena/lotes.js`) no contaba con el relleno de los modelos comprimidos y mezclaba los vértices. Afectaba a 7 piezas sueltas de la maquinaria, no a los modelos.
+- **«Ir a…» lleva lo que se lleve:** en un vehículo llega ese vehículo; a pie se llega andando y los vehículos se quedan. Si en el sitio hay otro vehículo, se aparece en el punto de calle libre más cercano.
+- **Bajarse en el móvil:** el panel de la tolva tapaba 🚶 en la versión publicada; con los mandos nuevos ya no.
+- Prueba nueva: `tools/prueba_viajar.mjs`.
