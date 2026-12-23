@@ -809,3 +809,22 @@ Estaban en la rama `feat/cabanillas-salto` (commit `e73cef5`, 30-11-2026) y nunc
 - **Medido** (`docs/perf-fase6.json`): intermedia, máximo de 80 llamadas y 384.000 triángulos, 58 MB de texturas. Pasa algo de los límites de móvil (350.000 y 50 MB), que se siguen cumpliendo en baja.
 - **Pruebas:** nueva `tools/prueba_calidad.mjs`; choques, COPE y entradas en baja; maniobra, salto, aceras y los tres festejos en intermedia.
 - **Pendiente:** 60 FPS durante 5 minutos en el Xiaomi en intermedia (y que la automática le toque bien), y un portátil sin gráfica dedicada.
+
+## Optimización, Fase 7: que no vuelva a empeorar (2026-12-23, a petición de Rubén)
+- **Prueba automática en cada PR** (`.github/workflows/cabanillas.yml`, solo si toca el juego): `tools/prueba_presupuesto.mjs` pasa por 60 puntos en baja (horizontal y vertical), intermedia, media y alta y falla si hay errores o se pasan los límites de `tools/presupuesto.json` (llamadas, triángulos máximos y de mediana, texturas y geometrías). No mide FPS: esos servidores no tienen gráfica. Se carga dibujando de verdad y después solo se cuentan las órdenes de dibujo (`tools/sin_dibujar.mjs`), unos 90 s por calidad.
+- **Límites:** el objetivo donde ya se cumple; donde no, el valor más alto de varias pasadas más un 5 %, porque de una a otra cambia hasta otro 5 % (las celdas y la gente llegan a su ritmo). Contando la maquinaria de la COPE, la baja llega a 394.000 triángulos y 60 MB de texturas (objetivos 350.000 y 50); la alta, a 3,0 M y 300 MB (2,5 M y 150).
+- **Hasta dónde llega:** un empeoramiento menor del 5 % no salta, y uno de hasta el 10 % puede no saltar. Quitar solo el aligerado de los árboles se quedó casi en el límite (418 de 415); con detalle a 160 m y texturas al doble falla con claridad (905 de 415 y 87 MB de 63).
+- **Pruebas del tractor, la cosecha, los vehículos y la maquinaria al día** (COPE libre, parcelas propias, máquinas que se cogen a pie). Conducen hasta llegar, no un número de fotogramas. `GPU=1` usa la gráfica del equipo. Van también en cada PR, con la de choques.
+- **Fallo encontrado y arreglado:** con la cosechadora, el menú de la COPE salía sin descargar la tolva, dejarla ni cambiar de modelo (una condición repetida en `src/hud/menuCope.js`, desde el 2026-12-20).
+- **Visto de paso, sin tocar:** `tools/coches.json` marca 7 coches para conducir, pero el catálogo generado solo tiene el Land Cruiser, así que el selector de coche no sale.
+
+## Paso libre en las calles: aceras, anchos y coches aparcados (2026-12-23, a petición de Rubén)
+
+Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el paso (lo que queda entre fachadas, muros, árboles, farolas y coches) en tramos de 40 m: en 15 de 365 había menos de 3 m, y sin los coches aparcados solo en uno. Las medidas de los coches eran correctas; fallaban la acera y el sitio de los coches.
+
+- **Aceras**: en 10 lados de calle, las filas de coches de la foto aérea estaban sobre lo que se había medido como acera (o separadas de ella). El bordillo se lleva al costado de los coches, de −0,7 a +1,1 m (`ajusta_con_coches`, en `tools/calzadas.py`). Solo donde hay 3 coches o más en ese lado; el resto sigue como estaba.
+- **Coches aparcados**: 265 de los 271 que detectó la foto. 205 quedan paralelos a la calle y pegados al bordillo; se quitan 1 repetido, 1 montado en otro y 4 que cerraban la calle (dejaban menos de 3,2 m). El sitio de la foto se guarda en `foto` y los quitados en `descartados`, así que repetir `11_suelo.py` da lo mismo.
+- **Choque**: la caja de los aparcados es la carrocería (1,9 m como mucho), sin retrovisores.
+- **Resultado**: ningún tramo queda cerrado por coches. El único de menos de 3,2 m es la calle las Eras a la altura de (234, 318), con 2,6 m entre fachada y muro: sale así del Catastro y del LiDAR, y el coche del jugador (1,98 m) pasa.
+- `tools/prueba_paso.py` lo comprueba (20 s): con los coches de antes da 10 fallos; ahora, ninguno. Conducido en el juego por siete calles (las Planas, la Vicera, San Francisco Javier, Bécquer, Bardenas Reales y dos tramos de las Eras): se pasa en todas.
+- `tools/prueba_choques.mjs` ya no elige coches cuyo punto de salida cae encima de otro aparcado.

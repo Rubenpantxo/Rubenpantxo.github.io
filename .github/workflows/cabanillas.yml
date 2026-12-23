@@ -1,0 +1,76 @@
+name: Cabanillas Drive
+
+# En cada PR que toca el juego: que compile, que no dé errores, que no pase de los límites de dibujo y memoria
+# (prototipos/cabanillas-drive/tools/presupuesto.json) y que sus máquinas y choques sigan funcionando.
+# No mide FPS: estos servidores no tienen gráfica. Solo revisa: nunca publica.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "prototipos/cabanillas-drive/**"
+      - "juegos/cabanillas-drive/**"
+      - ".github/workflows/cabanillas.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cabanillas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  juego:
+    name: ${{ matrix.nombre }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nombre: "presupuesto móvil horizontal", orden: "prueba_presupuesto.mjs bajo-horizontal" }
+          - { nombre: "presupuesto móvil vertical", orden: "prueba_presupuesto.mjs bajo-vertical" }
+          - { nombre: "presupuesto intermedia", orden: "prueba_presupuesto.mjs intermedio" }
+          - { nombre: "presupuesto media", orden: "prueba_presupuesto.mjs medio" }
+          - { nombre: "presupuesto alta", orden: "prueba_presupuesto.mjs alto" }
+          - { nombre: "prueba choques", orden: "prueba_choques.mjs" }
+          - { nombre: "prueba vehículos", orden: "prueba_vehiculos.mjs" }
+          - { nombre: "prueba maquinaria", orden: "prueba_variantes_maquinaria.mjs" }
+          - { nombre: "prueba tractor", orden: "prueba_tractor.mjs capturas" }
+          - { nombre: "prueba cosecha", orden: "prueba_cosecha.mjs capturas" }
+    defaults:
+      run:
+        working-directory: prototipos/cabanillas-drive
+    env:
+      CANAL: chrome              # el Chrome que ya trae el servidor
+      PLAYWRIGHT_VERSION: "1.66.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Instalar
+        run: |
+          npm ci --no-fund --no-audit
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-fund --no-audit --prefix "$RUNNER_TEMP/pw" "playwright@$PLAYWRIGHT_VERSION"
+          echo "PLAYWRIGHT_RAIZ=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+
+      # public/assets no está en el repositorio: se usan los del juego publicado, que van en el mismo PR
+      - name: Datos del juego
+        run: |
+          mkdir -p public
+          cp -r ../../juegos/cabanillas-drive/assets public/assets
+
+      - name: Compilar
+        if: matrix.nombre == 'prueba vehículos'
+        run: npx vite build
+
+      - name: Servidor
+        run: |
+          npx vite --port 5173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
+          timeout 60 sh -c 'until curl -sf -o /dev/null http://localhost:5173/; do sleep 1; done' || { cat "$RUNNER_TEMP/vite.log"; exit 1; }
+
+      - name: Probar
+        run: node tools/${{ matrix.orden }}

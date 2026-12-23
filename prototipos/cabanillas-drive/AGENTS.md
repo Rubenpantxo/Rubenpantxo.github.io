@@ -27,6 +27,9 @@ recorrido de `tools/mide_rendimiento.mjs`.
 
 - Son objetivos, no el estado actual: el punto de partida está en `docs/perf-baseline.json`.
 - Mientras no se cumplan, ningún cambio puede **empeorar** la línea base en más de un 5 %.
+- Lo vigila `tools/prueba_presupuesto.mjs` en cada PR (`.github/workflows/cabanillas.yml`): errores, llamadas,
+  triángulos y memoria en 60 puntos, con los límites de `tools/presupuesto.json`. Si algo mejora, baja su
+  límite en el mismo PR. **Nunca subas un límite para que pase: eso lo decide Rubén.**
 - El tope de píxeles se aplica siempre con `Math.min(devicePixelRatio, CALIDAD.pixelRatioMax)`, y
   `pixelRatioMax` nunca pasa de 2.
 
@@ -139,4 +142,7 @@ Las colisiones actuales se crean por código con Rapier, no desde nodos del `.gl
 2. El juego arranca en `calidad=alto` y `calidad=bajo` sin errores de consola.
 3. Tabla de antes y después con el mismo recorrido y el mismo equipo.
 4. `tools/prueba_zonas.mjs` (fugas) y `tools/prueba_navegadores.mjs` (Chrome y Edge) en verde.
-5. `PROGRESO.md` actualizado.
+5. Si cambian calles, aceras, farolas o coches aparcados: `tools/prueba_paso.py` en verde (que se pueda pasar).
+6. `tools/prueba_presupuesto.mjs` en verde. En GitHub se repite sola, con las pruebas de choques, vehículos,
+   maquinaria, tractor y cosecha.
+7. `PROGRESO.md` actualizado.

@@ -1,10 +1,10 @@
-// Comprueba que se pueden cambiar los coches desde la pausa y que física y selección
-// usan el modelo elegido. Hace falta el servidor de desarrollo y Playwright.
+// Comprueba que la física del coche usa el modelo que se ve y, si hay varios coches para conducir
+// («jugador» en assets/coches/coches.json), que se cambian desde la pausa. Con uno solo, el selector no sale. Hace falta el servidor de desarrollo y Playwright.
 // Uso: node tools/prueba_vehiculos.mjs
 import { createRequire } from 'node:module';
 const requiere = createRequire(process.env.PLAYWRIGHT_RAIZ ? `${process.env.PLAYWRIGHT_RAIZ}/` : import.meta.url);
 const { chromium } = requiere('playwright');
-const b = await chromium.launch({ channel: process.env.CANAL, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ channel: process.env.CANAL, args: process.env.GPU === '1' ? ['--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await (await b.newContext({ viewport: { width: 1100, height: 620 } })).newPage();
 const errores = [];
 p.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
@@ -28,11 +28,12 @@ const opciones = await p.evaluate(() => {
     visible: !selector.closest('label').hidden,
   };
 });
-comprueba(opciones.visible && opciones.opciones.length > 1, `selector en pausa con ${opciones.opciones.length} modelos`);
+const varios = opciones.opciones.length > 1;
+comprueba(opciones.opciones.length > 0 && opciones.visible === varios, `${opciones.opciones.length} modelo(s) para conducir: el selector ${varios ? 'sale' : 'no sale'} en la pausa`);
 
-const modelo = opciones.opciones.find((id) => id !== opciones.seleccion);
-if (modelo) {
-  await p.selectOption('#vehiculo', modelo);
+const modelo = opciones.opciones.find((id) => id !== opciones.seleccion) ?? opciones.seleccion;
+{
+  if (varios) await p.selectOption('#vehiculo', modelo);
   const cambiado = await p.evaluate((id) => {
     const j = window.__juego;
     const info = j.modelosCoches[id].info;
@@ -58,8 +59,8 @@ if (modelo) {
       largo: info.largo,
     };
   }, modelo);
-  comprueba(cambiado.seleccionado === modelo && cambiado.guardado === modelo && cambiado.infoCorrecta,
-    `selecciona ${modelo} y guarda la elección`);
+  comprueba(cambiado.seleccionado === modelo && (!varios || cambiado.guardado === modelo) && cambiado.infoCorrecta,
+    varios ? `selecciona ${modelo} y guarda la elección` : `se conduce ${modelo}`);
   comprueba(cambiado.ruedas === 4 && Math.abs(cambiado.radioRueda - cambiado.radioModelo) < 1e-4,
     'las ruedas físicas corresponden al modelo visible');
   comprueba(cambiado.anclajeCorrecto && Math.abs(cambiado.largoCollider * 2 - cambiado.largo) < 1e-4
@@ -86,4 +87,5 @@ if (modelo) {
 
 comprueba(errores.length === 0, `errores de consola: ${JSON.stringify(errores.slice(0, 5))}`);
 await b.close();
+console.log(fallos ? `\n${fallos} FALLOS` : '\nTodo bien');
 process.exit(fallos ? 1 : 0);

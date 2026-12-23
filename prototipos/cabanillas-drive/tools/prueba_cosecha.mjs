@@ -13,6 +13,7 @@
 // Uso: node tools/prueba_cosecha.mjs <carpeta de capturas> [bajo|medio|alto] [movil]
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { sinDibujar } from './sin_dibujar.mjs';
 const requiere = createRequire(process.env.PLAYWRIGHT_RAIZ ? `${process.env.PLAYWRIGHT_RAIZ}/` : import.meta.url);
 const { chromium } = requiere('playwright');
 const S = process.argv[2];
@@ -21,10 +22,11 @@ const movil = process.argv[4] === 'movil';
 const puerto = process.env.PUERTO ?? '5173';
 const REF = '2-700';
 mkdirSync(S, { recursive: true });
-const b = await chromium.launch({ channel: process.env.CANAL, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ channel: process.env.CANAL, args: process.env.GPU === '1' ? ['--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const contexto = await b.newContext(movil
   ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }
-  : { viewport: { width: 1100, height: 620 } });
+  // Sin gráfica, una ventana pequeña: cada fotograma lo pinta el procesador
+  : { viewport: process.env.GPU === '1' ? { width: 1100, height: 620 } : { width: 440, height: 248 } });
 let fallos = 0;
 const comprueba = (ok, texto) => { console.log(`  ${ok ? 'bien ' : 'FALLO'}  ${texto}`); if (!ok) fallos++; };
 const errores = [];
@@ -69,10 +71,10 @@ const estado = (p) => p.evaluate((ref) => {
     aviso: j.ultimoAviso ?? '',
   };
 }, REF);
-async function hasta(p, condicion, maxFotogramas = 400) {
+async function hasta(p, condicion, segundos = 30) {
   let s;
-  for (let i = 0; i < maxFotogramas; i += 4) {
-    await fotogramas(p, 4);
+  for (const fin = Date.now() + segundos * 1000; Date.now() < fin;) {
+    await fotogramas(p, 2);
     s = await estado(p);
     if (condicion(s)) return s;
   }
@@ -88,7 +90,13 @@ await p.evaluate(() => document.getElementById('jugar').click());
 await p.waitForFunction(() => window.__juego.agricultura, null, { timeout: 120000 });
 await fotogramas(p, 10);
 
+// Sin gráfica no se dibuja (las capturas salen vacías): la pasada entera tardaría media hora
+if (process.env.GPU !== '1') await p.evaluate(sinDibujar);
+
 // --- 1. Arranque
+// Desde el 2026-12-20 solo dan grano, y enseñan su panel, las parcelas registradas a tu nombre en la COPE
+await p.evaluate((ref) => window.__juego.agricultura.propias.add(ref), REF);
+await fotogramas(p, 4);
 let s = await estado(p);
 const piezas = await p.evaluate(() => Object.keys(window.__juego.agricultura.cosechadora.maquina.piezas));
 comprueba(s.enCosechadora && ['cabezal', 'molinete', 'tubo_descarga', 'carga'].every((x) => piezas.includes(x)),
@@ -116,7 +124,7 @@ const datos = await p.evaluate(async (ref) => {
 
 // --- 2. Cabezal abajo
 await pulsa(p, 'apero', 'KeyQ');
-s = await hasta(p, (x) => x.subida < 0.05, 200);
+s = await hasta(p, (x) => x.subida < 0.05);
 const mol0 = s.molinete;
 await fotogramas(p, 6);
 s = await estado(p);
@@ -131,15 +139,24 @@ s = await hasta(p, (x) => {
   vioVerde ||= x.verdes;
   segaba ||= x.segando;
   return Math.hypot(x.x - datos.x0, x.z - datos.z0) > 36;
-}, 3000);
+}, 240);
 await captura(p, '1_segando');
 await p.keyboard.up('KeyW');
-s = await hasta(p, (x) => Math.abs(x.kmh) < 0.3, 300);
+s = await hasta(p, (x) => Math.abs(x.kmh) < 0.3);
 const recorrido = Math.hypot(s.x - datos.x0, s.z - datos.z0);
 comprueba(segaba && s.total.m2 > 0, `siega al avanzar (${recorrido.toFixed(0)} m, como mucho ${maxKmh.toFixed(1)} km/h)`);
-// Lo segado más la franja verde que deja (3 m), por lo recorrido: el ancho del cabezal (5,4 m, menos el borde suave)
-const anchoEfectivo = (s.total.m2 + 3 * 5.4) / Math.max(1, recorrido);
-comprueba(anchoEfectivo > 4.6 && anchoEfectivo < 5.6, `la franja segada tiene el ancho del cabezal (${s.total.m2.toFixed(0)} m² en ${recorrido.toFixed(0)} m: ${anchoEfectivo.toFixed(1)} m)`);
+// Lo segado, medido de lado a lado del carril en la máscara: el ancho del cabezal (5,4 m, con píxeles de 0,5 m)
+const ancho = await p.evaluate(({ ref, f }) => {
+  const q = window.__juego.agricultura.labranza.parcelas.get(ref);
+  let a = Infinity; let b2 = -Infinity;
+  for (let k = 0; k < q.interior.length; k++) {
+    if (q.cultivo[k * 4 + 2] !== 255) continue;
+    const lado = Math.floor(k / q.ancho) * q.mpp * f[0] - (k % q.ancho) * q.mpp * f[1];
+    a = Math.min(a, lado); b2 = Math.max(b2, lado);
+  }
+  return b2 - a;
+}, { ...datos, ref: REF });
+comprueba(ancho > 4.8 && ancho < 6, `la franja segada tiene el ancho del cabezal (${ancho.toFixed(1)} m; ${s.total.m2.toFixed(0)} m² en ${recorrido.toFixed(0)} m)`);
 const kgHa = (s.total.kg / s.total.m2) * 10000;
 comprueba(kgHa > 5800 && kgHa < 7800 && Math.abs(s.tolva - s.total.kg) < 1,
   `el grano va a la tolva: ${s.tolva.toFixed(0)} kg, ${kgHa.toFixed(0)} kg/ha (trigo 6 500 por el vigor de la tierra preparada y abonada)`);
@@ -167,16 +184,17 @@ await vista(p, '2_escalon_vista');
 // --- 4. Tubo y descarga
 await p.evaluate(() => window.__juego.agricultura.cosechadora.llenaPara(3200, 'trigo'));
 await pulsa(p, 'descargar', 'KeyX');
-s = await hasta(p, (x) => x.giroTubo > 0.99, 400);
+s = await hasta(p, (x) => x.giroTubo > 0.99);
 await fotogramas(p, 6);
 const sinRem = await estado(p);
 comprueba(sinRem.giroTubo > 0.99 && Math.abs(sinRem.tolva - 3200) < 1, `${movil ? '🌾' : 'X'} saca el tubo; sin remolque debajo no sale grano`);
 // Lleva la cosechadora junto al remolque: el tubo, sobre el centro de la caja
-await p.evaluate(() => {
-  const j = window.__juego; const m = j.agricultura; const c = m.cosechadora;
-  const rem = m.aperos.remolque;
-  const caja = rem.info.caja;
-  for (let k = 0; k < 2; k++) {
+// (dos veces: la segunda, ya con el modelo dibujado en su sitio, corrige el desnivel del terreno)
+for (let k = 0; k < 2; k++) {
+  await p.evaluate(() => {
+    const j = window.__juego; const m = j.agricultura; const c = m.cosechadora;
+    const rem = m.aperos.remolque;
+    const caja = rem.info.caja;
     rem.modelo.updateWorldMatrix(true, false);
     const centro = rem.modelo.localToWorld(new (rem.objeto.position.constructor)(caja.centro[0], caja.centro[1], caja.centro[2]));
     const s2 = c.salidaTubo();
@@ -184,11 +202,12 @@ await p.evaluate(() => {
     const x = e.posicion.x + centro.x - s2.x; const z = e.posicion.z + centro.z - s2.z;
     const { alturaLibre, altoCaja } = c.maquina.config.chasis;
     c.maquina.recoloca(x, j.mundo.terreno.alturaEn(x, z) + alturaLibre + altoCaja / 2 + 0.12, z, e.adelante.x, e.adelante.z);
-  }
-});
-s = await hasta(p, (x) => Math.abs(x.kmh) < 0.2, 100);
+  });
+  await fotogramas(p, 12);
+}
+s = await hasta(p, (x) => Math.abs(x.kmh) < 0.2);
 const antes = await estado(p);
-s = await hasta(p, (x) => x.tolva < antes.tolva - 200, 1200);
+s = await hasta(p, (x) => x.tolva < antes.tolva - 200, 60);
 await captura(p, '3_descarga');
 await vista(p, '3_descarga_vista');
 s = await estado(p);

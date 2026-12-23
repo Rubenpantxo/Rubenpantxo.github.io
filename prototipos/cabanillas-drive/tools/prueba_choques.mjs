@@ -82,7 +82,15 @@ const r = await p.evaluate(() => {
   const coche = j.coche;
   const largo = coche.info.largo;
   const casos = paredes.slice(0, 12);
-  for (const q of j.cochesAparcados.colocados.filter((_, i) => i % 40 === 0).slice(0, 8)) {
+  const aparcados = j.cochesAparcados.colocados;
+  // El sitio de salida cae encima de otro coche aparcado: no hay choque que medir
+  const ocupado = (x, z, q) => aparcados.some((o) => o !== q && Math.hypot(o.x - x, o.z - z) < 5);
+  const sirven = aparcados.filter((q) => {
+    const f = new j.THREE.Vector3(0, 0, 1).applyQuaternion(q.cuaternion);
+    return !ocupado(q.x + f.x * 14, q.z + f.z * 14, q);
+  });
+  const salto = Math.max(1, Math.floor(sirven.length / 8));
+  for (const q of sirven.filter((_, i) => i % salto === 0).slice(0, 8)) {
     // De frente contra su morro, a lo largo de la calle
     const f = new j.THREE.Vector3(0, 0, 1).applyQuaternion(q.cuaternion);
     casos.push({ tipo: 'coche aparcado', x: q.x + f.x * 14, z: q.z + f.z * 14, dx: -f.x, dz: -f.z, dist: null });
