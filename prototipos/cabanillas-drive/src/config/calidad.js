@@ -1,5 +1,7 @@
 // Parámetros de calidad de render. Ajustar aquí, no en el código de la escena.
-// Nivel: ?calidad=alto|medio|bajo; si no se indica, «bajo» en móvil y «alto» en escritorio.
+// Nivel: ?calidad=alto|medio|intermedio|bajo, el elegido a mano o el que toque por potencia (nivel.js).
+import { eligeNivel } from './nivel.js';
+
 export const NIVELES = {
   alto: {
     pixelRatioMax: 1.5,
@@ -121,17 +123,34 @@ export const NIVELES = {
   },
 };
 
-function eligeNivel() {
-  const pedido = new URLSearchParams(location.search).get('calidad');
-  if (pedido in NIVELES) return pedido;
-  const movil = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
-  return movil ? 'bajo' : 'alto';
+// Móviles que van sobrados en «bajo»: los mismos archivos y texturas, con más resolución, sombras más
+// nítidas y más lejos lo que en «bajo» se recorta. Sin oclusión ambiental, que es lo que más cuesta
+const tiposIntermedio = structuredClone(NIVELES.bajo.celdas.tipos);
+for (const tipo of Object.values(tiposIntermedio)) {
+  if (tipo.max) tipo.max = Math.round(tipo.max * 1.2);
+  if (tipo.sombraMax) tipo.sombraMax = Math.round(tipo.sombraMax * 1.3);
 }
+NIVELES.intermedio = {
+  ...NIVELES.bajo,
+  base: 'bajo',                // cantidades (gente, tráfico, partículas…) y sombreadores de esa calidad
+  pixelRatioMax: 1.5,
+  mapaSombras: 2048, radioSombras: 60,
+  distanciaArbolesDetalle: 75, radioHierba: 40,
+  distanciaCochesDetalle: 25, distanciaCochesLejos: 65, distanciaCochesMax: 320,
+  distanciaMaquinaria: 260, distanciaEdificiosDetalle: 95,
+  celdas: { ...NIVELES.bajo.celdas, tipos: tiposIntermedio },
+  niebla: { cerca: 600, lejos: 1800 }, camaraLejos: 1900,
+  resolucionDinamica: { objetivoFps: 55, minimo: 0.67 },     // 0,67 × 1,5 = la resolución de «bajo»
+};
 
-const nivel = eligeNivel();
+const eleccion = eligeNivel(NIVELES);
+const { nivel } = eleccion;
 
 export const CALIDAD = {
   nivel,
+  base: nivel,                 // la que manda en las tablas { alto, medio, bajo }
+  origen: eleccion.origen,     // 'direccion' | 'mano' | 'auto'
+  medida: eleccion.medida ?? null,
   ...NIVELES[nivel],
   antialias: true,
   // Obstáculos fijos activos alrededor del coche (src/fisica/fisica.js)

@@ -18,8 +18,8 @@ const suave = (t) => t * t * (3 - 2 * t);
 
 // Chorros de partículas: paja que echa el esparcidor y grano que cae del tubo
 function creaChorros(escena, terreno) {
-  const NP = { alto: 700, medio: 420, bajo: 220 }[CALIDAD.nivel] ?? 420;
-  const NG = { alto: 500, medio: 320, bajo: 180 }[CALIDAD.nivel] ?? 320;
+  const NP = { alto: 700, medio: 420, bajo: 220 }[CALIDAD.base] ?? 420;
+  const NG = { alto: 500, medio: 320, bajo: 180 }[CALIDAD.base] ?? 320;
   const crea = (n, color, tam) => {
     const pos = new Float32Array(n * 3).fill(-1e4);
     const geo = new THREE.BufferGeometry();

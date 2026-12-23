@@ -10,7 +10,7 @@ import { SALTO } from '../config/salto.js';
 // «detalles»: funciones (valor) => … que muestran u ocultan detalle que desde lo alto no se ve
 export function creaAlturaRender({ camara, escena, render, detalles = [] }) {
   const R = SALTO.render;
-  const aire = R.aire[CALIDAD.nivel] ?? R.aire.medio;
+  const aire = R.aire[CALIDAD.base] ?? R.aire.medio;
   const base = {
     near: camara.near,
     far: camara.far,

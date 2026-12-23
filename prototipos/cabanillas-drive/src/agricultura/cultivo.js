@@ -411,7 +411,7 @@ function materialMatas(u, textura) {
 
 // ---------------------------------------------------------------- cultivo de una parcela
 export function creaCultivo(parcela, { terreno, reloj, sol = null }) {
-  const nivel = CALIDAD.nivel;
+  const nivel = CALIDAD.base;
   const conf = MATAS[nivel] ?? MATAS.medio;
   const altura = texturaAltura(parcela, terreno);
   let id = parcela.siembra?.cultivo ?? 'trigo';

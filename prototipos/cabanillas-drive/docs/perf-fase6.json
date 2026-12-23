@@ -1,0 +1,22 @@
+{
+  "fecha": "2026-12-23",
+  "equipo": "Radeon RX 6700 XT, Ryzen 9 3900X, Chrome. El Xiaomi no estaba conectado: sin medidas en móvil real",
+  "costePorCalidad": {
+    "como": "12 sitios del pueblo a 1920x1080, sin límite de FPS; ms de gráfica y de procesador por fotograma (mediana y percentil 90)",
+    "bajo": { "gpu": [0.57, 0.83], "cpu": [2.05, 2.49] },
+    "intermedio": { "gpu": [0.66, 0.9], "cpu": [2.17, 2.65] },
+    "medio": { "gpu": [1.95, 2.09], "cpu": [3.63, 4.36] },
+    "alto": { "gpu": [3.09, 3.42], "cpu": [4.92, 5.72] },
+    "nota": "intermedio medido antes de recortar sus texturas y distancias; la versión final dibuja algo menos"
+  },
+  "queFrenaMedio": {
+    "como": "lienzo como el del Xiaomi (412x915, densidad 2,625), 8 sitios, quitando cosas de una en una. Tiempos del PC: indican el reparto, no lo que tarda el móvil",
+    "todo": { "gpuMs": 0.85, "cpuMs": 3.41, "milesTriangulos": 931 },
+    "sinOclusion": { "gpuMs": 0.56, "cpuMs": 2.74, "milesTriangulos": 946 },
+    "sinOclusionNiRehacerSombras": { "gpuMs": 0.53, "cpuMs": 2.66, "milesTriangulos": 603 },
+    "sinOclusionResolucion0875": { "gpuMs": 0.42, "cpuMs": 2.65, "milesTriangulos": 941 }
+  },
+  "intermedio_915x412": { "puntos": 60, "llamadas": { "mediana": 47, "max": 80 }, "milesTriangulos": { "mediana": 224, "max": 384 } },
+  "intermedio_texturasMB": 57.7,
+  "medidaDePotencia": { "referencia": { "gpu": 9.3, "cpu": 116 }, "duraMs": "unos 500 la primera vez; después se lee lo guardado" }
+}

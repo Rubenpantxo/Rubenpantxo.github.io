@@ -83,7 +83,7 @@ export async function iniciaPincel({ api, escena, camara, renderer, refParcela =
   if (refParcela && ref !== refParcela) api.avisa(`No hay parcela ${refParcela}: se abre la ${ref}`, 5);
   const info = registro.porRef(ref);
   if (!info) throw new Error(`No está la parcela de pruebas ${ref} en ${AGRICULTURA.rutaParcelas}`);
-  const parcela = creaParcela(info, { terreno, nivelCalidad: CALIDAD.nivel });
+  const parcela = creaParcela(info, { terreno, nivelCalidad: CALIDAD.base });
   const raiz = new THREE.Group();
   raiz.name = 'raizAgricultura';
   raiz.add(parcela.malla);

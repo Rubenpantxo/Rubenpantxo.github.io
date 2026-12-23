@@ -2,6 +2,7 @@
 // Estados: «inicio» (cargando o esperando a Jugar) → «jugando» ⇄ «pausa» o «mapa» (minimapa
 // ampliado, también en pausa). Esc o P pausan; Esc o el minimapa cierran el mapa.
 import { CALIDAD } from '../config/calidad.js';
+import { NOMBRES, ORDEN, ponCalidad } from '../config/nivel.js';
 import { DIA } from '../config/dia.js';
 import { creaAjustes } from './ajustes.js';
 import { estadoDescargas, marcaAvance } from './progresoCarga.js';
@@ -60,9 +61,8 @@ export function creaPantallas({ alCambiar }) {
     set textContent(t) { etapa = String(t ?? ''); marcaAvance(); pintaCarga(); },
   };
   inicio.querySelectorAll('[data-recarga]').forEach((b) => b.addEventListener('click', () => {
-    const p = new URLSearchParams(location.search);
-    if (b.dataset.recarga) p.set('calidad', b.dataset.recarga);
-    location.search = p.toString();
+    if (b.dataset.recarga) ponCalidad(b.dataset.recarga);
+    else location.reload();
   }));
 
   jugar.addEventListener('click', () => cambia('jugando'));
@@ -105,14 +105,13 @@ export function creaPantallas({ alCambiar }) {
     },
   });
 
-  // Calidad: se aplica recargando con ?calidad= (mantiene el resto de parámetros)
+  // Calidad: se guarda y se aplica recargando. «Automática» vuelve a medir el aparato
   document.querySelectorAll('[data-calidad]').forEach((sel) => {
-    sel.value = CALIDAD.nivel;
-    sel.addEventListener('change', () => {
-      const p = new URLSearchParams(location.search);
-      p.set('calidad', sel.value);
-      location.search = p.toString();
-    });
+    const opciones = [['auto', CALIDAD.origen === 'auto' ? `Automática (${NOMBRES[CALIDAD.nivel].toLowerCase()})` : 'Automática'],
+      ...[...ORDEN].reverse().map((q) => [q, NOMBRES[q]])];
+    sel.replaceChildren(...opciones.map(([valor, texto]) => new Option(texto, valor)));
+    sel.value = CALIDAD.origen === 'auto' ? 'auto' : CALIDAD.nivel;
+    sel.addEventListener('change', () => ponCalidad(sel.value));
   });
 
   window.addEventListener('keydown', (e) => {

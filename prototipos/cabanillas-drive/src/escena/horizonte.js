@@ -50,7 +50,7 @@ export async function cargaHorizonte(ruta, renderer) {
   try {
     const meta = await fetch(`${ruta}horizonte.json`).then((r) => (r.ok ? r.json() : null));
     if (!meta) return null;
-    const bajo = CALIDAD.nivel === 'bajo';
+    const bajo = CALIDAD.base === 'bajo';
     const [alturas, textura] = await Promise.all([
       leeBinario(`${ruta}horizonte.f32`, 4).then((b) => new Float32Array(b)),
       cargaTextura(...(bajo ? ['horizonte_bajo.ktx2'] : []).concat(meta.texturas.alta).map((a) => `${ruta}${a}`)),

@@ -34,7 +34,7 @@ export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
     cargaTerreno(ajustes.rutaTerreno),
     // Terreno y atlas según la calidad (móvil: versiones ligeras); si faltan, las normales
     cargaEscena(renderer, CALIDAD.terreno ?? ajustes.rutaGlb,
-      { terrenoSinLuz: ajustes.terrenoSinLuz, alProgresar, liberaImagenes: CALIDAD.nivel === 'bajo' })
+      { terrenoSinLuz: ajustes.terrenoSinLuz, alProgresar, liberaImagenes: CALIDAD.base === 'bajo' })
       .catch(() => cargaEscena(renderer, ajustes.rutaGlb, { terrenoSinLuz: ajustes.terrenoSinLuz, alProgresar })),
     json(ajustes.rutaOrto),
     json(ajustes.rutaEdificios),

@@ -97,12 +97,13 @@ export function creaRender(renderer, escena, camara, luzSol, calidad) {
   // Sin oclusión ambiental (desde el aire no se ve y cuesta igual): render directo, como en la
   // calidad que no la usa
   let conAo = true;
+  let sinAo = false;           // quitada del todo para llegar a los FPS (gobierno.js)
   let desdeElAire = false;
   return {
     render() {
       sigueCamara();
       actualizaCeldas(camara, luzSol, { sinLimite: desdeElAire });
-      if (compositor && conAo) compositor.render();
+      if (compositor && conAo && !sinAo) compositor.render();
       else renderer.render(escena, camara);
     },
     // Compila los sombreadores de «objeto» como se van a usar: con posproceso se dibuja en una textura,
@@ -146,6 +147,7 @@ export function creaRender(renderer, escena, camara, luzSol, calidad) {
       camara.position.copy(p);
     },
     ponAo(valor) { conAo = valor; },
+    quitaAo() { sinAo = true; },
     ponDesdeElAire(valor) { desdeElAire = valor; },      // sin distancias máximas (celdas.js)
     redimensiona(ancho, alto) {
       if (compositor) compositor.setSize(ancho, alto);

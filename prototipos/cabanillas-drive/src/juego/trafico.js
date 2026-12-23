@@ -22,7 +22,7 @@ function azar(semilla) {
 
 export function creaTrafico({ escena, fisica, modelos, grafo, terreno, excluirModelo, flota }) {
   const { RAPIER, mundo } = fisica;
-  const cantidad = TRAFICO.cantidad[CALIDAD.nivel] ?? 8;
+  const cantidad = TRAFICO.cantidad[CALIDAD.base] ?? 8;
   const r = azar(20261005);
   const disponibles = Object.values(modelos).filter((m) => m.id !== excluirModelo);
   const aristas = grafo.aristas;
