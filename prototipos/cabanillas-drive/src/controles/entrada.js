@@ -49,7 +49,7 @@ export function creaEntrada(raizTactil) {
   window.addEventListener('blur', () => pulsadas.clear());
 
   // --- Táctil
-  const tactil = { activo: false, direccion: 0, avance: 0, acelerador: false, freno: false, frenoMano: false };
+  const tactil = { activo: false, direccion: 0, avance: 0, acelerador: false, freno: false };
   const zona = raizTactil.querySelector('.zona-joystick');
   const base = raizTactil.querySelector('.joystick-base');
   const mando = raizTactil.querySelector('.joystick-mando');
@@ -122,7 +122,7 @@ export function creaEntrada(raizTactil) {
     el.addEventListener('pointercancel', sueltaJoystick);
   }
 
-  // Botones mantenidos (acelerar, frenar, freno de mano) y de pulsación (cámara, reiniciar)
+  // Botones mantenidos (acelerar, frenar) y de pulsación (cámara, reiniciar)
   for (const boton of raizTactil.querySelectorAll('[data-mantener]')) {
     const accion = boton.dataset.mantener;
     const pon = (valor) => (e) => {
@@ -188,7 +188,7 @@ export function creaEntrada(raizTactil) {
     estado.analogica = usaJoystick;
     estado.acelerador = algunaDe(teclas.acelerar) || tactil.acelerador ? 1 : 0;
     estado.freno = algunaDe(teclas.frenar) || tactil.freno ? 1 : 0;
-    estado.frenoMano = algunaDe(teclas.frenoMano) || tactil.frenoMano;
+    estado.frenoMano = algunaDe(teclas.frenoMano);   // solo con teclado: en táctil se frena con ▼
     // A pie: A/D de lado y las flechas giran (con el joystick: x de lado, y adelante)
     const pulsada = (c) => pulsadas.has(c);
     estado.avance = (pulsada('KeyW') || pulsada('ArrowUp') ? 1 : 0) - (pulsada('KeyS') || pulsada('ArrowDown') ? 1 : 0)

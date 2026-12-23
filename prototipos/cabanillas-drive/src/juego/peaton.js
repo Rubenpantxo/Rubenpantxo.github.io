@@ -137,6 +137,8 @@ export function creaPeaton(fisica, terreno) {
         volcado: false,
       };
     },
+    // Para la vista desde fuera (figuraAPie.js)
+    mirada() { return { guinada, cabeceo, velocidad }; },
     get radio() { return radio; },
   };
 }

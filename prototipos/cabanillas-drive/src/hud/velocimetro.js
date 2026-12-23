@@ -1,4 +1,5 @@
-// Velocímetro de aguja en canvas: escala en arco, zona roja, cifra grande y «R» marcha atrás.
+// Velocímetro en canvas: escala en arco, zona roja, cifra grande y «R» marcha atrás. En pequeño (móvil), sin
+// aguja ni números de la escala, que no se leerían.
 import { HUD } from '../config/hud.js';
 
 export function creaVelocimetro(lienzo) {
@@ -6,9 +7,11 @@ export function creaVelocimetro(lienzo) {
   const ctx = lienzo.getContext('2d');
   let mostrado = 0;
   let tamano = 0;
+  let compacto = false;
 
   function ajusta() {
     const css = lienzo.clientWidth;
+    compacto = css < cfg.compactoHastaPx;
     const px = Math.round(css * Math.min(window.devicePixelRatio, 2));
     if (px !== tamano) {
       tamano = px;
@@ -40,7 +43,7 @@ export function creaVelocimetro(lienzo) {
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.arc(c, c, 82, inicio, angulo(cfg.maxKmh));
-    ctx.lineWidth = 6;
+    ctx.lineWidth = compacto ? 12 : 6;
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
     ctx.stroke();
     ctx.beginPath();
@@ -52,6 +55,18 @@ export function creaVelocimetro(lienzo) {
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#ff5a4e';
     ctx.stroke();
+
+    if (compacto) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 66px system-ui, "Segoe UI", sans-serif';
+      ctx.fillText(String(Math.round(kmh)), c, c + 2);
+      ctx.font = '600 28px system-ui, "Segoe UI", sans-serif';
+      ctx.fillStyle = marchaAtras ? '#ffd54a' : 'rgba(255, 255, 255, 0.75)';
+      ctx.fillText(marchaAtras ? 'R' : 'km/h', c, c + 58);
+      return;
+    }
 
     // Marcas y números
     ctx.lineCap = 'butt';

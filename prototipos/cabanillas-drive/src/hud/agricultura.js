@@ -40,6 +40,9 @@ const ESTILO = `
 .boton-tactil.tajadera.abierta { border-color: #4fc3f7; box-shadow: 0 0 8px #4fc3f7; }
 @media (max-width: 640px) { #agri-riego { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 200px); font-size: 12px; } }
 @media (max-width: 640px) { #agri-hud { top: calc(max(8px, env(safe-area-inset-top)) + 2px); font-size: 12px; max-width: 58vw; } }
+@media (pointer: coarse) and (orientation: portrait) { #agri-hud, #agri-bot { top: var(--bajo-mapa); width: max-content; box-sizing: border-box; max-width: calc(100vw - 24px); } }
+/* Móvil en horizontal: entre el mapa y los botones de arriba (hasta cinco) */
+@media (pointer: coarse) and (orientation: landscape) { #agri-hud { left: calc(50% - 68px); width: max-content; max-width: min(460px, calc(100vw - 420px)); font-size: 12px; } }
 .boton-tactil.apero, .boton-tactil.descargar { font-size: 22px; }
 .boton-tactil.descargar.fuera { border-color: #ffd54a; box-shadow: 0 0 8px #ffd54a; }
 #agri-hud .segando { color: #ffd54a; font-weight: 600; }

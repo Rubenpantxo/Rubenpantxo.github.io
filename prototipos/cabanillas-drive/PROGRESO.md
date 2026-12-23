@@ -828,3 +828,11 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **Resultado**: ningún tramo queda cerrado por coches. El único de menos de 3,2 m es la calle las Eras a la altura de (234, 318), con 2,6 m entre fachada y muro: sale así del Catastro y del LiDAR, y el coche del jugador (1,98 m) pasa.
 - `tools/prueba_paso.py` lo comprueba (20 s): con los coches de antes da 10 fallos; ahora, ninguno. Conducido en el juego por siete calles (las Planas, la Vicera, San Francisco Javier, Bécquer, Bardenas Reales y dos tramos de las Eras): se pasa en todas.
 - `tools/prueba_choques.mjs` ya no elige coches cuyo punto de salida cae encima de otro aparcado.
+
+## Mandos táctiles, mapa y velocímetro (2026-12-23, a petición de Rubén)
+- **Pedales:** fuera el botón «Mano»; ▼ frena y, ya parado, da marcha atrás. ▲ y ▼ iguales (84 px); en vertical, uno encima del otro, y en horizontal, al lado. El freno de mano sigue en el teclado (Espacio).
+- **Cada botón, cuando sirve:** 🚶 con el coche casi parado, 🚗 junto a un vehículo, ↺ solo si el coche ha volcado («Recolocar el coche» está en la pausa). A pie no hay ▼ y ▲ pone «Correr».
+- **👁 (o C):** tercera o primera persona, también a pie (`src/juego/figuraAPie.js`; se carga la primera vez que se elige y usa el personaje del editor si lo hay).
+- **Mapa y velocímetro a la misma altura:** el mapa del móvil pasa de 118 a 136 px (118 en horizontal) y lleva debajo el nombre de la calle; el velocímetro, de 116 a 76 px (de 190 a 150 en el ordenador), con solo el arco y la cifra.
+- **Avisos** en su propio sitio, sin pisar botones, tampoco con el panel de la maquinaria.
+- **Pruebas:** nueva `tools/prueba_mandos.mjs` (cinco móviles y ordenador: nada se pisa, ▼ frena, cada botón cuando toca). Capturas de Controles rehechas con `tools/capturas_conducir.mjs`.

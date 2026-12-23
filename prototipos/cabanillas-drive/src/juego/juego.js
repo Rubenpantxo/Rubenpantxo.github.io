@@ -154,7 +154,14 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     escena, cocheJugador: coche.modelo.grupo, infoJugador: coche.info, agentes: trafico.agentes,
   });
   const botonBajar = document.querySelector('[data-pulsar="bajar"]');
+  const botonReiniciar = document.querySelector('[data-pulsar="reiniciar"]');
+  const botonAcelerar = document.querySelector('[data-mantener="acelerador"]');
   let aPie = false;
+  // Vista a pie: con los ojos del jugador o desde fuera, con su personaje (se descarga al elegirla)
+  let desdeFuera = false;
+  let figura = null;
+  let cargandoFigura = false;
+  let tiempoEnMarcha = 0;
   // Modo fiestas (PLAN_FIESTAS.md): su código se descarga la primera vez que se entra
   let fiestas = null;
   let cambiandoFiestas = false;
@@ -196,6 +203,36 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     botonBajar.textContent = '🚗';
     camara.fov = PEATON.fov;
     camara.updateProjectionMatrix();
+  }
+
+  async function cambiaVistaAPie() {
+    if (cargandoFigura) return;
+    if (desdeFuera || !personas?.modelos?.length) {
+      desdeFuera = false;
+      figura?.oculta();
+      avisa('👁 Primera persona', 1.5);
+      return;
+    }
+    cargandoFigura = true;
+    try {
+      // El personaje del editor puede haber cambiado desde la última vez
+      if (figura && personas.jugador && figura.variante !== personas.jugador) { figura.libera(); figura = null; }
+      if (!figura) {
+        const { creaFiguraAPie } = await import('./figuraAPie.js');
+        const ensenya = retiene(escena);
+        try {
+          figura = creaFiguraAPie({ escena, fisica, terreno: mundo.terreno, peaton, personas, sombras: CALIDAD.sombras });
+        } finally {
+          ensenya();
+        }
+        figura.oculta();
+        await render?.compila(escena);
+      }
+      desdeFuera = true;
+      avisa('👁 Tercera persona', 1.5);
+    } finally {
+      cargandoFigura = false;
+    }
   }
 
   // Modo agricultura (PLAN_AGRICULTURA.md): su código se descarga la primera vez que se entra en
@@ -339,9 +376,8 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     const lado = Math.abs(dx * -f.z + dz * f.x) - v.info.ancho / 2;
     return Math.hypot(Math.max(0, largo), Math.max(0, lado));
   }
-  // Subirse al vehículo más cercano: el que se dejó o otro de los aparcados (el tractor, la cosechadora…)
-  function subirse() {
-    if (enFiestas()) return;
+  // Vehículo al que se puede subir desde donde se está: el que se dejó o otro de los aparcados (el tractor, la cosechadora…)
+  function vehiculoAlLado() {
     const p = peaton.estado().posicion;
     let elegido = null;
     let dMin = Infinity;
@@ -350,7 +386,12 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       const d = distanciaAVehiculo(v, p);
       if (d < dMin) { dMin = d; elegido = v; }
     }
-    if (!elegido || dMin > PEATON.distanciaSubirM - 1) { avisa('Acércate a un vehículo para subir'); return; }
+    return dMin > PEATON.distanciaSubirM - 1 ? null : elegido;
+  }
+  function subirse() {
+    if (enFiestas()) return;
+    const elegido = vehiculoAlLado();
+    if (!elegido) { avisa('Acércate a un vehículo para subir'); return; }
     if (elegido !== coche) cambiaVehiculo(elegido);
     peaton.desactiva();
     aPie = false;
@@ -662,7 +703,10 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       if (aPie) subirse(); else bajarse();
     }
     if (entrada.consume('reiniciar') && !aPie) recolocaCerca();
-    if (entrada.consume('camara') && !aPie) camaraCoche.cambia();
+    if (entrada.consume('camara') && !enFiestas()) {
+      if (aPie) cambiaVistaAPie();
+      else avisa(camaraCoche.cambia() === 'capo' ? '👁 Primera persona' : '👁 Tercera persona', 1.5);
+    }
     if (entrada.consume('hora') && ciclo) {
       ciclo.adelanta(1);
       avisa(`🕒 ${textoHora(ciclo.estado.hora)}`, 2);
@@ -713,16 +757,28 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       fiestas.fotograma(dt, mirada, mandos);
     } else if (aPie) {
       peaton.mira(mirada.dx, mirada.dy, mandos.giro, dt);
-      peaton.colocaCamara(camara);
+      if (desdeFuera) figura.actualiza(camara, dt); else peaton.colocaCamara(camara);
     } else {
       camaraCoche.actualiza(dt, mirada.dx, Boolean(agricultura?.llevaTractor && e.velocidadKmh < -0.5));
     }
+    if (fiesta || !aPie) figura?.oculta();
     arboles.avanza(dt);
     hierba.avanza(dt);
     avanzaAgua(dt);
     entradas.mostrar(!fiesta);
     entradas.actualiza(dt);
-    // A pie, los mandos táctiles sin el freno de mano (no hay coche que frenar)
+    // Cada botón, solo cuando sirve: bajarse, casi parado; subir, junto a un vehículo; recolocar, volcado.
+    // A pie no hay pedal de freno y el de acelerar es correr
+    // (medio segundo de margen, para que no parpadee al pasar por esa velocidad ni al posarse el coche)
+    tiempoEnMarcha = !aPie && Math.abs(e.velocidadKmh) > PEATON.velocidadBajarKmh ? tiempoEnMarcha + dt : 0;
+    if (!fiesta) botonBajar.hidden = aPie ? !vehiculoAlLado() : tiempoEnMarcha > 0.5;
+    const volcado = tiempoVolcado > coche.config.reinicio.segundosVolcado;
+    botonReiniciar.hidden = !volcado;
+    const textoAcelerar = aPie ? 'Correr' : '▲';
+    if (botonAcelerar.textContent !== textoAcelerar) {
+      botonAcelerar.textContent = textoAcelerar;
+      botonAcelerar.setAttribute('aria-label', aPie ? 'Correr' : 'Acelerar');
+    }
     zonaTactil?.classList.toggle('a-pie', aPie && !fiesta);
     elementoHud.classList.toggle('a-pie', aPie && !fiesta);          // andando no hay velocímetro
     repartoDetalle(dt);
@@ -731,7 +787,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     luces.actualiza(ciclo ? ciclo.estado.oscuridad : 0);
     farolas.actualiza(ciclo ? ciclo.estado.oscuridad : 0, camara, dt);
     let texto = textoDepuracion;
-    if (tiempoVolcado > coche.config.reinicio.segundosVolcado) texto = 'Volcado: pulsa R (o ↺) para recolocarlo';
+    if (volcado) texto = tactil ? 'Volcado: toca ↺ para recolocarlo' : 'Volcado: pulsa R para recolocarlo';
     if (performance.now() < avisoHasta) texto = aviso;
     ui.estado.textContent = texto;
   }
@@ -782,6 +838,10 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       return position;
     },
     get salto() { return salto; },
+    // «Recolocar el coche» del menú de pausa
+    get puedeRecolocar() { return !aPie && !enFiestas() && !enSalto(); },
+    recoloca: recolocaCerca,
+    get desdeFuera() { return desdeFuera; },
     get puedeOmitirSalto() { return Boolean(salto?.omitible); },
     get fps() { return fps; },
     get ultimoAviso() { return aviso; },     // para las pruebas (el aviso dura segundos y ellas van lentas)
