@@ -9,6 +9,9 @@ export const CAMARA = {
     suavizadoMirada: 9.0,
     distanciaMinima: 2.0,     // si un edificio tapa, se acerca hasta aquí
     fov: 62,
+    // Con el tractor marcha atrás, el ratón (o el dedo) gira la cámara para ver el apero
+    orbitaRadPorPx: 0.0045,
+    orbitaVuelta: 3.2,        // rapidez con la que vuelve detrás al dejar de dar marcha atrás (1/s)
   },
   capo: {
     posicion: [0, 0.78, 0.55],

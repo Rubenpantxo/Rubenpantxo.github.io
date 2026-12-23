@@ -780,3 +780,11 @@ Informe con la comparación desde la Fase 0: `docs/perf-report-final.md`.
 - **Firefox 162 (el normal):** bien y fluido, sin errores. Sin `WEBGL_multi_draw` hace más llamadas: hasta 355 en alta, por encima del límite de 250. Se prueba con `moz-firefox`; el de Playwright lo puso Norton en cuarentena.
 - **Móvil real (Xiaomi Redmi Note 12 Pro+, 2026-12-23):** en calidad baja, 60 FPS conduciendo 5 minutos, en el salto y en las fiestas. En media, 24–28 FPS. Se mide con `tools/mide_rendimiento.mjs telefono`.
 - **Pendiente:** Safari en un aparato de Apple y un móvil más modesto.
+
+## Maniobras con el tractor recuperadas (2026-12-23, a petición de Rubén)
+Estaban en la rama `feat/cabanillas-salto` (commit `e73cef5`, 30-11-2026) y nunca llegaron a main.
+- **Enganchar sin menú:** marcha atrás, despacio (menos de 6 km/h) y alineado, el tractor coge el apero aparcado que tiene detrás (`ENGANCHE.marchaAtras`).
+- **Cámara al maniobrar:** con el tractor marcha atrás, el ratón (tras un clic en la escena) o el dedo giran la cámara; al seguir adelante vuelve detrás.
+- **Patio de la COPE:** tractores y aperos en dos filas, con pasillo; las cosechadoras, al oeste. Con la colocación anterior cuatro de los siete aperos no se podían coger marcha atrás.
+- **No recuperado:** «Ir a…» solo a pie. La versión del 20-12-2026 ya decide a qué sitios se llega andando.
+- **Pruebas:** `tools/prueba_maniobra.mjs` (los siete aperos con la física real, en baja y alta), COPE con tractorista y choques, bien.

@@ -16,7 +16,7 @@
 // trabajo: un tractorista termina la labor él solo y tú sigues a pie (subcontrata.js).
 import { AGRICULTURA } from '../config/agricultura.js';
 import * as THREE from 'three';
-import { APEROS, COLORES_TRACTOR, COSECHADORAS, SEMILLAS, TRACTORES } from '../config/maquinaria.js';
+import { APEROS, COLORES_TRACTOR, COSECHADORAS, ENGANCHE, SEMILLAS, TRACTORES } from '../config/maquinaria.js';
 import { cargaParcelas } from '../datos/parcelas.js';
 import { creaHudAgricultura } from '../hud/agricultura.js';
 import { creaMenuCope } from '../hud/menuCope.js';
@@ -363,6 +363,35 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
     else if (aviso && a.config.grano) api.avisa(`${a.config.icono} ${a.config.nombre} enganchado · déjalo junto a la cosechadora para que lo llene con su tubo`, 6);
     else if (aviso) api.avisa(`${a.config.icono} ${a.config.nombre} enganchado${lleno} · ${conTeclado ? 'Q' : '⬇'}: bajarlo en la parcela`, 6);
   }
+  // Sin menú: marcha atrás, despacio y alineado hacia un apero aparcado, se engancha el más cercano
+  const puntoBarra = new THREE.Vector3();
+  const puntoApero = new THREE.Vector3();
+  function enganchaMarchaAtras() {
+    if (api.aPie || api.coche !== tractor || enganche.apero) return;
+    const M = ENGANCHE.marchaAtras;
+    const e = tractor.estado();
+    if (e.velocidadKmh > -M.kmhMin || e.velocidadKmh < -M.kmhMax) return;
+    const largo = Math.hypot(e.adelante.x, e.adelante.z) || 1;
+    const fx = e.adelante.x / largo;
+    const fz = e.adelante.z / largo;
+    const datos = tractor.info.enganche;
+    tractor.base.updateWorldMatrix(true, false);
+    puntoBarra.set(...(datos.barra_tiro ?? [0, 0.42, datos.rotula[2]])).applyMatrix4(tractor.base.matrixWorld);
+    let elegido = null;
+    let menor = M.distanciaM;
+    for (const a of listaAperos) {
+      if (!a.aparcado) continue;
+      a.objeto.getWorldPosition(puntoApero);
+      const dx = puntoApero.x - puntoBarra.x;
+      const dz = puntoApero.z - puntoBarra.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 1e-4 || d > menor) continue;
+      if ((dx * -fx + dz * -fz) / d < M.alineacion || Math.abs(dx * fz - dz * fx) > M.desvioM) continue;
+      elegido = a;
+      menor = d;
+    }
+    if (elegido) engancha(elegido.id);
+  }
   function alternaApero() {
     if (api.coche === combinada) {
       const bajado = cosechadora.alternaCabezal();
@@ -678,6 +707,7 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
     actualiza(dt, mandos) {
       sincronizaVehiculo();
       actualizaBot(dt);
+      enganchaMarchaAtras();
       if (api.entrada.consume('subcontratar')) {
         if (bot) api.avisa(`🧑‍🌾 El tractorista sigue con la ${bot.ref} (${Math.round(bot.conductor.progreso * 100)} %)`, 3);
         else if (parcelaSubcontratable()) subcontrata();

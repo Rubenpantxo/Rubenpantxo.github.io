@@ -320,4 +320,11 @@ export const ENGANCHE = {
   segundosVoltear: 1.3,      // el arado reversible da la vuelta al levantarlo en la cabecera
   frenoMotorTrabajo: 90,
   seguimientoSuelo: 6,       // rapidez con la que el apero sigue el terreno (1/s)
+  // Enganchar un apero aparcado acercándose marcha atrás, despacio y alineado (sin abrir el menú)
+  marchaAtras: {
+    kmhMin: 0.8, kmhMax: 6,
+    distanciaM: 2.5,         // de la barra de tiro al apero
+    desvioM: 1.8,            // hacia los lados
+    alineacion: 0.72,        // coseno del ángulo entre la parte de atrás del tractor y el apero
+  },
 };
