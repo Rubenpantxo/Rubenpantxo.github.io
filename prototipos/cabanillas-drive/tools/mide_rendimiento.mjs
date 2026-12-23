@@ -6,7 +6,10 @@
 // El coche va sobre raíl (misma ruta y velocidad siempre, sin depender de los FPS); el tráfico, los
 // peatones, la física y la cámara funcionan como en el juego.
 // Hace falta el servidor de desarrollo (npm run dev).
-// Uso: node tools/mide_rendimiento.mjs escritorio|movil <carpeta de salida>      (PUERTO=5173)
+// Uso: node tools/mide_rendimiento.mjs escritorio|movil|telefono <carpeta de salida>      (PUERTO=5173)
+// telefono: un Android de verdad, con la depuración USB activada y Chrome abierto. Antes, con ADB:
+//   npm run dev -- --host 127.0.0.1, adb reverse tcp:5173 tcp:5173   y   adb forward tcp:9222 localabstract:chrome_devtools_remote
+// Abre su propia pestaña y la cierra al acabar; las demás no se tocan
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -20,19 +23,22 @@ const PERFILES = {
   // Pantalla de un Pixel y CPU 4 veces más lenta. La gráfica sigue siendo la del PC
   movil: { calidad: 'bajo', viewport: '412x915x2.625,mobile,touch', cpu: 4,
     ua: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36' },
+  // Sin emular nada: la pantalla, la CPU y la gráfica son las del teléfono
+  telefono: { calidad: 'bajo', conectado: `http://127.0.0.1:${process.env.PUERTO_CHROME ?? '9222'}` },
 };
 const nombre = process.argv[2];
 const perfil = PERFILES[nombre];
-if (!perfil) { console.error('Uso: node tools/mide_rendimiento.mjs escritorio|movil <carpeta>'); process.exit(1); }
+if (!perfil) { console.error('Uso: node tools/mide_rendimiento.mjs escritorio|movil|telefono <carpeta>'); process.exit(1); }
 const carpeta = resolve(process.argv[3] ?? '.');
 mkdirSync(carpeta, { recursive: true });
 const url = `http://localhost:${process.env.PUERTO ?? '5173'}/?debug=1&salto=0&personaje=0&calidad=${perfil.calidad}`;
 
 // --- Cliente mínimo de MCP por la entrada y salida estándar
-const servidor = spawn(`npx -y chrome-devtools-mcp@${VERSION_MCP} --isolated --memory-debugging=true --no-usage-statistics `
-  + '--no-performance-crux --allow-unrestricted-paths --chromeArg=--disable-features=CalculateNativeWinOcclusion '
+const servidor = spawn(`npx -y chrome-devtools-mcp@${VERSION_MCP} ${perfil.conectado ? `--browserUrl=${perfil.conectado}` : '--isolated'} --memory-debugging=true --no-usage-statistics `
+  + '--no-performance-crux --allow-unrestricted-paths '
+  + (perfil.conectado ? '' : '--chromeArg=--disable-features=CalculateNativeWinOcclusion '
   + '--chromeArg=--disable-backgrounding-occluded-windows --chromeArg=--disable-renderer-backgrounding '
-  + '--chromeArg=--window-size=1940,1200', { shell: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  + '--chromeArg=--window-size=1940,1200'), { shell: true, stdio: ['pipe', 'pipe', 'ignore'] });
 let bufer = '';
 let ultimoId = 0;
 const esperas = new Map();
@@ -51,7 +57,7 @@ const pide = (method, params) => new Promise((bien, mal) => {
   servidor.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
 });
 let pageId;                                 // pestaña que se mide: la piden casi todas las herramientas
-const SIN_PAGINA = new Set(['list_pages', 'get_heapsnapshot_summary']);
+const SIN_PAGINA = new Set(['list_pages', 'new_page', 'get_heapsnapshot_summary']);
 async function usa(name, args = {}) {
   const m = await pide('tools/call', { name, arguments: SIN_PAGINA.has(name) ? args : { pageId, ...args } });
   const texto = (m.result?.content ?? []).map((c) => c.text ?? '').join('\n');
@@ -248,12 +254,15 @@ let salida = 0;
 try {
   await pide('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'mide_rendimiento', version: '1' } });
   servidor.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
-  pageId = Number((await usa('list_pages')).match(/^\s*(\d+):/m)?.[1]);
-  await usa('emulate', { viewport: perfil.viewport, ...(perfil.ua ? { userAgent: perfil.ua } : {}) });
+  if (perfil.conectado) pageId = Number((await usa('new_page', { url: 'about:blank' })).match(/^\s*(\d+):.*\[selected\]/m)?.[1]);
+  else pageId = Number((await usa('list_pages')).match(/^\s*(\d+):/m)?.[1]);
+  if (!pageId) throw new Error('no encuentro la pestaña que hay que medir');
+  if (perfil.viewport) await usa('emulate', { viewport: perfil.viewport, ...(perfil.ua ? { userAgent: perfil.ua } : {}) });
   const t0 = Date.now();
   await usa('navigate_page', { type: 'url', url, initScript: `(${cuentaMemoria})()`, timeout: 90000 });
   for (;;) {
-    if (await evalua(() => Boolean(window.__juego && window.__PERF_TELEMETRY__ && !document.getElementById('jugar-calle').hidden))) break;
+    // En un teléfono la página puede cambiar mientras se pregunta: se vuelve a intentar
+    if (await evalua(() => Boolean(window.__juego && window.__PERF_TELEMETRY__ && !document.getElementById('jugar-calle').hidden)).catch(() => false)) break;
     if (Date.now() - t0 > 100000) throw new Error('el juego no ha terminado de cargar en 100 s');
     await pausa(500);
   }
@@ -298,6 +307,7 @@ try {
   console.error('FALLO', error.message);
   salida = 1;
 } finally {
+  if (perfil.conectado && pageId) await usa('close_page').catch(() => {});
   servidor.stdin.end();                     // cierra también su Chrome
   setTimeout(() => process.exit(salida), 3000);
 }

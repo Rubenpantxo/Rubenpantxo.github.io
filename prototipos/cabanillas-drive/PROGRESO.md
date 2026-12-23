@@ -778,4 +778,5 @@ Informe con la comparación desde la Fase 0: `docs/perf-report-final.md`.
 - **Navegadores:** `tools/prueba_navegadores.mjs` hace el mismo recorrido en Chrome, Edge, Firefox o WebKit, con capturas, y falla con errores, archivos que no llegan, imágenes en blanco o llamadas de más. Va en `tools/` como las demás pruebas, y no en `tests/e2e/` como decía el plan, para no añadir dependencias.
 - **WebKit 27.2 (Playwright):** recorrido bien en calidad baja y alta, sin errores.
 - **Firefox 162 (el normal):** bien y fluido, sin errores. Sin `WEBGL_multi_draw` hace más llamadas: hasta 355 en alta, por encima del límite de 250. Se prueba con `moz-firefox`; el de Playwright lo puso Norton en cuarentena.
-- **Pendiente:** un teléfono real y Safari en un aparato de Apple.
+- **Móvil real (Xiaomi Redmi Note 12 Pro+, 2026-12-23):** en calidad baja, 60 FPS conduciendo 5 minutos, en el salto y en las fiestas. En media, 24–28 FPS. Se mide con `tools/mide_rendimiento.mjs telefono`.
+- **Pendiente:** Safari en un aparato de Apple y un móvil más modesto.

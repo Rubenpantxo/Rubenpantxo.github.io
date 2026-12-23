@@ -35,9 +35,28 @@ Probado con el Firefox normal, 162.0.2, en el mismo PC: carga, se ve igual y no 
 
 Se probó el normal porque Norton puso en cuarentena el `firefox.exe` de Playwright (IDP.Generic).
 
+## En un móvil real
+
+Xiaomi Redmi Note 12 Pro+ 5G (gráfica Mali-G68), Android 13, Chrome 159, el 23 de diciembre de 2026. Un solo aparato y una ronda por prueba.
+
+| Mismo recorrido, calidad baja | Móvil emulado | Xiaomi |
+|---|---|---|
+| Fotogramas por segundo | 56 | 60 (tope de Chrome en este móvil) |
+| Tiempo de fotograma, media (95 %) | 17,8 ms (22,2) | 16,6 ms (19,1) |
+| CPU por fotograma | 13,7 ms | 8,3 ms |
+| Tareas de más de 50 ms (con traza) | 5 | 3 (la mayor, 201 ms) |
+| Texturas en la gráfica | 45 MB | 51 MB (la pantalla es mayor; el límite es 50) |
+
+- El móvil emulado varía mucho entre rondas: el mismo juego dio 40 FPS (24,8 ms) al repetirlo el día 23. Vale más la medida del Xiaomi.
+- **Baja, 5 minutos seguidos:** entre 59 y 60 FPS, sin bajar la resolución. La batería pasa de 37,0 a 37,6 °C y Android no avisa de calor.
+- **Media, 5 minutos seguidos: no llega.** Entre 24 y 28 FPS, con más de 100 fotogramas de más de 50 ms cada 20 s y la resolución ya reducida. La baja es la que pone el juego en móviles.
+- **Salto en paracaídas (baja):** 60 FPS en el avión, la caída y el planeo; un tirón de 153 ms en la fase del avión y otro de 85 ms al salir.
+- **Fiestas (baja):** 60 FPS en la plaza, la calle y el encierro, 27 s en cada una. Al entrar hay una pausa de 0,4 a 1,1 s. Pasan del presupuesto (hasta 136 llamadas y 647.000 triángulos), pero este móvil lo mueve.
+- **Versión publicada:** lista para jugar en unos 23 s por wifi, sin errores.
+
 ## Qué falta por comprobar
 
-- Un teléfono real: fluidez, calentamiento y memoria.
+- Un móvil más modesto que el Xiaomi y partidas más largas de 5 minutos.
 - Safari en un iPhone o un Mac: el WebKit probado comparte motor, pero no es Safari.
 
-Datos completos: `perf-baseline.json`, `perf-fase2.json`, `perf-fase3.json` y `perf-fase4.json`.
+Datos completos: `perf-baseline.json`, `perf-fase2.json`, `perf-fase3.json`, `perf-fase4.json` y `perf-movil-real.json`.
