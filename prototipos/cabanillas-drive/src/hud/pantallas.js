@@ -221,11 +221,23 @@ export function creaPantallas({ alCambiar }) {
     });
   }
 
+  // «Recolocar el coche» en la pausa: solo mientras se conduce
+  function ponRecolocar(puede, alRecolocar) {
+    const boton = $('recolocar');
+    new MutationObserver(() => { boton.hidden = !puede(); })
+      .observe(pausa, { attributes: true, attributeFilter: ['hidden'] });
+    boton.addEventListener('click', () => {
+      alRecolocar();
+      cambia('jugando');
+    });
+  }
+
   return {
     ponLugares,
     ponVehiculos,
     ponFiestas,
     ponSalto,
+    ponRecolocar,
     ponHoras,
     get estado() { return estado; },
     textoCarga: etapaCarga,

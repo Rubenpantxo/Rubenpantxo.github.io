@@ -10,11 +10,15 @@ cubre la unidad UE5. Se sacan del LiDAR y se completan así:
    separación habitual entre ellas (mediana, entre 15 y 40 m) y se rellenan los huecos de más de
    1,6 veces esa separación, en el mismo lado que la detectada más próxima. Las calles del casco
    sin ninguna detectada llevan una cada 25 m al tresbolillo (el LiDAR no ve las de pared).
+3. Fuera de la zona urbanizada no hay alumbrado: se quitan las de las calles que son de tierra
+   (SIN_ASFALTAR, en calzadas.py), las estimadas a más de 25 m de un edificio y las manchas del
+   LiDAR a más de 100 m (entre campos son postes u otra cosa).
 Rumbo: hacia el eje de la calle (el brazo vuela sobre la calzada).
 
 Salida: <assets>/farolas.json {farolas: [{x, z, h, rumbo, f}]}
 
-Uso: conda run -n cabdrive python tools/17_farolas.py
+Uso: conda run -n cabdrive python tools/17_farolas.py [--revisa]
+     --revisa: solo aplica el paso 3 al farolas.json que ya hay (conserva las movidas por 11_suelo.py)
 """
 from __future__ import annotations
 
@@ -30,6 +34,7 @@ from scipy import ndimage
 from shapely.geometry import Point, shape
 from shapely.ops import transform as transforma, unary_union
 
+from calzadas import sin_asfaltar
 from comun import busca_capa, cargar_config, cargar_origin, dir_assets, dir_processed, dir_raw
 
 ALTO_MIN, ALTO_MAX = 3.5, 12.0
@@ -40,6 +45,8 @@ SEPARACION_POR_DEFECTO_M = 25.0
 SEPARACION_LIMITES = (15.0, 40.0)
 HUECO_FACTOR = 1.6
 ALTO_ESTIMADA_M = 4.5
+LEJOS_ESTIMADA_M = 25.0       # como el casco de 11_suelo.py: a menos de esto de un edificio
+LEJOS_LIDAR_M = 100.0
 MEDIA = {"primary": 4.0, "primary_link": 3.5, "secondary": 4.0, "tertiary": 3.5, "residential": 3.0,
          "unclassified": 3.0, "living_street": 2.5}
 
@@ -48,10 +55,42 @@ def r2(v):
     return round(float(v), 2)
 
 
+def solo_urbanizado(farolas, calles, edificios):
+    """Quita las farolas de las calles de tierra y las que quedan entre campos."""
+    indice = shapely.STRtree([shape(f["geometry"]) for f in calles])
+    quedan = []
+    for f in farolas:
+        p = Point(f["x"], f["z"])
+        limite = LEJOS_LIDAR_M if f["f"] == "lidar" else LEJOS_ESTIMADA_M
+        if not sin_asfaltar(calles[int(indice.nearest(p))]["properties"].get("id")) and edificios.distance(p) <= limite:
+            quedan.append(f)
+    print(f"Fuera de la zona urbanizada: {len(farolas) - len(quedan)} farolas menos")
+    return quedan
+
+
+def lee_calles_edificios(assets):
+    calles = [f for f in json.loads((assets / "osm" / "calles.geojson").read_text(encoding="utf-8"))["features"]
+              if f["properties"].get("tipo") in MEDIA]
+    edificios = unary_union([shape(f["geometry"]) for f in
+                             json.loads((assets / "buildings.geojson").read_text(encoding="utf-8"))["features"]])
+    return calles, edificios
+
+
+def revisa(assets) -> int:
+    ruta = assets / "farolas.json"
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    datos["farolas"] = solo_urbanizado(datos["farolas"], *lee_calles_edificios(assets))
+    ruta.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Farolas: {len(datos['farolas'])}")
+    return 0
+
+
 def main() -> int:
     config = cargar_config()
     origin = cargar_origin(config)
     assets = dir_assets(config)
+    if "--revisa" in sys.argv:
+        return revisa(assets)
     ndsm, orto, tr = importlib.import_module("08_arboles").lee_rasters(dir_processed(config))
     r, g, b = (orto[..., i].astype(np.float32) for i in range(3))
     verde = (2 * g - r - b) / (r + g + b + 1) > 0.06
@@ -66,14 +105,11 @@ def main() -> int:
     nn = tr.f + (filas + 0.5) * tr.e
     xs, zs, hs = e - origin["E_centro"], -(nn - origin["N_centro"]), ndsm[filas, cols]
 
-    calles = [f for f in json.loads((assets / "osm" / "calles.geojson").read_text(encoding="utf-8"))["features"]
-              if f["properties"].get("tipo") in MEDIA]
+    calles, edificios = lee_calles_edificios(assets)
     lineas = [shape(f["geometry"]) for f in calles]
     medias = [MEDIA[f["properties"]["tipo"]] for f in calles]
     franja = unary_union([l.buffer(m + DESDE_BORDE_M) for l, m in zip(lineas, medias)])
     calzada = unary_union([l.buffer(m, cap_style="flat") for l, m in zip(lineas, medias)])
-    edificios = unary_union([shape(f["geometry"]) for f in
-                             json.loads((assets / "buildings.geojson").read_text(encoding="utf-8"))["features"]])
     ok = shapely.contains_xy(franja, xs, zs) & ~shapely.contains_xy(edificios.buffer(0.6), xs, zs) & \
         ~shapely.contains_xy(calzada, xs, zs)
     orden = np.argsort(-hs[ok])
@@ -102,7 +138,6 @@ def main() -> int:
     por_calle = {}
     for x, z, h in detectadas:
         por_calle.setdefault(int(indice.nearest(Point(x, z))), []).append((x, z, h))
-    estimadas = 0
     for i, (linea, media) in enumerate(zip(lineas, medias)):
         dentro = linea.intersection(casco)
         if dentro.is_empty or dentro.length < 15:
@@ -146,12 +181,13 @@ def main() -> int:
                 continue
             farolas.append({"x": r2(x), "z": r2(z), "h": r2(alto), "rumbo": r2(math.atan2(-nx * lado, -nz * lado)),
                             "f": "estimada"})
-            estimadas += 1
+    farolas = solo_urbanizado(farolas, calles, edificios)
     (assets / "farolas.json").write_text(json.dumps({
         "sistema": "local: x este, z sur (m); h = altura (m); rumbo = atan2(dx, dz) hacia la calle",
         "fuentes": "LiDAR PNOA 2024 (nDSM) y ortofoto PNOA; huecos completados por calle (f: estimada)",
         "farolas": farolas}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"Farolas: {len(farolas)} ({len(detectadas)} del LiDAR, {estimadas} estimadas)")
+    n_lidar = sum(f["f"] == "lidar" for f in farolas)
+    print(f"Farolas: {len(farolas)} ({n_lidar} del LiDAR, {len(farolas) - n_lidar} estimadas)")
     return 0
 
 

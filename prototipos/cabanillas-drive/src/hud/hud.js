@@ -6,6 +6,33 @@ import { leeAjustes } from './ajustes.js';
 import { creaMinimapa } from './minimapa.js';
 import { creaVelocimetro } from './velocimetro.js';
 
+// Nombre de la calle en la que está un punto (o la más cercana), sin bailar en los cruces
+function creaCalleActual(calles) {
+  const { calleHastaM, calleCambiaM } = HUD.minimapa;
+  const tramos = [];
+  for (const { geometry: g, properties: p } of calles?.features ?? []) {
+    if (!p.nombre) continue;
+    for (const linea of g.type === 'MultiLineString' ? g.coordinates : [g.coordinates]) {
+      for (let i = 1; i < linea.length; i++) tramos.push([p.nombre, ...linea[i - 1], ...linea[i]]);
+    }
+  }
+  let actual = '';
+  return (x, z) => {
+    let mejor = '';
+    let dMejor = calleHastaM;
+    let dActual = Infinity;
+    for (const [nombre, ax, az, bx, bz] of tramos) {
+      const dx = bx - ax; const dz = bz - az;
+      const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (d < dMejor) { dMejor = d; mejor = nombre; }
+      if (nombre === actual && d < dActual) dActual = d;
+    }
+    if (dActual > calleHastaM || dMejor < dActual - calleCambiaM) actual = mejor;
+    return actual;
+  };
+}
+
 export async function creaHud(mundo, { lugares = [] } = {}) {
   const [calles, caminos, agua, usos] = await Promise.all(
     [ESCENA.rutaCalles, ESCENA.rutaCaminos, ESCENA.rutaAgua, ESCENA.rutaUsos].map((r) => cargaGeoJSON(r).catch(() => null)));
@@ -18,6 +45,9 @@ export async function creaHud(mundo, { lugares = [] } = {}) {
   // Ajustes: el minimapa gira con el coche o va con el norte arriba
   minimapa.ponGiro(leeAjustes().minimapaGira);
   window.addEventListener('cabanillas:ajustes', (e) => minimapa.ponGiro(e.detail.minimapaGira));
+  const calleActual = creaCalleActual(calles);
+  const letreroCalle = document.getElementById('calle-actual');
+  let esperaCalle = 0;
   let ultimo = { x: zona.x0 + zona.ancho / 2, z: zona.z0 + zona.alto / 2, rumbo: 0, otros: [] };
 
   // Clic o toque: mapa ampliado (pantallas.js lo abre y pausa). M gira el minimapa.
@@ -121,6 +151,12 @@ export async function creaHud(mundo, { lugares = [] } = {}) {
       if (contenedor.hidden) return;
       minimapa.actualiza({ x: estado.posicion.x, z: estado.posicion.z, rumbo, kmh: estado.velocidadKmh, otros,
         extra: estado.minimapa ?? null, miCoche: estado.miCoche ?? null }, dt);
+      esperaCalle -= dt;
+      if (esperaCalle <= 0) {
+        esperaCalle = 0.25;
+        const nombre = calleActual(estado.posicion.x, estado.posicion.z);
+        if (letreroCalle.textContent !== nombre) letreroCalle.textContent = nombre;
+      }
       contenedor.classList.toggle('salto-avion', Boolean(estado.enAvion));
       if (estado.enAvion) {
         if (avisoSalto) avisoSalto.innerHTML = '<span><strong>ESPACIO</strong>Saltar</span>';

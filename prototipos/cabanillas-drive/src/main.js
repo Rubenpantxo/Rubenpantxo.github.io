@@ -321,6 +321,7 @@ modo({ renderer, escena, camara, ui, ciclo, render })
         await jugadorGuardado();
         arranca();
       }
+      pantallas.ponRecolocar(() => api.puedeRecolocar, () => api.recoloca());
       pantallas.ponSalto(() => api.puedeOmitirSalto, () => api.omiteSalto());
 
       window.addEventListener('cabanillas:inicioCalle', () => api.omiteSalto());

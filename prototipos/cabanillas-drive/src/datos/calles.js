@@ -26,13 +26,13 @@ export function nodosDeCalles(geojson) {
   return nodos;
 }
 
-export function nodoMasCercano(nodos, x, z, { excluirServicio = false } = {}) {
+export function nodoMasCercano(nodos, x, z, { excluirServicio = false, vale = null } = {}) {
   let mejor = null;
   let distancia = Infinity;
   for (const n of nodos) {
     if (excluirServicio && n.tipo === 'service') continue;
     const d = (n.x - x) ** 2 + (n.z - z) ** 2;
-    if (d < distancia) {
+    if (d < distancia && (!vale || vale(n))) {
       distancia = d;
       mejor = n;
     }
