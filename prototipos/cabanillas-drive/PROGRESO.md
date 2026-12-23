@@ -836,3 +836,8 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **Mapa y velocímetro a la misma altura:** el mapa del móvil pasa de 118 a 136 px (118 en horizontal) y lleva debajo el nombre de la calle; el velocímetro, de 116 a 76 px (de 190 a 150 en el ordenador), con solo el arco y la cifra.
 - **Avisos** en su propio sitio, sin pisar botones, tampoco con el panel de la maquinaria.
 - **Pruebas:** nueva `tools/prueba_mandos.mjs` (cinco móviles y ordenador: nada se pisa, ▼ frena, cada botón cuando toca). Capturas de Controles rehechas con `tools/capturas_conducir.mjs`.
+
+## Farolas fuera de la zona urbanizada (2026-12-23, a petición de Rubén)
+- Se quitan 128 de 401 farolas: las de las calles de tierra (`SIN_ASFALTAR`), las estimadas a más de 25 m de un edificio y dos manchas del LiDAR entre campos. 126 eran estimadas: el script rellenaba cada 25 m todo lo que el Catastro llama casco, que incluye caminos.
+- Quedan 273: 65 vistas por el LiDAR (también las de la entrada por la carretera) y 208 estimadas en calles del pueblo.
+- `tools/17_farolas.py` ya lo hace al generar; con `--revisa` solo limpia el archivo que hay, sin perder las que `11_suelo.py` llevó a la acera.
