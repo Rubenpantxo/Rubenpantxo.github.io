@@ -65,7 +65,7 @@ export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
   };
   const edificios = creaEdificios(geoEdificios, aspecto, atlas, rejilla, {
     tejadosSinLuz: ajustes.tejadosSinLuz, tejados,
-    distanciaDetalle: CALIDAD.distanciaEdificiosDetalle, proyectaSombras: CALIDAD.sombrasEdificios,
+    distanciaDetalle: CALIDAD.distanciaEdificiosDetalle, celdaM: CALIDAD.celdaEdificios, proyectaSombras: CALIDAD.sombrasEdificios,
   });
 
   const raiz = new THREE.Group();

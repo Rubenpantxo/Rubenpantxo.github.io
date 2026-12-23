@@ -209,7 +209,7 @@ export async function cargaPersonas(ruta, renderer) {
   return { metrosPorCiclo: manifiesto.metros_por_ciclo, modelos: modelos.filter((m) => m.andar && m.quieto) };
 }
 
-export function creaPeatones({ calles, caminos, aceras = null, edificios, muros, terreno, personas, azar = Math.random }) {
+export function creaPeatones({ calles, caminos, aceras = null, edificios, muros, terreno, personas, altoAcera = () => 0, azar = Math.random }) {
   const aristas = creaCaminos(calles, caminos, indiceEdificios(edificios), indiceMuros(muros), aceras);
   const total = PEATONES.cantidad[CALIDAD.nivel] ?? PEATONES.cantidad.medio;
   const raiz = new THREE.Group();
@@ -400,7 +400,7 @@ export function creaPeatones({ calles, caminos, aceras = null, edificios, muros,
           ag.mezclador.update(ag.pendiente);
           ag.pendiente = 0;
         }
-        ag.objeto.position.set(ag.pos.x, terreno.alturaEn(ag.pos.x, ag.pos.y), ag.pos.y);
+        ag.objeto.position.set(ag.pos.x, terreno.alturaEn(ag.pos.x, ag.pos.y) + (visible ? altoAcera(ag.pos.x, ag.pos.y) : 0), ag.pos.y);
         ag.objeto.rotation.y = ag.rumbo;
         ag.objeto.visible = visible;
         if (ag.malla) ag.malla.castShadow = dJugador < PEATONES.sombraHastaM;

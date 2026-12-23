@@ -130,7 +130,8 @@ def limpia(cfg):
     bpy.context.view_layer.update()
     for o in mallas():
         for m in list(o.modifiers):
-            if m.type == "ARMATURE":
+            # Con los bordes partidos, al reducir triángulos los neumáticos quedaban en tiras (coche43)
+            if m.type == "ARMATURE" or (m.type == "EDGE_SPLIT" and cfg.get("sin_partir_bordes")):
                 o.modifiers.remove(m)
     # Datos únicos por objeto (los modelos instancian mallas) y jerarquía aplanada
     for o in mallas():
@@ -540,6 +541,10 @@ def main():
         informe(mallas())
         jugador = cfg.get("jugador", False)
         arregla_materiales(conf["lado_textura_max"])
+        for m in bpy.data.materials:      # goma que venía sin color (blanca)
+            if any(re.search(p, m.name) for p in cfg.get("goma", [])) and bsdf_de(m):
+                bsdf_de(m).inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1)
+                bsdf_de(m).inputs["Roughness"].default_value = 0.9
 
         datos_ruedas = []
         if jugador:

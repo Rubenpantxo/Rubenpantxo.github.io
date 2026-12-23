@@ -27,7 +27,7 @@
      "pintura": ["CARSKIN"], "fuente": "3DExport (Ford Kuga 2017)"},
     {"id": "coche14", "archivo": "car.obj", "largo_m": 4.74, "girar": 0, "excluir": ["^Plane"], "fuente": "Car (14-car.zip)"},
     {"id": "coche43", "archivo": "202009122216-2.blend", "largo_m": 4.26, "girar": 180, "excluir": ["^Plane", "^Cube"],
-     "un_coche": true, "pintura": ["^CARR$"], "fuente": "Car (43-202009122216-2.zip)"},
+     "un_coche": true, "sin_partir_bordes": true, "goma": ["^Material\\.003$"], "pintura": ["^CARR$"], "fuente": "Car (43-202009122216-2.zip)"},
     {"id": "challenger", "nombre": "Dodge Challenger", "archivo": "Challenger.blend", "largo_m": 5.02, "girar": 0, "jugador": true, "excluir": ["^Plane\\.00[23]$"], "pintura": ["^Material$"],
      "fuente": "Dodge Challenger (89-challenger.zip)"},
     {"id": "bmw", "archivo": "Car/Car.fbx/car.fbx", "largo_m": 4.86, "girar": 0, "pintura": ["^Gray8$"], "fuente": "Car (3vhh1v51xvk0-Car.rar)"},

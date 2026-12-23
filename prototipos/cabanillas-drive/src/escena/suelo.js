@@ -18,10 +18,12 @@ const FUERZA_SOMBRA = 0.55;                 // cuánto oscurece una sombra 3D el
 const LUZ_SOMBRA_PINTADA = [0.035, 0.12];   // luminancia lineal: por debajo, ya es sombra en la foto
 // Tono de cada suelo respecto al color medido en la foto (suelo.json, colores_srgb)
 const AJUSTE = {
-  calzada: 0.44,     // la foto aclara mucho el asfalto: brea gris oscura
+  calzada: 0.4,      // la foto aclara mucho el asfalto: brea gris oscura
   acera: 0.95,       // cemento gris claro
 };
+const GRIS_ASFALTO = 0.8;                   // cuánto se le quita del tono pardo de la foto (0 nada, 1 gris puro)
 const RANGO_BORDILLO_M = 3.0;               // bordillo.png: −3…+3 m (RANGO_BORDILLO_M de 11_suelo.py)
+const SOMBRA_FOTO = 0.6;                    // en móvil: luz que queda donde la foto trae la sombra de una casa
 const ASFALTO_POR_DEFECTO = [86, 85, 82];
 const CEMENTO_POR_DEFECTO = [178, 173, 160];
 
@@ -34,10 +36,21 @@ export const LUZ_SUELO = {
   difuso: { value: 0 },
 };
 
+// Versión de móvil (CALIDAD.detalleSuelo = 'ligero'): una máscara de 1 m/px con todo y un solo grano
+async function cargaLigero(ruta, renderer, meta, cargador) {
+  const [mascara, asfalto] = await Promise.all(['suelo_bajo', 'asfalto'].map((n) => cargador.loadAsync(`${ruta}${n}.png`)));
+  mascara.format = THREE.RGFormat;
+  asfalto.format = THREE.RedFormat;
+  asfalto.wrapS = asfalto.wrapT = THREE.RepeatWrapping;
+  asfalto.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  return { ligero: true, meta, mascara, asfalto };
+}
+
 export async function cargaDetalleSuelo(ruta, renderer) {
   const meta = await fetch(`${ruta}suelo.json`).then((r) => (r.ok ? r.json() : null));
   if (!meta) return null;
   const cargador = new THREE.TextureLoader();
+  if (CALIDAD.detalleSuelo === 'ligero') return cargaLigero(ruta, renderer, meta, cargador);
   const [tipos, direccion, asfalto, baldosa, tierra] = await Promise.all(
     ['tipos', 'direccion', 'asfalto', 'baldosa', 'tierra'].map((n) => cargador.loadAsync(`${ruta}${n}.png`)));
   const anisotropia = renderer.capabilities.getMaxAnisotropy();
@@ -192,6 +205,44 @@ void calculaSuelo(vec3 foto) {
 }
 `;
 
+// La versión de móvil: las mismas tres superficies con dos lecturas del grano, sin ruido calculado.
+// «foto» llega suavizada: en móvil los edificios no dan sombra calculada, así que lo oscuro de la foto
+// (la sombra de las casas) se conserva sobre el asfalto, más tenue y sin manchas negras
+const GLSL_LIGERO = /* glsl */ `
+varying vec3 vMundo;
+uniform sampler2D uMascara, uAsfalto;
+uniform vec4 uZona;
+uniform vec3 uMetros;
+uniform vec3 uColAsfalto, uColAcera;
+vec3 sueloProc = vec3(0.0);
+float pesoProc = 0.0;
+
+void calculaSuelo(vec3 foto) {
+  vec2 uvT = vec2((vMundo.x - uZona.x) / uZona.z, 1.0 - (vMundo.z - uZona.y) / uZona.w);
+  vec2 m = texture2D(uMascara, uvT).rg;
+  float mezcla = (m.g * 255.0 - 128.0) / 127.0;              // > 0 acera, < 0 tierra
+  float d = (m.r * 255.0 - 128.0) / 127.0 * ${RANGO_BORDILLO_M.toFixed(1)};
+  float conAcera = smoothstep(0.02, 0.15, mezcla);
+  float ancho = mix(0.8, 0.08, conAcera);
+  float calzada = smoothstep(-ancho, ancho, d);
+  float acera = clamp(mezcla * 2.0, 0.0, 1.0) * (1.0 - calzada);
+  float tierra = max(-mezcla, 0.0) * (1.0 - calzada) * (1.0 - acera);
+  pesoProc = min(calzada + acera + smoothstep(0.15, 0.6, tierra), 1.0);
+  if (pesoProc <= 0.0) return;
+  vec2 p = vMundo.xz;
+  float fino = texture2D(uAsfalto, p / uMetros.x).r * 2.0 - 1.0;
+  float medio = texture2D(uAsfalto, p.yx / (uMetros.x * 9.3)).r * 2.0 - 1.0;
+  vec3 asf = uColAsfalto * max(1.0 + fino * 1.5 + medio * 0.5, 0.25);
+  asf *= 1.0 + 0.12 * conAcera * (1.0 - smoothstep(0.05, 0.7, d));   // polvo junto al bordillo
+  vec3 cem = uColAcera * (1.0 + fino * 0.35 + medio * 0.25);
+  float luz = dot(foto, vec3(0.2126, 0.7152, 0.0722));
+  float pintada = mix(${SOMBRA_FOTO.toFixed(2)}, 1.0, smoothstep(0.04, 0.2, luz));
+  vec3 tie = max(mix(vec3(luz), foto, 1.35) * vec3(1.03, 0.98, 0.88), 0.0) * (1.0 + fino * 0.9 + medio * 0.6);
+  float t = tierra / max(calzada + acera + tierra, 1e-3);
+  sueloProc = mix(mix(cem, asf, calzada) * pintada, tie, t);
+}
+`;
+
 export function materialSuelo(mapa, nombre, detalle = null) {
   // Lambert negro + emisivo = la foto sin iluminar, pero con los datos de sombras disponibles
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, map: mapa, emissive: 0xffffff, emissiveMap: mapa, name: nombre });
@@ -212,16 +263,21 @@ export function materialSuelo(mapa, nombre, detalle = null) {
     if (detalle) {
       const { meta } = detalle;
       const col = meta.colores_srgb ?? {};
+      const asfalto = colorSuelo(col.calzada ? col.calzada : ASFALTO_POR_DEFECTO, col.calzada ? AJUSTE.calzada : 1);
+      const gris = asfalto.r * 0.2126 + asfalto.g * 0.7152 + asfalto.b * 0.0722;
+      asfalto.lerp(new THREE.Color(gris, gris, gris), GRIS_ASFALTO);
       Object.assign(shader.uniforms, {
-        uTipos: { value: detalle.tipos },
-        uDireccion: { value: detalle.direccion },
         uAsfalto: { value: detalle.asfalto },
-        uBaldosa: { value: detalle.baldosa },
-        uTierra: { value: detalle.tierra },
-        uBordillo: { value: detalle.bordillo },
+        ...(detalle.ligero ? { uMascara: { value: detalle.mascara } } : {
+          uTipos: { value: detalle.tipos },
+          uDireccion: { value: detalle.direccion },
+          uBaldosa: { value: detalle.baldosa },
+          uTierra: { value: detalle.tierra },
+          uBordillo: { value: detalle.bordillo },
+        }),
         uZona: { value: new THREE.Vector4(meta.x0, meta.z0, meta.columnas * meta.paso_m, meta.filas * meta.paso_m) },
         uMetros: { value: new THREE.Vector3(meta.metros_textura.asfalto, meta.metros_textura.baldosa, meta.metros_textura.tierra) },
-        uColAsfalto: { value: colorSuelo(col.calzada ? col.calzada : ASFALTO_POR_DEFECTO, col.calzada ? AJUSTE.calzada : 1) },
+        uColAsfalto: { value: asfalto },
         uColAcera: { value: colorSuelo(col.acera ? col.acera : CEMENTO_POR_DEFECTO, col.acera ? AJUSTE.acera : 1) },
       });
       shader.vertexShader = shader.vertexShader
@@ -233,9 +289,9 @@ export function materialSuelo(mapa, nombre, detalle = null) {
         .replace('#include <common>', `#include <common>
           ${detalle.bordillo ? '#define CON_BORDILLO' : ''}
           ${detalle.ejeConBordillo ? '#define EJE_CON_BORDILLO' : ''}
-          ${GLSL_SUELO}`)
+          ${detalle.ligero ? GLSL_LIGERO : GLSL_SUELO}`)
         // La tierra toma el color de la foto muy suavizado (mip alto): sin lo borroso de cerca
-        .replace('DETALLE_SUELO_COLOR', `calculaSuelo(texture(map, vMapUv, 5.0).rgb);
+        .replace('DETALLE_SUELO_COLOR', `calculaSuelo(texture(map, vMapUv, ${detalle.ligero ? '2.5' : '5.0'}).rgb);
           diffuseColor.rgb = mix(diffuseColor.rgb, sueloProc, pesoProc);`)
         .replace('DETALLE_SUELO_EMISIVO', 'totalEmissiveRadiance = mix(totalEmissiveRadiance, sueloProc, pesoProc);');
       pesoSombra = 'pesoProc';
@@ -255,7 +311,7 @@ export function materialSuelo(mapa, nombre, detalle = null) {
         }
         #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => (detalle ? `suelo_procedural_v3${detalle.bordillo ? '_bordillo' : ''}` : 'suelo_ortofoto_dia');
+  material.customProgramCacheKey = () => (detalle ? `suelo_procedural_v4${detalle.ligero ? '_ligero' : detalle.bordillo ? '_bordillo' : ''}` : 'suelo_ortofoto_dia');
   return material;
 }
 

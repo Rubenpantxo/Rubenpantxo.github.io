@@ -1,10 +1,11 @@
 // Sonido del modo fiestas (F6). Todo sintetizado aquí con Web Audio, sin grabaciones: al entrar
-// se «graban» unos sonidos cortos en un OfflineAudioContext (murmullo de la gente, olé, aplausos,
+// se «graban» (por turnos, una sola vez) unos sonidos cortos en un OfflineAudioContext (murmullo de la gente, olé, aplausos,
 // «¡uy!», cencerros, pezuñas, pisadas en la arena, golpe en la valla y cohete) y luego se tocan
 // cuando hace falta. Los de las vacas y la valla suenan donde ocurren (izquierda, derecha, lejos).
 // M o 🔊 lo quitan y lo ponen; se recuerda en el navegador.
 import { Vector3 } from 'three';
 import { FIESTAS } from '../config/fiestas.js';
+import { turno } from '../juego/turnos.js';
 
 const CLAVE = 'cabanillas.sonido';
 const TASA = 24000;                   // de sobra para estos sonidos y la mitad de trabajo al grabarlos
@@ -233,6 +234,34 @@ const cohete = (ctx, salida, azar) => {
 
 // --------------------------------------------------------------------------------------------
 
+// Se graban de uno en uno, por turnos, para que el juego no se pare; y una sola vez por visita
+const grabados = {};
+let grabando = null;
+function grabaTodo(buffers) {
+  const S = FIESTAS.sonido;
+  const lista = [
+    ['ole', () => graba(2.2, ole, { canales: 2, semilla: 21 })],
+    ['aplauso', () => graba(3.5, aplauso(3.5), { canales: 2, semilla: 41 })],
+    ['uy', () => graba(1.8, uy, { canales: 2, semilla: 31 })],
+    ['pezuna', () => graba(0.2, pezuna, { semilla: 61 })],
+    ['pisada', () => graba(0.15, pisada, { semilla: 71 })],
+    ['golpe', () => graba(0.9, golpeValla, { semilla: 81 })],
+    ['cohete', () => graba(3.2, cohete, { semilla: 91 })],
+    ...S.cencerros.map((hz, i) => ['cencerros', () => graba(1.2, cencerro(hz), { semilla: 50 + i }), i]),
+    ['murmullo', () => graba(8, murmullo(8), { canales: 2, semilla: 11, bucle: 0.6 })],
+  ];
+  grabando ??= (async () => {
+    for (const [nombre, hace, i] of lista) {
+      await turno();
+      const b = await hace();
+      if (i === undefined) buffers[nombre] = b; else (buffers[nombre] ??= [])[i] = b;
+    }
+  })().catch((e) => { grabando = null; throw e; });
+  return grabando;
+}
+// Se puede empezar a grabar antes de entrar (con el juego en marcha)
+export const preparaSonido = () => (typeof OfflineAudioContext === 'undefined' ? Promise.resolve() : grabaTodo(grabados).catch(() => {}));
+
 export function creaSonido() {
   const S = FIESTAS.sonido;
   const Contexto = window.AudioContext ?? window.webkitAudioContext;
@@ -260,20 +289,12 @@ export function creaSonido() {
   for (const ev of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(ev, despierta, { capture: true });
   despierta();
 
-  const buffers = {};
+  const buffers = grabados;
   const direccion = new Vector3();
   let fondo = null;
-  const listo = Promise.all([
-    graba(8, murmullo(8), { canales: 2, semilla: 11, bucle: 0.6 }).then((b) => { buffers.murmullo = b; }),
-    graba(2.2, ole, { canales: 2, semilla: 21 }).then((b) => { buffers.ole = b; }),
-    graba(1.8, uy, { canales: 2, semilla: 31 }).then((b) => { buffers.uy = b; }),
-    graba(3.5, aplauso(3.5), { canales: 2, semilla: 41 }).then((b) => { buffers.aplauso = b; }),
-    ...S.cencerros.map((hz, i) => graba(1.2, cencerro(hz), { semilla: 50 + i }).then((b) => { (buffers.cencerros ??= [])[i] = b; })),
-    graba(0.2, pezuna, { semilla: 61 }).then((b) => { buffers.pezuna = b; }),
-    graba(0.15, pisada, { semilla: 71 }).then((b) => { buffers.pisada = b; }),
-    graba(0.9, golpeValla, { semilla: 81 }).then((b) => { buffers.golpe = b; }),
-    graba(3.2, cohete, { semilla: 91 }).then((b) => { buffers.cohete = b; }),
-  ]).then(() => {
+  let cerrado = false;
+  const listo = grabaTodo(buffers).then(() => {
+    if (cerrado) return false;
     fondo = ctx.createBufferSource();
     fondo.buffer = buffers.murmullo;
     fondo.loop = true;
@@ -354,6 +375,7 @@ export function creaSonido() {
     aplauso(fuerza = 1) { toca('aplauso', buffers.aplauso, { ganancia: S.aplauso * fuerza, tasa: 0.95 + Math.random() * 0.1 }); },
     uy(fuerza = 1) { toca('uy', buffers.uy, { ganancia: S.uy * fuerza, tasa: 0.95 + Math.random() * 0.1 }); },
     libera() {
+      cerrado = true;
       for (const ev of ['pointerdown', 'keydown', 'touchend']) window.removeEventListener(ev, despierta, { capture: true });
       try { fondo?.stop(); } catch { /* ya parado */ }
       ctx.close().catch(() => {});

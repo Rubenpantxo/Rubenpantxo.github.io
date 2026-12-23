@@ -1,0 +1,1 @@
+var e=Promise.resolve();function t(){return e=e.then(()=>new Promise(e=>{setTimeout(e,20)})),e}function n(e){let t=[];return e.add=function(...e){for(let n of e)n.visible&&(n.visible=!1,t.push(n));return Object.getPrototypeOf(this).add.apply(this,e)},()=>{delete e.add;for(let e of t)e.visible=!0}}export{t as n,n as t};

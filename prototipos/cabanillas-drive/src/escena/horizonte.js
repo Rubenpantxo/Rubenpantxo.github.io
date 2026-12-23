@@ -11,6 +11,41 @@ import { compactaLuego } from './compacta.js';
 
 const FALDA_RADIO_M = 15000;
 
+// Calima: del borde de la falda hacia arriba, el color de la niebla se va deshaciendo en el cielo de la
+// foto. Sin ella, desde el aire se veía una franja gris entre los dos. Va con la cámara y en el
+// suelo se apaga
+const CALIMA = { radioM: 9000, bajoGrados: 8, llenaGrados: 0.6, altoGrados: 7, alturaM: [30, 150] };
+function creaCalima() {
+  const lados = 48;
+  const alturas = [[-CALIMA.bajoGrados, 1], [CALIMA.llenaGrados, 1], [CALIMA.altoGrados * 0.35, 0.55], [CALIMA.altoGrados * 0.65, 0.18], [CALIMA.altoGrados, 0]];
+  const pos = []; const col = []; const idx = [];
+  alturas.forEach(([grados, alfa], j) => {
+    for (let i = 0; i <= lados; i++) {
+      const a = (i / lados) * Math.PI * 2;
+      pos.push(Math.cos(a) * CALIMA.radioM, Math.tan(THREE.MathUtils.degToRad(grados)) * CALIMA.radioM, Math.sin(a) * CALIMA.radioM);
+      col.push(1, 1, 1, alfa);
+      if (i && j) { const k = j * (lados + 1) + i; const b = k - lados - 1; idx.push(b - 1, b, k, b - 1, k, k - 1); }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx);
+  const calima = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
+    color: 0xc9d6e3, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true }));
+  calima.name = 'horizonte_calima';
+  calima.userData.sinSombra = true;
+  calima.frustumCulled = false;
+  calima.renderOrder = -1;
+  calima.onBeforeRender = (r, escena, camara) => {
+    const { x, y, z } = camara.position;
+    const k = Math.min(1, (camara.far * 0.9) / CALIMA.radioM);     // siempre dentro de lo que se dibuja
+    calima.matrixWorld.makeScale(k, k, k).setPosition(x, y, z);
+    calima.material.opacity = THREE.MathUtils.smoothstep(y, ...CALIMA.alturaM);
+  };
+  return calima;
+}
+
 export async function cargaHorizonte(ruta, renderer) {
   try {
     const meta = await fetch(`${ruta}horizonte.json`).then((r) => (r.ok ? r.json() : null));
@@ -81,7 +116,7 @@ function creaMalla(meta, alturas, textura, salto) {
   falda.name = 'horizonte_falda';
   falda.position.y = minimo - 25;
   falda.userData.sinSombra = true;
-  malla.add(falda);
+  malla.add(falda, creaCalima());
   trocea(malla, 'horizonte');
   return malla;
 }

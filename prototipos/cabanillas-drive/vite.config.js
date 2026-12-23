@@ -29,6 +29,7 @@ const BINARIOS_COMPRIMIDOS = [
   ['assets/terrain/terrain.u16', 2],
   ['assets/tejados.bin', 2],
   ['assets/horizonte/horizonte.f32', 4],
+  ['assets/osm/aceras_malla.bin', 2],
 ];
 
 function reordenaBytes(bytes, tamano) {

@@ -14,7 +14,7 @@ import { limitaTexturas } from './texturas.js';
 import { enVista, vigila } from './celdas.js';
 import { cargaModelo, conKtx2 } from './ktx2.js';
 import { compactaMateriales } from './compacta.js';
-import { ligera, preparaLigero, sombraLigera, triangulosDe } from './ligero.js';
+import { ligera, preparaLigero, reducida, sombraLigera, triangulosDe } from './ligero.js';
 
 const CANDIDATOS_POR_LARGO = 3; // modelos de largo más parecido entre los que se sortea
 
@@ -22,7 +22,7 @@ export async function cargaModelosCoches(ruta) {
   const respuesta = await fetch(`${ruta}coches.json`);
   if (!respuesta.ok) throw new Error(`No se pudo leer ${ruta}coches.json`);
   const manifiesto = await respuesta.json();
-  await preparaLigero();
+  await preparaLigero(true);
   const cargador = conKtx2(new GLTFLoader());
   cargador.setMeshoptDecoder(MeshoptDecoder);
   const carga = async (archivo, bajo) => {
@@ -33,15 +33,13 @@ export async function cargaModelosCoches(ruta) {
     return gltf.scene;
   };
   const entradas = await Promise.all(Object.entries(manifiesto).map(async ([id, info]) => {
-    const [escena, lejos] = await Promise.all([carga(info.archivo, CALIDAD.ligero ? info.archivo_bajo : null),
-      info.archivo_lejos && !CALIDAD.ligero ? carga(info.archivo_lejos) : null]);
-    return [id, { id, info, escena, lejos }];
+    return [id, { id, info, escena: await carga(info.archivo, CALIDAD.ligero ? info.archivo_bajo : null) }];
   }));
   return Object.fromEntries(entradas);
 }
 
 // Piezas de una escena de modelo con su matriz respecto a la raíz del modelo
-function piezas(modelo, escena = modelo.escena) {
+function piezas({ escena }) {
   const lista = [];
   escena.traverse((o) => {
     if (o.isMesh) lista.push({ malla: o, matriz: o.matrixWorld.clone() });
@@ -53,12 +51,17 @@ function piezas(modelo, escena = modelo.escena) {
 // llevan emisión con textura). «lejos» es la media distancia (null si no hay)
 function plantillaCoche(modelo, texturas) {
   let cerca = unePiezas(piezas(modelo), { texturas });
-  let lejos = modelo.lejos ? unePiezas(piezas(modelo, modelo.lejos), { texturas }) : null;
-  // En calidad baja, con una versión aparte para la sombra, y la de media distancia sale de
-  // simplificar la completa: se ve mejor que el archivo «_lejos»
+  let lejos = null;
+  // La de media distancia sale de simplificar la completa: los archivos «_lejos» (Blender) tienen la
+  // carrocería rota. En calidad baja, además, con una versión aparte para la sombra
+  const total = cerca.reduce((s, p) => s + triangulosDe(p.geometria), 0);
+  if (!CALIDAD.ligero && total > CALIDAD.cocheLejos.triangulos) {
+    lejos = cerca.map((p) => ({ ...p, geometria: reducida(p.geometria, { ...CALIDAD.cocheLejos,
+      triangulos: CALIDAD.cocheLejos.triangulos * (triangulosDe(p.geometria) / total),
+      atributos: ['normal', 'color', p.detalle ? 'aUvDetalle' : 'uv'] }) }));
+  }
   if (CALIDAD.ligero) {
     const { sombraCoche, cocheCerca, cocheLejos } = CALIDAD.ligero;
-    const total = cerca.reduce((s, p) => s + triangulosDe(p.geometria), 0);
     const reparte = (opciones) => cerca.map((p) => {
       const parte = triangulosDe(p.geometria) / total;
       return { ...p, geometria: ligera(p.geometria, { ...opciones, sombra: sombraCoche * parte,

@@ -148,7 +148,7 @@ export async function creaModoAgricultura({ api, escena, fisica, camara, rendere
     ...Object.values(tractores).map((t) => t.modelo.grupo),
     ...Object.values(cosechadoras).map((c) => c.maquina.modelo.grupo),
     ...listaAperos.map((a) => a.objeto),
-  ], turno);
+  ], turno, CALIDAD.ligero?.maquinaria);
   let cosechadora = cosechadoras.cosechadora;
   let combinada = cosechadora.maquina;
   reloj.alCambiarDia((dia, pasados) => riego.alCambiarDia(dia, pasados));

@@ -42,5 +42,5 @@ export const ENTRADAS = [
 export const ENTRADA = {
   radioM: 7,                 // dentro de este radio se puede entrar
   cocheMaxKmh: 12,           // en coche, solo parado o casi
-  marcador: { radioM: 3, altoRotuloM: 6, color: 0xffd54a, giroRad: 0.8 },
+  marcador: { radioM: 3, altoRotuloM: 6, color: 0xffd54a, giroRad: 0.8, distanciaAroM: 200, distanciaRotuloM: 500 },
 };

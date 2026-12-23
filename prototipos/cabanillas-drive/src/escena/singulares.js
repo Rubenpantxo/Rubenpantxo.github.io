@@ -847,10 +847,14 @@ function creaIslote(datos, terreno, fisica) {
   const centroSeñal = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const sueloSeñal = sueloEn(centroSeñal[0], centroSeñal[1]);
   const anchoPlaca = 1.55; const altoPlaca = 0.29;
+  const dorso = new THREE.MeshStandardMaterial({ color: 0x8c8a86, roughness: 0.6, metalness: 0.4 });
   S.placas.forEach((pl, i) => {
     const mat = new THREE.MeshStandardMaterial({ map: texturaPlaca(pl), roughness: 0.5 });
-    const dorso = new THREE.MeshStandardMaterial({ color: 0x8c8a86, roughness: 0.6, metalness: 0.4 });
-    const placa = new THREE.Mesh(new THREE.BoxGeometry(anchoPlaca, altoPlaca, 0.03), [dorso, dorso, dorso, dorso, mat, dorso]);
+    const placa = new THREE.Mesh(new THREE.PlaneGeometry(anchoPlaca, altoPlaca).translate(0, 0, 0.016), mat);
+    const chapa = new THREE.Mesh(new THREE.BoxGeometry(anchoPlaca, altoPlaca, 0.03), dorso);      // se junta con lo fijo
+    chapa.position.set(centroSeñal[0] + mx * 0.06, sueloSeñal + 2.55 - i * (altoPlaca + 0.035), centroSeñal[1] + mz * 0.06);
+    chapa.rotation.y = giro;
+    raiz.add(chapa);
     placa.position.set(centroSeñal[0] + mx * 0.06, sueloSeñal + 2.55 - i * (altoPlaca + 0.035), centroSeñal[1] + mz * 0.06);
     placa.rotation.y = giro;
     raiz.add(placa);

@@ -488,8 +488,46 @@ export function creaEdificios(geojson, aspecto, atlas, rejilla, opciones) {
     return { malla, triangulos, lidar };
   }
 
-  for (const celda of celdas.values()) celda.simple = construye(celda, false);
   const conLod = Boolean(tejados);
+  if (conLod && CALIDAD.celdas?.tipos.edificios) simplesJuntos();
+  else for (const celda of celdas.values()) celda.simple = construye(celda, false);
+
+  // Móvil: los simples de todas las celdas en una sola malla (dos llamadas en vez de dos por celda).
+  // «visible» quita o pone sus trozos (celdas.js)
+  function simplesJuntos() {
+    const chunk = new Chunk();
+    const porciones = [[], []];                    // muros y tejados, como los grupos de Chunk.geometria
+    const cuentas = () => [chunk.muros.pos.length / 3, chunk.tejados.pos.length / 3];
+    for (const celda of celdas.values()) {
+      const antes = cuentas();
+      for (const e of celda.edificios) agregaEdificio(chunk, e, null);
+      cuentas().forEach((n, k) => porciones[k].push({ desde: antes[k], hasta: n, de: celda }));
+      celda.simple = { triangulos: cuentas().reduce((s, n, k) => s + n - antes[k], 0) / 3, lidar: 0 };
+    }
+    const [muros] = cuentas();
+    for (const p of porciones[1]) { p.desde += muros; p.hasta += muros; }
+    const { geometria } = chunk.geometria();
+    const malla = new THREE.Mesh(geometria, [fachada, tejado]);
+    malla.name = 'edificios_simples';
+    malla.receiveShadow = true;
+    malla.userData.sombrasPropias = true;
+    grupo.add(malla);
+    const registro = trocea(malla, 'edificios', { porciones });
+    sueltaVertices(geometria);
+    for (const celda of celdas.values()) {
+      const suyas = malla.userData.lista.filter((c) => c.de === celda);
+      let visible = true;
+      celda.simple.malla = {
+        get visible() { return visible; },
+        set visible(si) {
+          if (si === visible) return;
+          visible = si;
+          for (const c of suyas) c.oculta = !si;
+          registro.hecho = false;
+        },
+      };
+    }
+  }
 
   const distancia2D = (celda, x, z) => {
     const [x0, z0, x1, z1] = celda.caja;

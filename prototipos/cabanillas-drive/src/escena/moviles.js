@@ -3,7 +3,8 @@
 // una llamada para todas las piezas, otra para los cristales y otra para la sombra.
 import * as THREE from 'three';
 import { geometriaFlotante } from './geometria.js';
-import { creaLote, parteSombra, parteVista } from './lotes.js';
+import { ligera, triangulosDe } from './ligero.js';
+import { creaLote, parteSombra, parteVista as parteEntera } from './lotes.js';
 import { conMaterial, materialUnido, seUne } from './piezasUnidas.js';
 
 const ATRIBUTOS = ['position', 'normal', 'aColor', 'aMaterial', 'aEspecular', 'aEmision'];
@@ -24,12 +25,18 @@ export function dibujaJuntos(escena, nombre, raices) {
   for (;;) { const { done, value } = pasos.next(); if (done) return value; }
 }
 // Lo mismo sin parar el juego: «espera» (una función que devuelve una promesa) entre objeto y objeto
-export async function dibujaJuntosSinPrisa(escena, nombre, raices, espera) {
-  const pasos = preparaJuntos(escena, nombre, raices);
+// aligera: { parte, error } de los triángulos que se quedan (CALIDAD.ligero)
+export async function dibujaJuntosSinPrisa(escena, nombre, raices, espera, aligera = null) {
+  const pasos = preparaJuntos(escena, nombre, raices, aligera);
   for (;;) { const { done, value } = pasos.next(); if (done) return value; await espera(); }
 }
 
-function* preparaJuntos(escena, nombre, raices) {
+function* preparaJuntos(escena, nombre, raices, aligera = null) {
+  const parteVista = (g, atributos) => {
+    const entera = parteEntera(g, atributos);
+    if (!aligera || triangulosDe(entera) < 60) return entera;
+    return parteEntera(ligera(entera, { triangulos: triangulosDe(entera) * aligera.parte, error: aligera.error, atributos: ['normal', 'aColor'], sombra: 1 }), atributos);
+  };
   const vista = new Map();
   const sombra = new Map();
   const cristales = new Map();            // huella del material → { material, vista, sombra }

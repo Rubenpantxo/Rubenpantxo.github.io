@@ -11,7 +11,7 @@ texturas de detalle para quitar lo borroso de la ortofoto a ras de suelo.
 
 Requiere 04_osm.py y 08_arboles.py (anchos de calzada).
 
-Salidas: <assets>/suelo/{tipos.png, asfalto.png, baldosa.png, tierra.png, suelo.json}, y con
+Salidas: <assets>/suelo/{tipos.png, bordillo.png, suelo_bajo.png, asfalto.png, baldosa.png, tierra.png, suelo.json}, y con
 calzadas.py: <assets>/osm/aceras.json (peatones) y farolas, árboles, señales y coches aparcados
 apartados de la calzada nueva
 
@@ -166,6 +166,16 @@ def distancia_bordillo(calzada_v, calzada, acera, filas, columnas, origin):
     return np.clip(np.round(128 + 127 * total / RANGO_BORDILLO_M), 0, 255).astype(np.uint8)
 
 
+def mascaras_bajo(salida, tipos):
+    """suelo_bajo.png, para móvil (1 m/px, una sola textura de dos canales): R = distancia al bordillo (como
+    bordillo.png) y G = acera (de 128 a 255) o tierra (de 128 a 0)."""
+    bordillo = np.asarray(Image.open(salida / "bordillo.png"), np.float32)
+    mitad = lambda a: a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2).mean(axis=(1, 3))  # noqa: E731
+    d = mitad(bordillo)
+    juntas = np.dstack([d, 128 + mitad(tipos[:, :, 1]) * 127 / 255 - mitad(tipos[:, :, 2]) * 128 / 255, np.zeros_like(d)])
+    Image.fromarray(np.clip(np.round(juntas), 0, 255).astype(np.uint8)).save(salida / "suelo_bajo.png", optimize=True)
+
+
 def main() -> int:
     config = cargar_config()
     origin = cargar_origin(config)
@@ -198,7 +208,10 @@ def main() -> int:
     def forma_calzada(f):
         cv = variables.get(calzadas.id_osm(f["properties"].get("id")))
         return cv.calzada() if cv else shape(f["geometry"]).buffer(medias.get(f["properties"].get("tipo"), 3.0), cap_style="flat")
-    formas_calzada = [forma_calzada(f) for f in calles if medias.get(f["properties"].get("tipo"), 3.0) > 0]
+    asfaltadas = [f for f in calles if not calzadas.sin_asfaltar(f["properties"].get("id"))]
+    formas_calzada = [forma_calzada(f) for f in asfaltadas if medias.get(f["properties"].get("tipo"), 3.0) > 0]
+    # Las que en la foto son de tierra: suelo de camino, sin bordillo ni acera
+    de_tierra = [forma_calzada(f) for f in calles if calzadas.sin_asfaltar(f["properties"].get("id"))]
     calzada = mascara(formas_calzada)
     # Travesía: en el casco la carretera lleva arcén de aparcamiento a cada lado (coches a 4,6 m
     # del eje, fachadas a ~8 m): calzada hasta MEDIA_TRAVESIA_M y la acera detrás
@@ -206,13 +219,14 @@ def main() -> int:
     calzada |= mascara([g.buffer(MEDIA_TRAVESIA_M, cap_style="flat") for g in travesia]) & casco
     # Acera solo en el casco: fuera, las carreteras y calles van entre campos sin acera
     acera = mascara([shape(f["geometry"]).buffer(medias.get(f["properties"].get("tipo"), 3.0) + ACERA_M)
-                     for f in calles]) & casco
-    acera |= mascara([g.buffer(MEDIA_TRAVESIA_M + ACERA_M) for g in travesia]) & casco
-    acera |= mascara([cv.acera() for cv in variables.values()]) & casco
+                     for f in asfaltadas]) & casco
+    for g in travesia:
+        acera |= mascara([calzadas.franja_travesia(g, MEDIA_TRAVESIA_M, ACERA_M, assets, config, origin).acera()]) & casco
+    acera |= mascara([cv.acera() for i, cv in variables.items() if not calzadas.sin_asfaltar(i)]) & casco
     acera |= mascara([shape(f["geometry"]).buffer(1.5) for f in caminos
                       if f["properties"].get("tipo") in ("footway", "pedestrian", "steps", "cycleway")])
-    acera &= ~calzada
-    tierra = mascara([shape(f["geometry"]).buffer(ANCHO_CAMINO_M / 2) for f in caminos
+    acera &= ~calzada & ~mascara(de_tierra)
+    tierra = mascara(de_tierra + [shape(f["geometry"]).buffer(ANCHO_CAMINO_M / 2) for f in caminos
                       if f["properties"].get("tipo") in ("track", "path")]) & ~calzada & ~acera
     # Fuera de las calles (patios, solares, campos) no hay textura: queda la foto
     tipos = np.dstack([calzada, acera, tierra]).astype(np.float32) * 255
@@ -226,6 +240,7 @@ def main() -> int:
     calzada_v = unary_union(formas_calzada + [g.buffer(MEDIA_TRAVESIA_M, cap_style="flat").intersection(casco_v) for g in travesia])
     Image.fromarray(distancia_bordillo(calzada_v, calzada, acera, filas, columnas, origin)).save(
         salida / "bordillo.png", optimize=True)
+    mascaras_bajo(salida, tipos)
     # Los coches aparcados que quedaban sobre la acera de esas calles pasan a la calzada, y las
     # farolas, árboles y señales que quedan en la calzada nueva, a la acera
     calzadas.recoloca_coches(assets, variables)

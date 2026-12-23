@@ -7,10 +7,11 @@ Todo sale de <raw>/osm_extra/zona.osm (04b_osm_inventario.py) y de elementos.jso
   (primary, primary_link, secondary, tertiary). Bordes continuos en la carretera (primary).
 - Líneas de detención: en cada STOP (continua) o ceda el paso (discontinua), de la mitad de la
   calzada al bordillo del lado de la señal, a la altura del nodo de OSM.
+- Losa de las aceras (aceras_malla.py): de los bordillos a las fachadas.
 - Bordillos: contorno de la calzada de las calles del casco (a menos de 25 m de un edificio del
   Catastro), donde empieza la acera. Las medias calzadas son las del resto del pipeline.
 
-Salida: <assets>/osm/marcas.json (coordenadas locales [x, z])
+Salidas: <assets>/osm/marcas.json (coordenadas locales [x, z]; los bordillos, [x, z, alto]) y aceras_malla.bin/.json
 
 Uso: conda run -n cabdrive python tools/16_marcas_viales.py
 """
@@ -25,6 +26,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, MultiLineString, Point, Polygon, shape
 from shapely.ops import nearest_points, unary_union
 
+import aceras_malla
 import calzadas as calzadas_var
 from comun import cargar_config, cargar_origin, dir_assets, dir_raw
 
@@ -37,6 +39,7 @@ CRUCES_SIN_MARCA = {"unmarked", "no"}
 CON_BADEN = {"primary", "primary_link"}     # pasos de cebra sobreelevados en la travesía
 TRAVESIA = {"primary"}                      # con arcén de aparcamiento en el casco (11_suelo.py)
 MEDIA_TRAVESIA_M = 6.0
+ACERA_SIN_FACHADA_M = 1.8  # como ACERA_M en 11_suelo.py
 DIST_CASCO_M = 25.0
 MIN_PASO_M = 2.0
 LARGO_CEBRA_M = 3.0        # franjas del paso normal (CEBRA.largo en src/escena/marcas.js)
@@ -82,7 +85,8 @@ def main() -> int:
     calles = []
     for v in vias:
         tipo = v["tags"].get("highway")
-        if tipo in MEDIA and tipo != "track" and len(v["refs"]) >= 2:
+        # Las de tierra (calzadas.SIN_ASFALTAR) no llevan pintura, bordillo ni acera
+        if tipo in MEDIA and tipo != "track" and len(v["refs"]) >= 2 and not calzadas_var.sin_asfaltar(v["id"]):
             calles.append({"id": v["id"], "tags": v["tags"], "tipo": tipo, "refs": v["refs"],
                            "linea": LineString([nodos[r] for r in v["refs"]]), "media": MEDIA[tipo]})
     edificios = [shape(f["geometry"]) for f in json.loads((assets / "buildings.geojson").read_text(encoding="utf-8"))["features"]]
@@ -181,14 +185,28 @@ def main() -> int:
     # --- Bordillos: contorno de la calzada del casco
     urbanas = unary_union([z for z, c in zip(calzadas, calles) if c["tipo"] in CON_BORDILLO])
     contorno = urbanas.boundary.intersection(casco).intersection(zona.buffer(-1))
-    bordillos = [coords(l.simplify(0.15), None) for l in lineas(contorno) if l.length > 3]
+    rebajes = aceras_malla.Rebajes(pasos, LARGO_CEBRA_M)
+    bordillos = [aceras_malla.bordillo_con_alto(l.simplify(0.05), rebajes) for l in lineas(contorno) if l.length > 3]
+
+    # --- Losa de las aceras, de esos bordillos a las fachadas
+    tiras = list(variables.values())
+    for c in calles:
+        if c["tipo"] in TRAVESIA and c["linea"].intersects(casco):
+            tiras.append(calzadas_var.franja_travesia(c["linea"], MEDIA_TRAVESIA_M, ACERA_SIN_FACHADA_M, assets, config, origin))
+    otras = [c["linea"].buffer(c["media"] + ACERA_SIN_FACHADA_M, cap_style="flat") for c in calles
+             if c["tipo"] in CON_BORDILLO and c["tipo"] not in TRAVESIA and calzadas_var.id_osm(c["id"]) not in variables]
+    acera = unary_union([cv.acera() for cv in tiras] + otras).intersection(casco).intersection(zona.buffer(-1))
+    de_tierra = unary_union([LineString([nodos[r] for r in v["refs"]]).buffer(3.2) for v in vias
+                             if calzadas_var.sin_asfaltar(v["id"]) and len(v["refs"]) >= 2])
+    acera = acera.difference(unary_union(edificios)).difference(de_tierra)
+    aceras_malla.crea_losa(assets, acera, calzada, tiras, rebajes)
 
     salida = {"sistema": "local: x este, z sur (m)", "fuente": "© colaboradores de OpenStreetMap (ODbL)",
               "pasos": pasos, "ejes": ejes, "bordes": bordes, "detenciones": detenciones, "bordillos": bordillos}
     (assets / "osm" / "marcas.json").write_text(json.dumps(salida, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     largo = lambda ls: sum(LineString(l).length for l in ls)  # noqa: E731
     print(f"Pasos de cebra {len(pasos)} (elevados {sum(1 for p in pasos if p.get('elevado'))}) · ejes {largo(ejes):.0f} m · bordes {largo(bordes):.0f} m · "
-          f"líneas de detención {len(detenciones)} · bordillos {largo(bordillos):.0f} m")
+          f"líneas de detención {len(detenciones)} · bordillos {largo([[p[:2] for p in b] for b in bordillos]):.0f} m")
     return 0
 
 

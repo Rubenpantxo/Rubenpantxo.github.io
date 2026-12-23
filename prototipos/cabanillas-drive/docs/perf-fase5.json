@@ -1,0 +1,13 @@
+{
+  "fecha": "2026-12-23",
+  "como": "60 puntos de las calles, Chrome con la grafica del PC; lo dibujado de verdad en un fotograma. Llamadas y triangulos (miles)",
+  "bajo_horizontal_915x412": {
+    "antes": { "llamadas": { "mediana": 56, "max": 156, "fuera": 11 }, "triangulos": { "mediana": 281, "max": 530, "fuera": 22 } },
+    "ahora": { "llamadas": { "mediana": 45, "max": 77, "fuera": 0 }, "triangulos": { "mediana": 192, "max": 333, "fuera": 0 } } },
+  "bajo_vertical_412x915": {
+    "antes": { "llamadas": { "max": 110, "fuera": 2 }, "triangulos": { "max": 347, "fuera": 0 } },
+    "ahora": { "llamadas": { "mediana": 37, "max": 59, "fuera": 0 }, "triangulos": { "mediana": 121, "max": 248, "fuera": 0 } } },
+  "alto_1920x1080": { "llamadas": { "mediana": 86, "max": 151, "fuera": 0 }, "triangulos": { "mediana": 1826, "max": 2877, "fuera": 8 } },
+  "texturas_bajo_MB": { "ahora": 48.7, "limite": 50 },
+  "entrada_fiestas_cpu_x4_ms": { "antes": { "total": 1276, "paron_mayor": 1010 }, "ahora": { "total": 1544, "paron_mayor": 209 } }
+}

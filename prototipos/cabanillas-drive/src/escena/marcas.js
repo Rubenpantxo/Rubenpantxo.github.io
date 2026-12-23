@@ -206,17 +206,18 @@ function cinta(puntos, ancho, terreno, trozos = null) {
   return g;
 }
 
-// Listón del bordillo: cara de arriba y las dos caras laterales, siguiendo el terreno
-function liston(puntos, terreno) {
+// Listón del bordillo: cara de arriba y las laterales, siguiendo el terreno. Cada punto trae su alto
+// (rebajado en los pasos de cebra). La cara que tapa la acera (altoAcera > 0) no se hace
+function liston(puntos, terreno, altoAcera) {
   const pos = [];
   const { ancho, alto } = BORDILLO;
   const tri = (a, b, c) => pos.push(...a, ...b, ...c);
   for (let i = 0; i < puntos.length - 1; i++) {
-    const [x0, z0] = puntos[i];
-    const [x1, z1] = puntos[i + 1];
+    const [x0, z0, h0 = alto] = puntos[i];
+    const [x1, z1, h1 = alto] = puntos[i + 1];
     const l = Math.hypot(x1 - x0, z1 - z0);
     if (l < 0.02) continue;
-    const n = Math.max(1, Math.ceil(l / 1.5));
+    const n = Math.max(1, Math.ceil(l / 3));
     const nx = (-(z1 - z0) / l) * (ancho / 2);
     const nz = ((x1 - x0) / l) * (ancho / 2);
     for (let k = 0; k < n; k++) {
@@ -225,18 +226,21 @@ function liston(puntos, terreno) {
       const [bx, bz] = p((k + 1) / n);
       const ya = terreno.alturaEn(ax, az);
       const yb = terreno.alturaEn(bx, bz);
+      const ha = h0 + (h1 - h0) * (k / n);
+      const hb = h0 + (h1 - h0) * ((k + 1) / n);
+      const tapada = (s) => altoAcera((ax + bx) / 2 + nx * 4 * s, (az + bz) / 2 + nz * 4 * s) > 0;
       const v = (x, y, z) => [x, y, z];
-      const aI = v(ax - nx, ya + alto, az - nz);
-      const aD = v(ax + nx, ya + alto, az + nz);
-      const bI = v(bx - nx, yb + alto, bz - nz);
-      const bD = v(bx + nx, yb + alto, bz + nz);
+      const aI = v(ax - nx, ya + ha, az - nz);
+      const aD = v(ax + nx, ya + ha, az + nz);
+      const bI = v(bx - nx, yb + hb, bz - nz);
+      const bD = v(bx + nx, yb + hb, bz + nz);
       tri(aI, bD, aD); tri(aI, bI, bD);
       const aIs = v(ax - nx, ya - 0.05, az - nz);
       const bIs = v(bx - nx, yb - 0.05, bz - nz);
       const aDs = v(ax + nx, ya - 0.05, az + nz);
       const bDs = v(bx + nx, yb - 0.05, bz + nz);
-      tri(aIs, bI, aI); tri(aIs, bIs, bI);
-      tri(aDs, aD, bD); tri(aDs, bD, bDs);
+      if (!tapada(-1)) { tri(aIs, bI, aI); tri(aIs, bIs, bI); }
+      if (!tapada(1)) { tri(aDs, aD, bD); tri(aDs, bD, bDs); }
     }
   }
   if (!pos.length) return null;
@@ -246,7 +250,7 @@ function liston(puntos, terreno) {
   return g;
 }
 
-export function creaMarcas(datos, terrenoBase, { mallasTerreno = [], fisica = null } = {}) {
+export function creaMarcas(datos, terrenoBase, { mallasTerreno = [], fisica = null, altoAcera = () => 0 } = {}) {
   const raiz = new THREE.Group();
   raiz.name = 'marcas_viales';
   if (!datos) return { raiz };
@@ -255,10 +259,19 @@ export function creaMarcas(datos, terrenoBase, { mallasTerreno = [], fisica = nu
     .map((p) => ({ x: p.x, z: p.z, dx: p.dx, dz: p.dz, tx: -p.dz, tz: p.dx, largo: p.largo + 0.3 }));
   const altura = creaAlturaBadenes(badenes);
   const terreno = { alturaEn: (x, z) => terrenoBase.alturaEn(x, z) + altura(x, z) };
+  // Los badenes, en una malla por material del terreno (una llamada en vez de una por badén)
+  const porMaterial = new Map();
   for (const b of badenes) {
     const malla = mallaBaden(b, terrenoBase, mallasTerreno, altura);
-    if (malla) raiz.add(malla);
+    if (malla) porMaterial.set(malla.material, [...(porMaterial.get(malla.material) ?? []), malla.geometry]);
     if (fisica?.mundo) colisionBaden(b, terrenoBase, fisica);
+  }
+  for (const [material, geometrias] of porMaterial) {
+    const malla = new THREE.Mesh(mergeGeometries(geometrias), material);
+    malla.name = 'baden';
+    malla.receiveShadow = true;
+    raiz.add(malla);
+    trocea(malla, 'pintura');
   }
   const pintura = badenes.map((b) => marcasBaden(b, terreno));
   for (const eje of datos.ejes ?? []) pintura.push(cinta(eje, RAYA.ancho, terreno, [RAYA.trazo, RAYA.hueco]));
@@ -295,7 +308,7 @@ export function creaMarcas(datos, terrenoBase, { mallasTerreno = [], fisica = nu
     raiz.add(malla);
     trocea(malla, 'pintura');
   }
-  const bordillos = (datos.bordillos ?? []).map((b) => liston(b, terreno)).filter(Boolean);
+  const bordillos = (datos.bordillos ?? []).map((b) => liston(b, terreno, altoAcera)).filter(Boolean);
   if (bordillos.length) {
     const malla = new THREE.Mesh(mergeGeometries(bordillos), new THREE.MeshStandardMaterial({ color: BORDILLO.color, roughness: 0.9 }));
     malla.name = 'bordillos';

@@ -7,8 +7,8 @@ import { CALIDAD } from '../config/calidad.js';
 let simplificador = null;
 
 // Antes de cargar modelos (solo se descarga si hace falta)
-export async function preparaLigero() {
-  if (!CALIDAD.ligero || simplificador) return;
+export async function preparaLigero(siempre = false) {
+  if ((!CALIDAD.ligero && !siempre) || simplificador) return;
   const { MeshoptSimplifier } = await import('meshoptimizer/simplifier');
   await MeshoptSimplifier.ready;
   MeshoptSimplifier.useExperimentalFeatures = true;      // «Permissive»: puede juntar vértices de costura
@@ -69,6 +69,16 @@ export function ligera(geometria, { triangulos = Infinity, error = 0.05, atribut
     : Uint32Array.from({ length: posiciones.length / 3 }, (_, i) => i);
   const vista = simplifica(geometria, indice, posiciones, triangulos, error, atributos);
   return conIndices(geometria, vista, simplifica(geometria, indice, posiciones, sombra, 0.3, []));
+}
+
+// La misma geometría con menos triángulos y sin versión de sombra (coches a media distancia en escritorio)
+export function reducida(geometria, { triangulos, error, atributos }) {
+  if (!simplificador || geometria.groups.length > 1) return geometria;
+  const indice = geometria.index ? Uint32Array.from(geometria.index.array)
+    : Uint32Array.from({ length: geometria.attributes.position.count }, (_, i) => i);
+  const g = geometria.clone();
+  g.setIndex(new THREE.BufferAttribute(simplifica(geometria, indice, enFlotante(geometria.attributes.position), triangulos, error, atributos), 1));
+  return g;
 }
 
 // Copa hecha de tarjetas sueltas: se queda una «parte» de ellas, agrandadas para tapar lo mismo

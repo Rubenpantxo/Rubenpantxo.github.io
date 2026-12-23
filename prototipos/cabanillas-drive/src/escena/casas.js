@@ -513,7 +513,7 @@ function material(clave, color) {
     case 'enfoscado': m = conTex(texEnfoscado(), { color: color ?? '#f1efe9', bumpScale: 0.4, roughness: 0.93 }); break;
     case 'enfoscadoGris': m = conTex(texEnfoscado(), { color: '#b9b5ae', bumpScale: 0.4, roughness: 0.93 }); break;
     case 'enfoscadoCrema': m = conTex(texEnfoscado(), { color: '#e8dfcb', bumpScale: 0.4, roughness: 0.93 }); break;
-    case 'blanco': m = std({ color: '#f3f2ee', roughness: 0.6 }); break;
+    case 'blanco': case 'marcoBlanco': case 'puertaBlanca': m = std({ color: '#f3f2ee', roughness: 0.6 }); break;   // (los dos últimos, detalle: DETALLE_FACHADA)
     case 'ladrilloCrema': m = conTex(texturaLadrillo('#d6bb92', '#e2d9c6'), { bumpScale: 1.0, roughness: 0.88 }); break;
     case 'ladrilloClaro': m = conTex(texturaLadrillo('#e4d6bd', '#eee7d8'), { bumpScale: 0.9, roughness: 0.88 }); break;
     case 'ladrilloRojo': m = conTex(texturaLadrillo('#b8714a', '#d9ccb6'), { bumpScale: 1.0, roughness: 0.88 }); break;
@@ -672,7 +672,7 @@ function placaConHuecos(lote, mat, u0, u1, y0, y1, w, grosor, huecos) {
 function ventana(lote, h, f) {
   const [u0, u1] = h.u; const [y0, y1] = h.y;
   const ancho = u1 - u0; const alto = y1 - y0;
-  const marco = h.marco === 'blanco' ? material('blanco') : h.marco === 'aluminio' ? material('aluminio')
+  const marco = h.marco === 'blanco' ? material('marcoBlanco') : h.marco === 'aluminio' ? material('aluminio')
     : h.marco === 'negro' ? material('negra') : material('marcoMadera');
   const vid = material(h.cortina ? 'vidrioCortina' : 'vidrio');
   lote.caja(vid, u0, u1, y0, y1, f + 0.13, f + 0.14);
@@ -733,7 +733,7 @@ function arcoAbierto(lote, h, f) {
 
 function puerta(lote, h, f) {
   const [u0, u1] = h.u; const [y0, y1] = h.y;
-  const hoja = h.mat === 'blanca' ? material('blanco') : h.mat === 'negra' ? material('negra') : material('puertaMadera');
+  const hoja = h.mat === 'blanca' ? material('puertaBlanca') : h.mat === 'negra' ? material('negra') : material('puertaMadera');
   const hojas = h.hojas ?? 1;
   if (h.cortina) {
     lote.caja(material('puertaMadera'), u0, u1, y0, y1, f + 0.2, f + 0.24);

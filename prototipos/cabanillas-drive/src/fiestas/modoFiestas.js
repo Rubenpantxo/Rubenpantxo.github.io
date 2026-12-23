@@ -14,7 +14,8 @@ import { creaPersonaje } from './personaje.js';
 import { creaMozos, eligeObjetivos } from './mozos.js';
 import { creaPartida } from './partida.js';
 import { creaRecortes } from './recortes.js';
-import { creaSonido } from './sonido.js';
+import { retiene, turno } from '../juego/turnos.js';
+import { creaSonido, preparaSonido } from './sonido.js';
 import { creaCamino, creaVaca } from './vaca.js';
 import { creaVallado } from './vallado.js';
 
@@ -58,7 +59,7 @@ function dentroDe(poligono, x, z) {
   return dentro;
 }
 
-export function creaModoFiestas({ escena, terreno, fisica, personas, ciclo, farolas, peaton, camara, avisa = () => {}, salir = () => {} }) {
+export function creaModoFiestas({ escena, terreno, fisica, personas, ciclo, farolas, peaton, camara, avisa = () => {}, salir = () => {}, compila = null }) {
   const recinto = RECINTO_FIESTAS;
   let vallado = null;
   let ambiente = null;
@@ -101,7 +102,7 @@ export function creaModoFiestas({ escena, terreno, fisica, personas, ciclo, faro
   async function conFundido(accion) {
     velo.style.opacity = '1';
     await espera(FIESTAS.fundidoS);
-    try { accion(); } finally { velo.style.opacity = '0'; }
+    try { await accion(); } finally { velo.style.opacity = '0'; }
   }
 
   // Dónde aparece el jugador: { x, z, guinada } (guiñada 0 = mirando al norte)
@@ -121,15 +122,32 @@ export function creaModoFiestas({ escena, terreno, fisica, personas, ciclo, faro
     return { x: c[0], z: c[1], guinada: mirando(d) };                      // mirando al tablado
   }
 
-  function monta(pedido) {
+  // Con la pantalla en negro y por trozos: lo que se añade no se dibuja hasta que está todo y con los
+  // sombreadores compilados. Antes iba de una vez y el juego se paraba (cerca de un segundo en el móvil)
+  async function monta(pedido) {
+    const ensenya = retiene(escena);
+    try {
+      const nuevo = vallado ? null : {};
+      if (nuevo) {
+        nuevo.vallado = creaVallado(recinto, { terreno, fisica, sombras: CALIDAD.sombras });
+        await turno();
+        nuevo.ambiente = creaAmbiente(recinto, {
+          terreno, fisica, personas, sitiosGradas: nuevo.vallado.sitiosGradas, materiales: nuevo.vallado.materiales, sombras: CALIDAD.sombras,
+        });
+        await turno();
+      }
+      ponFestejo(pedido, nuevo);
+      await turno();
+      try { await compila?.(escena); } catch (e) { console.warn('[fiestas] sin precompilar', e); }
+    } finally { ensenya(); }
+  }
+
+  function ponFestejo(pedido, nuevo) {
     entrada = pedido;
     const { modo: cual, variante } = ENTRADAS[pedido];
     modo = cual;
-    if (!vallado) {
-      vallado = creaVallado(recinto, { terreno, fisica, sombras: CALIDAD.sombras });
-      ambiente = creaAmbiente(recinto, {
-        terreno, fisica, personas, sitiosGradas: vallado.sitiosGradas, materiales: vallado.materiales, sombras: CALIDAD.sombras,
-      });
+    if (nuevo) {
+      ({ vallado, ambiente } = nuevo);
       escena.add(vallado.raiz, ambiente.raiz);
       // Fuera las farolas que caen en el ruedo o en el recorrido (las de las aceras se quedan)
       farolasQuitadas = farolas?.oculta((x, z) => dentroDe(recinto.plaza.ruedo, x, z) || dentroDe(recinto.calle.recorrido, x, z)) ?? 0;
@@ -246,8 +264,9 @@ export function creaModoFiestas({ escena, terreno, fisica, personas, ciclo, faro
   function empieza(pedido) {
     if (cambiando) return Promise.resolve(false);
     cambiando = true;
-    return conFundido(() => {
-      monta(pedido);
+    preparaSonido();
+    return conFundido(async () => {
+      await monta(pedido);
       const s = salida(modo);
       coloca?.(s);
       personaje.reinicia(s.guinada);

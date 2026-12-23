@@ -788,3 +788,14 @@ Estaban en la rama `feat/cabanillas-salto` (commit `e73cef5`, 30-11-2026) y nunc
 - **Patio de la COPE:** tractores y aperos en dos filas, con pasillo; las cosechadoras, al oeste. Con la colocación anterior cuatro de los siete aperos no se podían coger marcha atrás.
 - **No recuperado:** «Ir a…» solo a pie. La versión del 20-12-2026 ya decide a qué sitios se llega andando.
 - **Pruebas:** `tools/prueba_maniobra.mjs` (los siete aperos con la física real, en baja y alta), COPE con tractorista y choques, bien.
+
+## Optimización, Fase 5: aceras, asfalto y móvil dentro de presupuesto (2026-12-23, a petición de Rubén)
+- **Aceras de verdad:** el ancho sale de la ortofoto del PNOA (`tools/aceras_malla.py`, `tools/calzadas.py`): 45 lados de calle medidos, de 0,8 a 3,2 m (mediana 1,7); donde la foto no lo deja ver, el ancho por defecto. Van levantadas (8–13 cm), con colisión, y rebajadas en los 72 pasos de cebra (`src/escena/aceras.js`). 11 calles de OSM que son de tierra pierden asfalto, bordillo y acera. Al nuevo bordillo se han movido 146 coches aparcados, 9 farolas y 3 árboles.
+- **Asfalto:** gris y con textura en todas las calidades; en baja, con una sola máscara de dos canales (`suelo/suelo_bajo.png`) y las sombras de la foto suavizadas.
+- **Móvil en horizontal:** edificios simples en una malla, celdas más pequeñas y menos detalle lejano (`src/config/calidad.js`).
+- **Fiestas:** se montan por turnos, con los sombreadores compilados antes de enseñarlas; los sonidos se graban de uno en uno y una sola vez.
+- **Horizonte:** una calima deshace la niebla en el cielo de la foto; se apaga cerca del suelo.
+- **Coches:** `coche43` recupera los neumáticos (`sin_partir_bordes` y `goma` en `tools/coches.json`). La versión a media distancia de escritorio sale de simplificar la completa; los archivos `_lejos` ya no se cargan.
+- **Medido** (`docs/perf-fase5.json`, 60 puntos): en horizontal, máximo de 156 → 77 llamadas y 530.000 → 333.000 triángulos; en vertical, 110 → 59 y 347.000 → 248.000. Texturas, 48,7 MB (móvil emulado). Parón mayor al entrar en las fiestas con la CPU 4 veces más lenta: 1.010 → 209 ms (la entrada completa pasa de 1,3 a 1,5 s).
+- **Fuera de presupuesto todavía:** en escritorio, 8 de 60 puntos pasan de 2,5 M de triángulos (máximo 2,88 M).
+- **Pruebas:** choques, COPE, maniobra, entradas, salto y los tres festejos, y la nueva `tools/prueba_bordillos.mjs` (subir y bajar de la acera en coche y a pie). **Falta el Xiaomi.**
