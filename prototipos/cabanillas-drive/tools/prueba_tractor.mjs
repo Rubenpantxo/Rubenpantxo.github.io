@@ -23,7 +23,8 @@ mkdirSync(S, { recursive: true });
 const b = await chromium.launch({ channel: process.env.CANAL, args: process.env.GPU === '1' ? ['--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const contexto = await b.newContext(movil
   ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }
-  : { viewport: { width: 1100, height: 620 } });
+  // Sin gráfica, una ventana pequeña: cada fotograma lo pinta el procesador
+  : { viewport: process.env.GPU === '1' ? { width: 1100, height: 620 } : { width: 440, height: 248 } });
 let fallos = 0;
 const comprueba = (ok, texto) => { console.log(`  ${ok ? 'bien ' : 'FALLO'}  ${texto}`); if (!ok) fallos++; };
 const errores = [];

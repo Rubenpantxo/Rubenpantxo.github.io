@@ -809,3 +809,11 @@ Estaban en la rama `feat/cabanillas-salto` (commit `e73cef5`, 30-11-2026) y nunc
 - **Medido** (`docs/perf-fase6.json`): intermedia, máximo de 80 llamadas y 384.000 triángulos, 58 MB de texturas. Pasa algo de los límites de móvil (350.000 y 50 MB), que se siguen cumpliendo en baja.
 - **Pruebas:** nueva `tools/prueba_calidad.mjs`; choques, COPE y entradas en baja; maniobra, salto, aceras y los tres festejos en intermedia.
 - **Pendiente:** 60 FPS durante 5 minutos en el Xiaomi en intermedia (y que la automática le toque bien), y un portátil sin gráfica dedicada.
+
+## Optimización, Fase 7: que no vuelva a empeorar (2026-12-23, a petición de Rubén)
+- **Prueba automática en cada PR** (`.github/workflows/cabanillas.yml`, solo si toca el juego): `tools/prueba_presupuesto.mjs` pasa por 60 puntos en baja (horizontal y vertical), intermedia, media y alta y falla si hay errores o se pasan los límites de `tools/presupuesto.json` (llamadas, triángulos máximos y de mediana, texturas y geometrías). No mide FPS: esos servidores no tienen gráfica. Se carga dibujando de verdad y después solo se cuentan las órdenes de dibujo (`tools/sin_dibujar.mjs`), unos 90 s por calidad.
+- **Límites:** el objetivo donde ya se cumple; donde no, lo medido más un 5 %. Contando la maquinaria de la COPE, la baja llega a 394.000 triángulos y 60 MB de texturas (objetivos 350.000 y 50); la alta, a 3,0 M y 298 MB (2,5 M y 150).
+- **Hasta dónde llega:** un empeoramiento menor del 5 % no salta. Quitar solo el aligerado de los árboles se quedó casi en el límite (418 de 415); con detalle a 160 m y texturas al doble falla con claridad (905 de 415 y 87 MB de 63).
+- **Pruebas del tractor, la cosecha, los vehículos y la maquinaria al día** (COPE libre, parcelas propias, máquinas que se cogen a pie). Conducen hasta llegar, no un número de fotogramas. `GPU=1` usa la gráfica del equipo. Van también en cada PR, con la de choques.
+- **Fallo encontrado y arreglado:** con la cosechadora, el menú de la COPE salía sin descargar la tolva, dejarla ni cambiar de modelo (una condición repetida en `src/hud/menuCope.js`, desde el 2026-12-20).
+- **Visto de paso, sin tocar:** `tools/coches.json` marca 7 coches para conducir, pero el catálogo generado solo tiene el Land Cruiser, así que el selector de coche no sale.

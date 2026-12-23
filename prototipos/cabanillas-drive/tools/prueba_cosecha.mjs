@@ -13,6 +13,7 @@
 // Uso: node tools/prueba_cosecha.mjs <carpeta de capturas> [bajo|medio|alto] [movil]
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { sinDibujar } from './sin_dibujar.mjs';
 const requiere = createRequire(process.env.PLAYWRIGHT_RAIZ ? `${process.env.PLAYWRIGHT_RAIZ}/` : import.meta.url);
 const { chromium } = requiere('playwright');
 const S = process.argv[2];
@@ -24,7 +25,8 @@ mkdirSync(S, { recursive: true });
 const b = await chromium.launch({ channel: process.env.CANAL, args: process.env.GPU === '1' ? ['--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const contexto = await b.newContext(movil
   ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }
-  : { viewport: { width: 1100, height: 620 } });
+  // Sin gráfica, una ventana pequeña: cada fotograma lo pinta el procesador
+  : { viewport: process.env.GPU === '1' ? { width: 1100, height: 620 } : { width: 440, height: 248 } });
 let fallos = 0;
 const comprueba = (ok, texto) => { console.log(`  ${ok ? 'bien ' : 'FALLO'}  ${texto}`); if (!ok) fallos++; };
 const errores = [];
@@ -87,6 +89,9 @@ await p.waitForFunction(() => window.__juego && !document.getElementById('jugar'
 await p.evaluate(() => document.getElementById('jugar').click());
 await p.waitForFunction(() => window.__juego.agricultura, null, { timeout: 120000 });
 await fotogramas(p, 10);
+
+// Sin gráfica no se dibuja (las capturas salen vacías): la pasada entera tardaría media hora
+if (process.env.GPU !== '1') await p.evaluate(sinDibujar);
 
 // --- 1. Arranque
 // Desde el 2026-12-20 solo dan grano, y enseñan su panel, las parcelas registradas a tu nombre en la COPE
