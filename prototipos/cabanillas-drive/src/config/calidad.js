@@ -78,7 +78,7 @@ export const NIVELES = {
     distanciaMaquinaria: 200,
     // Las sombras de los edificios ya están pintadas en la ortofoto (mismo sol): en móvil no se
     // calculan
-    distanciaEdificiosDetalle: 75, celdaEdificios: 160, sombrasEdificios: false,
+    distanciaEdificiosDetalle: 70, celdaEdificios: 160, sombrasEdificios: false,
     terreno: 'assets/cabanillas_bajo.glb', atlasTejados: 'assets/tejados_bajo.ktx2',
     ktx2: true,                 // texturas de archivo comprimidas (src/escena/ktx2.js)
     // Sin esto el móvil se queda sin memoria gráfica y la vista 3D sale en blanco
@@ -101,7 +101,7 @@ export const NIVELES = {
         bordillos: { lado: 50, max: 120, sombraMax: 0 }, aceras: { lado: 50, max: 150 }, pintura: { lado: 50, max: 200 },
         muros: { lado: 50, max: 220 }, vallas: { lado: 50, max: 250 }, postes: { lado: 50, max: 100 },
         farolas: { lado: 50, max: 200 }, mobiliario: { lado: 50, max: 180 }, singulares: { lado: 50, sombraMax: 40 },
-        casas: { lado: 50, sombraMax: 40 }, detalleCasas: { lado: 30, max: 130, sombraMax: 25 }, rejas: { lado: 20, max: 55, sombraMax: 15 },
+        casas: { lado: 50, sombraMax: 40 }, detalleCasas: { lado: 30, max: 110, sombraMax: 25 }, rejas: { lado: 20, max: 46, sombraMax: 12 },
       },
     },
     // Modelos con menos triángulos, hechos al cargar (src/escena/ligero.js). «sombra»: triángulos (o

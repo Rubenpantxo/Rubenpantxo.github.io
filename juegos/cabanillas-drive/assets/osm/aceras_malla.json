@@ -1,0 +1,8 @@
+{
+ "archivo": "aceras_malla.bin",
+ "vertices": 29254,
+ "indices": 82236,
+ "indice_bytes": 2,
+ "escala_xz": 40,
+ "formato": "por vértice Int16 x, z (÷ escala_xz, m), alto (mm sobre el terreno), u, v (cm); luego el índice"
+}
