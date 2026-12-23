@@ -817,3 +817,14 @@ Estaban en la rama `feat/cabanillas-salto` (commit `e73cef5`, 30-11-2026) y nunc
 - **Pruebas del tractor, la cosecha, los vehículos y la maquinaria al día** (COPE libre, parcelas propias, máquinas que se cogen a pie). Conducen hasta llegar, no un número de fotogramas. `GPU=1` usa la gráfica del equipo. Van también en cada PR, con la de choques.
 - **Fallo encontrado y arreglado:** con la cosechadora, el menú de la COPE salía sin descargar la tolva, dejarla ni cambiar de modelo (una condición repetida en `src/hud/menuCope.js`, desde el 2026-12-20).
 - **Visto de paso, sin tocar:** `tools/coches.json` marca 7 coches para conducir, pero el catálogo generado solo tiene el Land Cruiser, así que el selector de coche no sale.
+
+## Paso libre en las calles: aceras, anchos y coches aparcados (2026-12-23, a petición de Rubén)
+
+Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el paso (lo que queda entre fachadas, muros, árboles, farolas y coches) en tramos de 40 m: en 15 de 365 había menos de 3 m, y sin los coches aparcados solo en uno. Las medidas de los coches eran correctas; fallaban la acera y el sitio de los coches.
+
+- **Aceras**: en 10 lados de calle, las filas de coches de la foto aérea estaban sobre lo que se había medido como acera (o separadas de ella). El bordillo se lleva al costado de los coches, de −0,7 a +1,1 m (`ajusta_con_coches`, en `tools/calzadas.py`). Solo donde hay 3 coches o más en ese lado; el resto sigue como estaba.
+- **Coches aparcados**: 265 de los 271 que detectó la foto. 205 quedan paralelos a la calle y pegados al bordillo; se quitan 1 repetido, 1 montado en otro y 4 que cerraban la calle (dejaban menos de 3,2 m). El sitio de la foto se guarda en `foto` y los quitados en `descartados`, así que repetir `11_suelo.py` da lo mismo.
+- **Choque**: la caja de los aparcados es la carrocería (1,9 m como mucho), sin retrovisores.
+- **Resultado**: ningún tramo queda cerrado por coches. El único de menos de 3,2 m es la calle las Eras a la altura de (234, 318), con 2,6 m entre fachada y muro: sale así del Catastro y del LiDAR, y el coche del jugador (1,98 m) pasa.
+- `tools/prueba_paso.py` lo comprueba (20 s): con los coches de antes da 10 fallos; ahora, ninguno. Conducido en el juego por siete calles (las Planas, la Vicera, San Francisco Javier, Bécquer, Bardenas Reales y dos tramos de las Eras): se pasa en todas.
+- `tools/prueba_choques.mjs` ya no elige coches cuyo punto de salida cae encima de otro aparcado.

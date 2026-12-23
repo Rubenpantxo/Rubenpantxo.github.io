@@ -142,6 +142,7 @@ Las colisiones actuales se crean por código con Rapier, no desde nodos del `.gl
 2. El juego arranca en `calidad=alto` y `calidad=bajo` sin errores de consola.
 3. Tabla de antes y después con el mismo recorrido y el mismo equipo.
 4. `tools/prueba_zonas.mjs` (fugas) y `tools/prueba_navegadores.mjs` (Chrome y Edge) en verde.
-5. `tools/prueba_presupuesto.mjs` en verde. En GitHub se repite sola, con las pruebas de choques, vehículos,
+5. Si cambian calles, aceras, farolas o coches aparcados: `tools/prueba_paso.py` en verde (que se pueda pasar).
+6. `tools/prueba_presupuesto.mjs` en verde. En GitHub se repite sola, con las pruebas de choques, vehículos,
    maquinaria, tractor y cosecha.
-6. `PROGRESO.md` actualizado.
+7. `PROGRESO.md` actualizado.

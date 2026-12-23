@@ -55,8 +55,12 @@ MAX_ENSANCHE_M = 5.0          # la calzada no crece más que esto sobre la media
 HUECO_RELLENO_M = 18.0        # huecos sin fachada más cortos: se rellenan con los lados
 PASO_M = 1.0
 ALCANCE_M = 14.0
-MARGEN_COCHE_M = 0.25
+HUECO_BORDILLO_M = 0.12       # de las ruedas al bordillo
+COCHE_ANCHO_M = 1.9           # carrocería, sin retrovisores
 MAX_DESPLAZAMIENTO_M = 2.5
+COCHES_FILA_MIN = 3           # coches de un lado de la calle para fiarse de dónde dejan el bordillo
+CIRCULA_M = 1.0               # en la foto, más separado del bordillo que esto: iba circulando
+PASO_MIN_M = 3.2              # entre coches aparcados enfrente, como poco: un carril
 
 
 def id_osm(valor):
@@ -244,18 +248,18 @@ def calzadas_variables(calles, medias, assets, config, origin):
     geoms = STRtree(obstaculos(assets, config, origin))
     luz = luz_ortofoto(config, origin)
     salida = {}
-    ensanches = []
     medidas = []
     for i, linea, tipo in elegidas:
         ajuste = AJUSTES.get(id_osm(i))
         cv = CalzadaVariable(linea, medias.get(tipo, 3.0), ajuste["acera"] if ajuste else [ACERA_M, ACERA_M], geoms,
                              None if ajuste or sin_asfaltar(i) else luz, origin)
         salida[id_osm(i)] = cv
-        ensanches += [b - cv.media for b in cv.bordillo]
         medidas += [np.median(a) for a, v in zip(cv.ancho, cv.visto) if v >= VER_MIN]
         if ajuste:
             print(f"  calzada variable {ajuste['nombre']}: bordillo {cv.bordillo[0].min():.1f}–{cv.bordillo[0].max():.1f} m (izq.), "
                   f"{cv.bordillo[1].min():.1f}–{cv.bordillo[1].max():.1f} m (der.)")
+    ajusta_con_coches(assets, salida)
+    ensanches = [b - cv.media for cv in salida.values() for b in cv.bordillo]
     ensanche = np.concatenate(ensanches)
     print(f"  calzada variable en {len(salida)} calles: ensanche medio {ensanche.mean():.2f} m por lado "
           f"(máx. {ensanche.max():.1f} m)")
@@ -275,33 +279,156 @@ def franja_travesia(linea, media, acera, assets, config, origin):
     return cv
 
 
+def coches_de_la_foto(datos):
+    """Todos los coches que vio la ortofoto, en su orden y en su sitio de la foto, también los que el juego
+    no pone («descartados»)."""
+    coches = datos["coches"] + datos.pop("descartados", [])
+    for k, c in enumerate(coches):
+        c.setdefault("n", k)
+        c.setdefault("foto", [c["x"], c["z"], c["rumbo"]])
+        c["x"], c["z"], c["rumbo"] = c["foto"]
+    return sorted(coches, key=lambda c: c["n"])
+
+
+def en_linea_con(c, lista):
+    """(calle, lado, distancia al eje, punto de la calle, sentido) de la calle a la que va paralelo el
+    coche, o None."""
+    p = Point(c["x"], c["z"])
+    mejor, cerca = None, 8.0
+    for cv in lista:
+        dist = cv.linea.distance(p)
+        if dist > cerca:
+            continue
+        lado, d, _, i = cv.bordillo_en(c["x"], c["z"])
+        n = cv.normal[i]
+        coseno = math.sin(c["rumbo"]) * n[1] - math.cos(c["rumbo"]) * n[0]
+        if abs(coseno) > math.cos(math.radians(25)):
+            mejor, cerca = (cv, lado, d, i, 1 if coseno > 0 else -1), dist
+    return mejor
+
+
+def ajusta_con_coches(assets, variables):
+    """Los coches en fila dicen dónde está el bordillo: si en un lado de la calle la foto los ve todos
+    metidos en la acera (o separados de ella), la acera medida no es la real (en sombra se confunde con la
+    fachada o con un antejardín) y el bordillo se lleva al costado de los coches."""
+    ruta = assets / "coches_aparcados.json"
+    if not ruta.is_file():
+        return
+    lados = {}
+    lista = [cv for i, cv in variables.items() if i not in AJUSTES]
+    for c in coches_de_la_foto(json.loads(ruta.read_text(encoding="utf-8"))):
+        m = en_linea_con(c, lista)
+        if m:
+            cv, lado, d, i, _ = m
+            falta = d + COCHE_ANCHO_M / 2 + HUECO_BORDILLO_M - cv.bordillo[0 if lado > 0 else 1][i]
+            if -1.3 < falta < 1.8:               # más lejos: circulando, en un vado o en batería
+                lados.setdefault((id(cv), lado), (cv, []))[1].append((i, falta))
+    cambios = []
+    for (_, lado), (cv, medidas) in lados.items():
+        if len(medidas) < COCHES_FILA_MIN:
+            continue
+        k = 0 if lado > 0 else 1
+        general = float(np.median([f for _, f in medidas]))
+        corre = np.full(len(cv.s), general)
+        for i in range(len(cv.s)):
+            cerca = [f for j, f in medidas if abs(cv.s[j] - cv.s[i]) < 30]
+            if len(cerca) >= COCHES_FILA_MIN:
+                corre[i] = np.median(cerca)
+        corre = np.where(np.abs(corre) < 0.25, 0, corre)      # menos que eso es error de la foto
+        corre = ndimage.uniform_filter1d(corre, 15, mode="nearest")
+        # Sin fachada cerca, el ancho de «fachada» es solo el de la acera por defecto: se mueve con el bordillo
+        acera = cv.fachada[k] - cv.bordillo[k]
+        nuevo = np.maximum(cv.bordillo[k] + corre, cv.media * 0.8)
+        nuevo = np.minimum(nuevo, np.maximum(cv.fachada[k] - ACERA_MEDIDA_M[0], cv.bordillo[k]))
+        cambios.append(float(np.median(nuevo - cv.bordillo[k])))
+        cv.bordillo[k] = nuevo
+        cv.ancho[k] = np.minimum(acera, cv.fachada[k] - nuevo)
+    movidos = [c for c in cambios if abs(c) > 0.1]
+    print(f"  bordillo corregido con las filas de coches en {len(movidos)} de {len(cambios)} lados de calle: "
+          f"de {min(movidos, default=0):+.1f} a {max(movidos, default=0):+.1f} m")
+
+
 def recoloca_coches(assets, variables):
-    """Mete en la calzada los coches aparcados que pisaban la acera de esas calles (desplaza el
-    coche hacia el eje hasta MARGEN_COCHE_M del bordillo). Idempotente."""
+    """Aparca en su sitio los coches que vio la ortofoto, siempre desde la posición de la foto («foto»:
+    x, z, rumbo), así que repetirlo da lo mismo aunque cambien las aceras:
+    1. Fuera las detecciones repetidas (dos cajas encima).
+    2. En línea: paralelos a la calle y pegados al bordillo (HUECO_BORDILLO_M). La foto los da con 1–2
+       palmos de error. Los que están lejos del bordillo (más de MAX_DESPLAZAMIENTO_M) no se mueven.
+    3. Paso: si entre un coche y lo que tiene enfrente (otro coche o el bordillo) queda menos de PASO_MIN_M,
+       se quita el que esté más lejos de su bordillo en la foto (circulaba) o, si ninguno, el peor visto."""
     ruta = assets / "coches_aparcados.json"
     if not variables or not ruta.is_file():
         return 0
     datos = json.loads(ruta.read_text(encoding="utf-8"))
+    lista = list(variables.values())
+    todos = coches = coches_de_la_foto(datos)
+
+    def caja(c, ancho=COCHE_ANCHO_M):
+        largo = min(max(c["largo"], 4.1), 5.4)
+        fx, fz = math.sin(c["rumbo"]), math.cos(c["rumbo"])
+        return Polygon([(c["x"] + fx * largo / 2 * a - fz * ancho / 2 * b, c["z"] + fz * largo / 2 * a + fx * ancho / 2 * b)
+                        for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))])
+
+    def sin_montar(coches, parte):
+        """Los coches, del mejor visto al peor, sin los que pisan a otro más de «parte» de su caja."""
+        quedan, cajas = [], []
+        for c in sorted(coches, key=lambda c: -c["confianza"]):
+            p = caja(c)
+            if all(p.intersection(q).area <= parte * p.area for q in cajas):
+                quedan.append(c)
+                cajas.append(p)
+        return quedan
+
+    total = len(coches)
+    coches = sin_montar(coches, 0.25)
+    repetidos = total - len(coches)
     movidos = 0
-    for c in datos["coches"]:
-        for cv in variables.values():
-            if cv.linea.distance(Point(c["x"], c["z"])) > 8:
+    en_linea = []             # (coche, calle, lado, metro de la calle, borde interior, separación en la foto)
+    for c in coches:
+        m = en_linea_con(c, lista)
+        if not m:
+            continue
+        cv, lado, d, i, signo = m
+        n, borde = cv.normal[i], cv.bordillo[0 if lado > 0 else 1][i]
+        separacion = borde - (d + COCHE_ANCHO_M / 2)
+        if abs(separacion) <= MAX_DESPLAZAMIENTO_M:
+            corre = separacion - HUECO_BORDILLO_M
+            c["x"] = round(c["x"] + n[0] * lado * corre, 2)
+            c["z"] = round(c["z"] + n[1] * lado * corre, 2)
+            c["rumbo"] = round(math.atan2(n[1] * signo, -n[0] * signo), 4)
+            d += corre
+            movidos += 1
+        en_linea.append((c, cv, lado, cv.s[i], d - COCHE_ANCHO_M / 2, separacion))
+    fuera = set()
+    for k, (c, cv, lado, s, dentro, sep) in enumerate(en_linea):
+        if id(c) in fuera:
+            continue
+        i = int(np.clip(round(s / (cv.s[1] - cv.s[0])), 0, len(cv.s) - 1))
+        if dentro + cv.bordillo[1 if lado > 0 else 0][i] < PASO_MIN_M:
+            fuera.add(id(c))                                           # él solo ya cierra la calle
+            continue
+        for c2, cv2, lado2, s2, dentro2, sep2 in en_linea[k + 1:]:
+            if cv2 is not cv or lado2 == lado or id(c2) in fuera or abs(s - s2) > (c["largo"] + c2["largo"]) / 2 + 1.5:
                 continue
-            lado, d, borde, i = cv.bordillo_en(c["x"], c["z"])
-            # medio ancho del coche medido a lo ancho de la calle (según su rumbo)
-            n = cv.normal[i]
-            fx, fz = math.sin(c["rumbo"]), math.cos(c["rumbo"])
-            ancho = abs(fx * n[0] + fz * n[1]) * c["largo"] / 2 + abs(-fz * n[0] + fx * n[1]) * c["ancho"] / 2
-            exceso = d + ancho - (borde - MARGEN_COCHE_M)
-            # Arrimado al bordillo (hacia dentro si pisaba la acera, hacia fuera si quedaba
-            # separado). Más de MAX_DESPLAZAMIENTO_M: está en un vado o un patio (o el eje de
-            # OSM va descentrado), o circulando por el centro; se deja donde lo vio la foto
-            if abs(exceso) > 0.02 and abs(exceso) <= MAX_DESPLAZAMIENTO_M and d > ancho:
-                c["x"] = round(c["x"] - n[0] * lado * exceso, 2)
-                c["z"] = round(c["z"] - n[1] * lado * exceso, 2)
-                movidos += 1
+            if dentro + dentro2 < PASO_MIN_M:
+                # Enfrentados y sin paso: el que circulaba, o el peor visto
+                if max(sep, sep2) > CIRCULA_M:
+                    quita = c if sep > sep2 else c2
+                else:
+                    quita = c if c["confianza"] < c2["confianza"] else c2
+                fuera.add(id(quita))
+                if quita is c:
+                    break
+    coches = [c for c in coches if id(c) not in fuera]
+    antes = len(coches)
+    quedan = {id(c) for c in sin_montar(coches, 0.02)}
+    coches = [c for c in coches if id(c) in quedan]
+    puestos = {id(c) for c in coches}
+    datos["coches"] = [c for c in todos if id(c) in puestos]
+    datos["descartados"] = [c for c in todos if id(c) not in puestos]
     ruta.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"  coches aparcados metidos en la calzada: {movidos}")
+    print(f"  coches aparcados: {len(coches)} de {total}; pegados al bordillo {movidos}; fuera {repetidos} repetidos, "
+          f"{len(fuera)} que cerraban el paso y {antes - len(coches)} montados en otro")
     return movidos
 
 

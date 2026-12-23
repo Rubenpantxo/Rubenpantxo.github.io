@@ -286,7 +286,9 @@ function creaCocheGenerico(maximo) {
   return { malla, triangulos: geometria.attributes.position.count / 3 };
 }
 
-// Colisión: una caja fija por coche aparcado (sus medidas reales)
+// Colisión: una caja fija por coche aparcado: la carrocería, sin los retrovisores (con ellos, dos coches
+// enfrentados quitaban hasta 0,8 m de calle)
+const CARROCERIA_MAX_M = 1.9;
 export function colisionaCochesAparcados(fisica, colocados) {
   const { RAPIER, mundo } = fisica;
   const centro = new THREE.Vector3();
@@ -294,7 +296,7 @@ export function colisionaCochesAparcados(fisica, colocados) {
     const { largo, ancho, alto } = c.info;
     centro.set(0, alto / 2, 0).applyQuaternion(c.cuaternion).add(new THREE.Vector3(c.x, c.y, c.z));
     const collider = mundo.createCollider(
-      RAPIER.ColliderDesc.cuboid(ancho / 2, alto / 2, largo / 2)
+      RAPIER.ColliderDesc.cuboid(Math.min(ancho, CARROCERIA_MAX_M) / 2, alto / 2, largo / 2)
         .setTranslation(centro.x, centro.y, centro.z)
         .setRotation({ x: c.cuaternion.x, y: c.cuaternion.y, z: c.cuaternion.z, w: c.cuaternion.w })
         .setFriction(0.6),
