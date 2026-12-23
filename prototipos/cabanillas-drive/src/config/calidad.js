@@ -74,7 +74,7 @@ export const NIVELES = {
     pixelRatioMax: 1,
     sombras: true, mapaSombras: 1024, radioSombras: 50,
     ao: false, aoMediaResolucion: true,
-    distanciaArbolesDetalle: 160, radioHierba: 30,
+    distanciaArbolesDetalle: 55, radioHierba: 30,
     detalleSuelo: 'ligero', lucesFarolas: 0,   // de noche, solo halos y charcos de luz
     distanciaCochesDetalle: 15, distanciaCochesLejos: 40, distanciaCochesMax: 230,
     distanciaMaquinaria: 200,
@@ -89,8 +89,8 @@ export const NIVELES = {
     texturaMax: 512,
     // Texturas que el juego pinta al cargar (src/escena/lienzos.js), en px de lado
     capasCochesPx: 256,
-    capasArbolesPx: 1024,
-    fijos: { capaPx: 512 },     // lado de cada textura de lo fijo (src/escena/fijos.js)
+    capasArbolesPx: 512,
+    fijos: { capaPx: 256 },     // lado de cada textura de lo fijo (src/escena/fijos.js)
     lienzos: { fachadaMax: 256, letreroMitadDesde: 512 },
     // Mallas del pueblo entero: solo se dibujan las celdas que se ven o dan sombra
     // (src/escena/celdas.js). Se rehacen al moverse o girar la cámara esto como mucho. Por tipo:
@@ -113,7 +113,7 @@ export const NIVELES = {
       cocheCerca: { triangulos: 5200, error: 0.01 }, cocheLejos: { triangulos: 2000, error: 0.03 },
       arboles: {
         tronco: { parte: 0.2, error: 0.05, sombra: 0.1 },
-        hojas: { parte: 1, agranda: 0.95 },
+        hojas: { parte: 0.42, agranda: 0.95 },
       },
       maquinaria: { parte: 0.35, error: 0.02 },
       personas: { triangulos: 5000, error: 0.05, sombra: 500 },
