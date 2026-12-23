@@ -2,6 +2,7 @@
 // las cosechadoras se cogen a pie en el patio de la COPE; con uno en el aro, el menú deja cambiar a otro modelo.
 // Uso: node tools/prueba_variantes_maquinaria.mjs [bajo|medio|alto]
 import { createRequire } from 'node:module';
+import { sinDibujar } from './sin_dibujar.mjs';
 const requiere = createRequire(process.env.PLAYWRIGHT_RAIZ ? `${process.env.PLAYWRIGHT_RAIZ}/` : import.meta.url);
 const { chromium } = requiere('playwright');
 const calidad = process.argv[2] ?? 'bajo';
@@ -31,6 +32,9 @@ try {
   await p.waitForFunction(() => window.__juego && !document.getElementById('jugar').hidden, null, { timeout: 300000 });
   await p.evaluate(() => document.getElementById('jugar').click());
   await p.waitForFunction(() => window.__juego.agricultura, null, { timeout: 120000 });
+  // Sin gráfica no se dibuja: con el patio lleno de máquinas, cada fotograma tarda segundos
+  if (process.env.GPU !== '1') await p.evaluate(sinDibujar);
+
   // A pie junto a una máquina del patio, y subir
   const sube = async (id) => {
     await p.evaluate((i) => {
