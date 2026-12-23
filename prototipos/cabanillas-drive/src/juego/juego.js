@@ -281,7 +281,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       if (!fiestas) {
         const { creaModoFiestas } = await import('../fiestas/modoFiestas.js');
         fiestas = creaModoFiestas({ escena, terreno: mundo.terreno, fisica, personas, ciclo, farolas, peaton, camara, avisa,
-          salir: () => saleFiestas() });
+          salir: () => saleFiestas(), compila: (objeto) => render?.compila(objeto) });
       }
       const { NOMBRES_MODO } = await import('../fiestas/modoFiestas.js');
       const entro = await fiestas.entra(modo, (salida) => {
