@@ -188,6 +188,8 @@ export function creaMenuCope() {
           }
           const ayuda = crea('ul', '', caja);
           for (const l of [tactil ? 'Botón de bajar (arriba a la derecha): bajar y subir el apero' : 'Q: bajar y subir el apero',
+            'También se engancha sin menú: marcha atrás, despacio y alineado hacia un apero del patio',
+            tactil ? 'Marcha atrás, arrastra el dedo por la escena para girar la cámara' : 'Marcha atrás, haz clic en la escena y mueve el ratón para girar la cámara',
             'Bájalo dentro de la parcela y avanza: trabaja por donde pasa', 'El arado da la vuelta cada vez que lo levantas, para la pasada de vuelta',
             'La abonadora reparte 12 m; la sembradora (arrastrada) siembra 3 m sobre la tierra preparada', 'Al enganchar la abonadora o la sembradora se llena su tolva',
             'El remolque de grano lo llena la cosechadora con su tubo'])

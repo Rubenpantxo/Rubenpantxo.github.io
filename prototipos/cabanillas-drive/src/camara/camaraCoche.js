@@ -16,6 +16,8 @@ export function creaCamaraCoche(camara, fisica, terreno, cocheInicial) {
   const objetivo = new THREE.Vector3();
   const plano = new THREE.Vector3();
   const desde = new THREE.Vector3();
+  const arriba = new THREE.Vector3(0, 1, 0);
+  let giro = 0;                    // rad que se ha girado la cámara alrededor del vehículo
 
   function aplicaFov(fov) {
     if (camara.fov !== fov) {
@@ -38,9 +40,11 @@ export function creaCamaraCoche(camara, fisica, terreno, cocheInicial) {
     return origen.clone().addScaledVector(dir, util);
   }
 
-  function actualiza(dt) {
+  // miradaX: px que se ha movido el ratón o el dedo; orbita: si ahora se puede girar alrededor
+  function actualiza(dt, miradaX = 0, orbita = false) {
     const e = coche.estado();
     if (modo === 'capo') {
+      giro = 0;
       const c = ajustes.capo;
       aplicaFov(c.fov);
       camara.position.set(...c.posicion).applyQuaternion(e.cuaternion).add(e.posicion);
@@ -56,6 +60,10 @@ export function creaCamaraCoche(camara, fisica, terreno, cocheInicial) {
     plano.copy(e.adelante).setY(0);
     if (plano.lengthSq() < 1e-4) plano.set(0, 0, 1);
     plano.normalize();
+    const p = CAMARA.persecucion;
+    if (orbita) giro = THREE.MathUtils.clamp(giro - miradaX * p.orbitaRadPorPx, -Math.PI, Math.PI);
+    else giro *= Math.exp(-p.orbitaVuelta * dt);
+    plano.applyAxisAngle(arriba, giro);
     deseada.copy(e.posicion).addScaledVector(plano, -c.detras);
     deseada.y += c.altura;
     desde.copy(e.posicion).setY(e.posicion.y + 1.2);
@@ -86,6 +94,7 @@ export function creaCamaraCoche(camara, fisica, terreno, cocheInicial) {
     coche = nuevo;
     ajustes = coche.config?.camara ?? CAMARA;
     iniciada = false;
+    giro = 0;
   }
 
   return { actualiza, cambia, ponVehiculo, get modo() { return modo; } };

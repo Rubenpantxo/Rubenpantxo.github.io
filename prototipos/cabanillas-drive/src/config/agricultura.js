@@ -6,31 +6,31 @@ export const AGRICULTURA = {
   rutaParcelas: 'assets/agricultura/parcelas.json',
   // Parcela de pruebas elegida por Rubén (2026-11-20): 2-700, 0,44 ha de regadío al norte de la COPE
   parcelaPruebas: '2-700',
-  // COPE (Sociedad Cooperativa del Campo San Isidro, parcela urbana 2-1031): sitios del patio, entre
-  // la fachada sur de la nave (z ≈ −24) y la calle San Isidro, lejos de las casetas. [x, z, rumbo°]
-  // (0 = norte, 90 = este). El aro de entrada está en src/config/entradas.js
+  // COPE (Sociedad Cooperativa del Campo San Isidro, parcela urbana 2-1031): tractores y aperos en
+  // filas distintas, con un pasillo para maniobrar marcha atrás. [x, z, rumbo°] (0 = norte, 90 = este).
+  // El aro de entrada está en src/config/entradas.js
   cope: {
     // Los tractores y la cosechadora están siempre aparcados en el patio (Rubén, 2026-12-20: la COPE
     // no es un modo en el que haya que entrar): el modo se carga solo al acercarse a menos de esto
     radioCargaM: 450,
-    sitioTractor: [-306, -10, 180],     // mirando a la calle
+    sitioTractor: [-303, -12, 0],
     sitiosTractores: {
-      tractor: [-306, -10, 180],
-      tractor_fendt_516: [-314, -10, 180],
-      tractor_jd_6r250: [-322, -10, 180],
-      tractor_nh_t7_300: [-330, -10, 180],
-      tractor_case_magnum_400: [-338, -10, 180],
+      tractor: [-303, -12, 0],
+      tractor_fendt_516: [-315, -12, 0],
+      tractor_jd_6r250: [-327, -12, 0],
+      tractor_nh_t7_300: [-339, -12, 0],
+      tractor_case_magnum_400: [-351, -12, 0],
     },
-    sitioCoche: [-291, -4, 180],
-    // Aperos aparcados en el patio cuando no van en el tractor (a más de 9 m de cualquier edificio)
-    sitiosAperos: { arado: [-299, -11, 180], cultivador: [-313, -6, 180], abonadora: [-292, -11, 180], sembradora: [-313, 3, 180],
-      remolque: [-333, -12, 90], arrancadora: [-299, 3, 180], plantadora: [-292, 3, 180] },
-    // A8: la cosechadora, en la parte oeste del patio (libre en la ortofoto), mirando a la calle
-    sitioCosechadora: [-357, -8, 180],
+    sitioCoche: [-290, -12, 180],
+    // Los aperos quedan en una fila separada; hay espacio entre ellos para elegir cualquiera al maniobrar.
+    sitiosAperos: { arado: [-296, -5, 0], cultivador: [-309, -5, 0], abonadora: [-322, -5, 0], sembradora: [-335, -5, 0],
+      remolque: [-348, -5, 0], arrancadora: [-361, -5, 0], plantadora: [-374, -5, 0] },
+    // A8: las cosechadoras, espaciadas al oeste para dejar libre el pasillo de los aperos.
+    sitioCosechadora: [-389, -10, 180],
     sitiosCosechadoras: {
-      cosechadora: [-357, -8, 180],
-      cosechadora_nh_cx790: [-371, -8, 180],
-      cosechadora_claas_lexion7700: [-387, -8, 180],
+      cosechadora: [-389, -10, 180],
+      cosechadora_nh_cx790: [-407, -10, 180],
+      cosechadora_claas_lexion7700: [-427, -10, 180],
     },
   },
   // Subcontratar el trabajo de una parcela propia (Rubén, 2026-12-20): un tractorista (bot) hace la

@@ -378,7 +378,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
 
   // Con ratón: clic sobre la escena para capturar el puntero y mirar alrededor andando
   renderer.domElement.addEventListener('click', (ev) => {
-    if ((aPie || enSalto()) && !pausado && ev.pointerType !== 'touch' && document.pointerLockElement !== renderer.domElement) {
+    if ((aPie || enSalto() || agricultura?.llevaTractor) && !pausado && ev.pointerType !== 'touch' && document.pointerLockElement !== renderer.domElement) {
       renderer.domElement.requestPointerLock?.();
     }
   });
@@ -709,7 +709,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
       peaton.mira(mirada.dx, mirada.dy, mandos.giro, dt);
       peaton.colocaCamara(camara);
     } else {
-      camaraCoche.actualiza(dt);
+      camaraCoche.actualiza(dt, mirada.dx, Boolean(agricultura?.llevaTractor && e.velocidadKmh < -0.5));
     }
     arboles.avanza(dt);
     hierba.avanza(dt);

@@ -108,10 +108,10 @@ while (t < 2400) {
   }
   if (!e.bot) break;
 }
-const fin = await p.evaluate(() => {
+const fin = await p.evaluate(async () => { const { AGRICULTURA } = await import('/src/config/agricultura.js'); const [sx, sz] = AGRICULTURA.cope.sitioTractor;
   const a = window.__juego.agricultura; const q = a.labranza.parcelas.get('2-700').recuento();
   const pos = a.tractores.tractor.estado().posicion;
-  return { bot: Boolean(a.bot), gradeado: q.gradeado, dCope: Math.hypot(pos.x + 306, pos.z + 10), aviso: window.__juego.ultimoAviso };
+  return { bot: Boolean(a.bot), gradeado: q.gradeado, dCope: Math.hypot(pos.x - sx, pos.z - sz), aviso: window.__juego.ultimoAviso };
 });
 comprueba(!fin.bot && fin.gradeado > 85, `acabado en ${t} s de juego: cultivado el ${fin.gradeado.toFixed(1)} % (${((Date.now() - t0) / 1000).toFixed(0)} s de prueba)`);
 comprueba(fin.dCope < 3, `el tractor está otra vez en la COPE (a ${fin.dCope.toFixed(1)} m de su sitio) · «${fin.aviso}»`);
