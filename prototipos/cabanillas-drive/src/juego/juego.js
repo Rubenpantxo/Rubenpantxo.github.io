@@ -20,6 +20,7 @@ import { cargaMuros, creaMuros } from '../escena/muros.js';
 import { cargaElementos, creaElementos } from '../escena/elementos.js';
 import { avanzaAgua, creaCanal } from '../escena/agua.js';
 import { cargaMarcas, creaMarcas } from '../escena/marcas.js';
+import { cargaAceras, creaAceras } from '../escena/aceras.js';
 import { cargaFarolas, creaFarolas } from '../escena/farolas.js';
 import { creaSingulares, sinArbolesSustituidos, sinMurosSustituidos } from '../escena/singulares.js';
 import { DETALLES_CASAS, creaCasas, tipoCasas } from '../escena/casas.js';
@@ -55,7 +56,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   ui.estado.textContent = 'Cargando Cabanillas…';
   creaReflejos(renderer, escena);
   await preparaKtx2(renderer);
-  const [mundo, geoCalles, modelosCoches, aparcados, modelosArboles, datosArboles, vegetacion, geoPoi, geoCaminos, murosLidar, personas, datosElementos, modelosSalto, horizonte, datosAceras] = await Promise.all([
+  const [mundo, geoCalles, modelosCoches, aparcados, modelosArboles, datosArboles, vegetacion, geoPoi, geoCaminos, murosLidar, personas, datosElementos, modelosSalto, horizonte, datosAceras, mallaAceras] = await Promise.all([
     cargaMundo(renderer, ESCENA, {
       alProgresar: (f) => { ui.estado.textContent = `Cargando escena… ${Math.round(f * 100)} %`; },
     }),
@@ -73,6 +74,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     cargaModelosSalto(),                       // avión y mochila-paracaídas (nunca falla: null si no están)
     cargaHorizonte(ESCENA.rutaHorizonte, renderer),      // relieve y ortofoto de alrededor (null si no está)
     cargaGeoJSON(ESCENA.rutaAceras).catch(() => null),   // dónde va la acera de cada calle (peatones)
+    cargaAceras(ESCENA.rutaMallaAceras),
   ]);
   terminaKtx2();
   let modeloInicialId = VEHICULO.modelo;
@@ -105,8 +107,10 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   const canal = creaCanal(await cargaGeoJSON(ESCENA.rutaAgua).catch(() => null), mundo.terreno);
   escena.add(canal);
   hierba.ponExclusion(canal.userData.bajoAgua);
+  const aceras = creaAceras(mallaAceras, mundo.terreno, fisica);
+  escena.add(aceras.raiz);
   const marcas = creaMarcas(await cargaMarcas(ESCENA.rutaMarcas), mundo.terreno,
-    { mallasTerreno: mundo.mallasTerreno, fisica });
+    { mallasTerreno: mundo.mallasTerreno, fisica, altoAcera: aceras.altoEn });
   escena.add(marcas.raiz);
   const singulares = creaSingulares(mundo.terreno, fisica);
   escena.add(singulares);
@@ -119,6 +123,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     { raiz: casas, tipo: tipoCasas }, { raiz: singulares, tipo: opaca('singulares') },
     { raiz: elementos.raiz, tipo: opaca('mobiliario') }, { raiz: farolas.raiz, tipo: opaca('farolas') },
     { raiz: marcas.raiz, tipo: (m) => (m.name === 'bordillos' ? 'bordillos' : null) },
+    { raiz: aceras.raiz, tipo: () => 'aceras' },
     { raiz: muros.raiz, tipo: (m) => (m.name === 'muros_postes' ? 'postes' : null) },
   ]);
   escena.add(fijos.raiz);
@@ -141,6 +146,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   const peaton = creaPeaton(fisica, mundo.terreno);
   const peatones = creaPeatones({
     calles: geoCalles, caminos: geoCaminos, aceras: datosAceras, edificios: mundo.geoEdificios, muros: datosMuros, terreno: mundo.terreno, personas,
+    altoAcera: aceras.altoEn,
   });
   escena.add(peatones.raiz);
   let obstaculosPeatones = [];

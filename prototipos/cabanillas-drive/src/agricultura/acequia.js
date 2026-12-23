@@ -4,6 +4,7 @@
 // corriendo dentro (de la cabecera hacia abajo). En cada boquera, una tajadera (compuerta de chapa
 // con su husillo y su volante) que sube al abrirla, y el chorro que cae de la acequia a la parcela.
 import * as THREE from 'three';
+import { dejaDeVigilar, enVista, vigila } from '../escena/celdas.js';
 import { AGRICULTURA } from '../config/agricultura.js';
 import { materialAgua } from '../escena/agua.js';
 
@@ -158,6 +159,7 @@ export function creaAcequia(datos, terreno) {
     caja(0.06, 1.5, 0.06, CHAPA, 0.55, 0.65, -0.1);
     caja(0.32, 0.32, 0.02, SENAL, 0.55, 1.35, -0.08);
     raiz.add(grupo);
+    const vigilancia = vigila(() => { grupo.visible = enVista(grupo.position, 1.6, 250); });   // de lejos no se distingue
     // Chorro de la acequia a la parcela (se ve con la tajadera abierta)
     const ini = new THREE.Vector3(c.x + nx * (w + p + 0.05), y0 + 0.06, c.z + nz * (w + p + 0.05));
     const fin = new THREE.Vector3(x, terreno.alturaEn(x, z) + 0.03, z);
@@ -188,7 +190,7 @@ export function creaAcequia(datos, terreno) {
     chorro.visible = false;
     raiz.add(chorro);
     return {
-      indice, nombre: `B${indice + 1}`, x: grupo.position.x, z: grupo.position.z, compuerta, chorro,
+      indice, nombre: `B${indice + 1}`, x: grupo.position.x, z: grupo.position.z, compuerta, chorro, vigilancia,
       abierta: 0,          // 0…1 (animación)
       objetivo: 0,
     };
@@ -207,6 +209,7 @@ export function creaAcequia(datos, terreno) {
       }
     },
     libera() {
+      for (const t of tajaderas) dejaDeVigilar(t.vigilancia);
       raiz.removeFromParent();
       raiz.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
       agua.material.dispose();

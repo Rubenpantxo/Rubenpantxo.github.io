@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { ENTRADA, ENTRADAS } from '../config/entradas.js';
 import { rotulo } from '../escena/carteles.js';
+import { enVista, vigila } from '../escena/celdas.js';
 
 export function creaEntradas({ terreno, lista = ENTRADAS }) {
   const M = ENTRADA.marcador;
@@ -26,6 +27,11 @@ export function creaEntradas({ terreno, lista = ENTRADAS }) {
     cartel.position.y = M.altoRotuloM;
     grupo.add(anillo, cartel);
     raiz.add(grupo);
+    // De lejos no se distinguen: no se dibujan
+    vigila(() => {
+      anillo.visible = enVista(grupo.position, M.radioM, M.distanciaAroM);
+      cartel.visible = enVista(grupo.position, M.altoRotuloM + 4, M.distanciaRotuloM);
+    });
     return { e, grupo, anillo, cartel };
   });
   let t = 0;

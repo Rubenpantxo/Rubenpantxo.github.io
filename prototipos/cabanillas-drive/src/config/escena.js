@@ -5,6 +5,7 @@ export const ESCENA = {
   rutaCalles: 'assets/osm/calles.geojson',
   rutaCaminos: 'assets/osm/caminos.geojson',
   rutaAceras: 'assets/osm/aceras.json',          // centro de la acera de cada calle (tools/11_suelo.py)
+  rutaMallaAceras: 'assets/osm/',                // losa de las aceras (tools/aceras_malla.py)
   rutaAgua: 'assets/osm/agua.geojson',
   rutaMarcas: 'assets/osm/marcas.json',
   rutaFarolas: 'assets/farolas.json',
@@ -47,3 +48,6 @@ export const ESCENA = {
   // Sol si falta assets/sol.json (acimut desde el norte, horario). Intensidad siempre de aquí.
   sol: { elevacionGrados: 60, acimutGrados: 200, intensidad: 2.4 },
 };
+
+// Losa de las aceras (src/escena/aceras.js): cemento con una junta cada juntaM a lo largo de la calle
+export const ACERA = { color: 0xa39c8c, juntaM: 1.5, losasPorTextura: 2 };

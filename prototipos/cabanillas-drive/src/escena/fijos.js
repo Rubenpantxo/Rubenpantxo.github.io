@@ -289,6 +289,7 @@ export function juntaFijos(renderer, grupos) {
   malla.receiveShadow = true;
   malla.frustumCulled = false;                       // ya lo hacen las celdas
   const registro = atiendeCeldas(malla, () => [celdas]);
+  malla.userData.lista = celdas;                     // para medir qué se dibuja (telemetría y pruebas)
   sueltaVertices(geometria);
 
   const apagadas = new Set();                        // lo quitado con ponInstancia (farolas)

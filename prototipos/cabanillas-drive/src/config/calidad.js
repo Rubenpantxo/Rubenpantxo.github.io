@@ -31,7 +31,7 @@ export const NIVELES = {
     celdas: {
       movimientoM: 8, giroGrados: 20, msPorFotograma: 1,
       tipos: {
-        bordillos: { lado: 60 }, pintura: { lado: 60 }, muros: { lado: 60 }, vallas: { lado: 60 }, postes: { lado: 60 },
+        bordillos: { lado: 60 }, aceras: { lado: 60 }, pintura: { lado: 60 }, muros: { lado: 60 }, vallas: { lado: 60 }, postes: { lado: 60 },
         farolas: { lado: 60 }, mobiliario: { lado: 60 }, singulares: { lado: 60 },
         casas: { lado: 60 }, detalleCasas: { lado: 60 }, rejas: { lado: 60 },
       },
@@ -57,7 +57,7 @@ export const NIVELES = {
     celdas: {
       movimientoM: 8, giroGrados: 20, msPorFotograma: 1,
       tipos: {
-        bordillos: { lado: 60 }, pintura: { lado: 60 }, muros: { lado: 60 }, vallas: { lado: 60 }, postes: { lado: 60 },
+        bordillos: { lado: 60 }, aceras: { lado: 60 }, pintura: { lado: 60 }, muros: { lado: 60 }, vallas: { lado: 60 }, postes: { lado: 60 },
         farolas: { lado: 60 }, mobiliario: { lado: 60 }, singulares: { lado: 60 },
         casas: { lado: 60 }, detalleCasas: { lado: 60 }, rejas: { lado: 60 },
       },
@@ -71,12 +71,12 @@ export const NIVELES = {
     sombras: true, mapaSombras: 1024, radioSombras: 50,
     ao: false, aoMediaResolucion: true,
     distanciaArbolesDetalle: 55, radioHierba: 30,
-    detalleSuelo: false, lucesFarolas: 0,   // de noche, solo halos y charcos de luz
-    distanciaCochesDetalle: 15, distanciaCochesLejos: 40, distanciaCochesMax: 350,
+    detalleSuelo: 'ligero', lucesFarolas: 0,   // de noche, solo halos y charcos de luz
+    distanciaCochesDetalle: 15, distanciaCochesLejos: 40, distanciaCochesMax: 230,
     distanciaMaquinaria: 200,
     // Las sombras de los edificios ya están pintadas en la ortofoto (mismo sol): en móvil no se
     // calculan
-    distanciaEdificiosDetalle: 160, sombrasEdificios: false,
+    distanciaEdificiosDetalle: 75, celdaEdificios: 160, sombrasEdificios: false,
     terreno: 'assets/cabanillas_bajo.glb', atlasTejados: 'assets/tejados_bajo.ktx2',
     ktx2: true,                 // texturas de archivo comprimidas (src/escena/ktx2.js)
     // Sin esto el móvil se queda sin memoria gráfica y la vista 3D sale en blanco
@@ -95,22 +95,23 @@ export const NIVELES = {
     celdas: {
       movimientoM: 5, giroGrados: 15, msPorFotograma: 1,
       tipos: {
-        terreno: { lado: 60, lejos: 60 }, horizonte: { lado: 500 }, edificios: { lado: 60 },
-        bordillos: { lado: 50, max: 120 }, pintura: { lado: 50, max: 250 },
-        muros: { lado: 50, max: 400 }, vallas: { lado: 50, max: 250 }, postes: { lado: 50, max: 100 },
-        farolas: { lado: 50, max: 250 }, mobiliario: { lado: 50, max: 250 }, singulares: { lado: 50 },
-        casas: { lado: 50 }, detalleCasas: { lado: 50, max: 300 }, rejas: { lado: 50, max: 100, sombraMax: 25 },
+        terreno: { lado: 60, lejos: 60 }, horizonte: { lado: 400, max: 1400 }, edificios: { lado: 60 },
+        bordillos: { lado: 50, max: 120, sombraMax: 0 }, aceras: { lado: 50, max: 150 }, pintura: { lado: 50, max: 200 },
+        muros: { lado: 50, max: 220 }, vallas: { lado: 50, max: 250 }, postes: { lado: 50, max: 100 },
+        farolas: { lado: 50, max: 200 }, mobiliario: { lado: 50, max: 180 }, singulares: { lado: 50, sombraMax: 40 },
+        casas: { lado: 50, sombraMax: 40 }, detalleCasas: { lado: 30, max: 130, sombraMax: 25 }, rejas: { lado: 20, max: 55, sombraMax: 15 },
       },
     },
     // Modelos con menos triángulos, hechos al cargar (src/escena/ligero.js). «sombra»: triángulos (o
     // parte de ellos) de la versión que solo se usa para la sombra
     ligero: {
       sombraCoche: 500, sombraJugador: 0.1,
-      cocheCerca: { triangulos: 6500, error: 0.01 }, cocheLejos: { triangulos: 2600, error: 0.03 },
+      cocheCerca: { triangulos: 5500, error: 0.01 }, cocheLejos: { triangulos: 2200, error: 0.03 },
       arboles: {
         tronco: { parte: 0.2, error: 0.05, sombra: 0.1 },
         hojas: { parte: 0.42, agranda: 0.95 },
       },
+      maquinaria: { parte: 0.35, error: 0.02 },
       personas: { triangulos: 5000, error: 0.05, sombra: 500 },
     },
     niebla: { cerca: 450, lejos: 1300 }, camaraLejos: 1400, descargaEstimadaMB: 28,

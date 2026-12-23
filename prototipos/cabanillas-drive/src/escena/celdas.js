@@ -168,8 +168,9 @@ function posicionesMundo(malla) {
 
 // Una malla fija del mundo pasa a dibujar solo sus celdas útiles. tipo: su entrada en
 // CALIDAD.celdas.tipos → { lado, max, sombraMax } (m). indiceLejos: índice simplificado de los mismos
-// vértices, para cuando la malla entera queda a más de «lejos» metros
-export function trocea(malla, tipo, { indiceLejos = null } = {}) {
+// vértices, para cuando la malla entera queda a más de «lejos» metros. porciones: por grupo de la
+// geometría, [{ desde, hasta, de }] (índices) que no se mezclan en una celda; «de» queda en celda.de
+export function trocea(malla, tipo, { indiceLejos = null, porciones = null } = {}) {
   const ajuste = AJUSTES?.tipos[tipo];
   if (!ajuste || malla.userData.celdas) return null;
   const { lado, lejos = Infinity } = ajuste;
@@ -181,7 +182,11 @@ export function trocea(malla, tipo, { indiceLejos = null } = {}) {
   const indice = g.index?.array ?? Uint32Array.from({ length: vertices }, (_, i) => i);
   const posiciones = posicionesMundo(malla);
   const partes = g.groups.length ? g.groups : [{ start: 0, count: indice.length }];
-  const cerca = partes.map((p) => parteEnCeldas(posiciones, indice, p.start, Math.min(p.start + p.count, indice.length), lado, Tipo));
+  const cerca = porciones ? porciones.map((lista) => lista.flatMap(({ desde, hasta, de }) => {
+    const suyas = parteEnCeldas(posiciones, indice, desde, hasta, lado, Tipo);
+    for (const c of suyas) c.de = de;
+    return suyas;
+  })) : partes.map((p) => parteEnCeldas(posiciones, indice, p.start, Math.min(p.start + p.count, indice.length), lado, Tipo));
   const deLejos = indiceLejos ? [parteEnCeldas(posiciones, indiceLejos, 0, indiceLejos.length, lado, Tipo)] : null;
   const caja = deLejos ? new THREE.Box3().setFromArray(posiciones) : null;
   for (const c of [...cerca, ...(deLejos ?? [])].flat()) ponLimites(c, ajuste);
@@ -191,6 +196,7 @@ export function trocea(malla, tipo, { indiceLejos = null } = {}) {
   let puestos = 0;
   for (const c of cerca.flat()) { atributo.array.set(c.indices, puestos); puestos += c.indices.length; }
   g.setIndex(atributo);
+  malla.userData.lista = cerca.flat();
   return atiendeCeldas(malla, () => (deLejos && !(caja.distanceToPoint(vista.posicion) < lejos) ? deLejos : cerca));
 }
 
