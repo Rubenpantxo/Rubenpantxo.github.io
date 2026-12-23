@@ -50,7 +50,7 @@ async function recorre(puntos) {
       iguales = Math.abs(c[1] - antes[1]) < 4000 ? iguales + 1 : 0;
       antes = c;
     } while ((iguales < 4 || performance.now() - t0 < 700) && performance.now() - t0 < 12000);
-    return { i, x: Math.round(n.x), z: Math.round(n.z), llamadas: c[0], miles: Math.round(c[1] / 1000) };
+    return { i, x: Math.round(n.x), z: Math.round(n.z), llamadas: c[0], miles: Math.round(c[1] / 1000), geometriasMB: window.__memoriaGpu().buferesMB };
   };
   for (let i = 0; i < puntos; i++) salida.push(await enPunto(i));
   // Los ocho peores, otra vez: el máximo depende de que la gente y los coches de la zona hayan acabado de llegar
@@ -76,6 +76,16 @@ async function mide(nombre) {
     p.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
     p.on('response', (r) => { if (r.status() >= 400 && !/\.shz|favicon/.test(r.url())) errores.push(`${r.status()} ${r.url()}`); });
     await p.addInitScript(cuentaMemoria);
+    // El mismo azar siempre (peatones y demás), para que dos pasadas se parezcan
+    await p.addInitScript(() => {
+      let a = 7;
+      Math.random = () => {
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    });
     const t0 = Date.now();
     await p.goto(`http://localhost:${process.env.PUERTO ?? '5173'}/?salto=0&personaje=0&calidad=${L.calidad}`);
     await p.waitForFunction(() => window.__juego && !document.getElementById('jugar-calle').hidden, null, { timeout: 300000 });
@@ -85,14 +95,15 @@ async function mide(nombre) {
     await p.evaluate(sinDibujar);        // ya se ha dibujado de verdad, y comprobado los sombreadores, al cargar
     const r = await p.evaluate(recorre, PUNTOS);
     const peor = (k) => r.puntos.reduce((a, q) => (q[k] > a[k] ? q : a));
-    const mediana = r.puntos.map((q) => q.miles).sort((a, q) => a - q)[PUNTOS / 2];
+    const mediana = (k) => r.puntos.map((q) => q[k]).sort((a, q) => a - q)[PUNTOS / 2];
     const sitio = (q) => `en ${q.x}, ${q.z}`;
     const filas = [
       ['Llamadas de dibujo', peor('llamadas').llamadas, L.llamadas, sitio(peor('llamadas'))],
       ['Triángulos, máximo (miles)', peor('miles').miles, L.milesTriangulos, sitio(peor('miles'))],
-      ['Triángulos, mediana (miles)', mediana, L.milesTriangulosMediana, ''],
+      ['Triángulos, mediana (miles)', mediana('miles'), L.milesTriangulosMediana, ''],
       ['Texturas (MB)', r.memoria.texturasMB, L.texturasMB, ''],
-      ['Geometrías (MB)', r.memoria.buferesMB, L.geometriasMB, ''],
+      // Sube y baja según se rehacen las celdas: la mediana del recorrido, no la de un instante
+      ['Geometrías, mediana (MB)', mediana('geometriasMB'), L.geometriasMedianaMB, ''],
       ['Errores', errores.length, 0, errores.slice(0, 5).join(' | ').slice(0, 500)],
     ];
     if (r.calidad !== L.calidad) filas.push([`Calidad «${r.calidad}» en vez de «${L.calidad}»`, 1, 0, '']);

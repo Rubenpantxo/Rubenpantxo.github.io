@@ -1,9 +1,9 @@
 {
   "_descripcion": "Límites de tools/prueba_presupuesto.mjs, que se pasa en cada PR (.github/workflows/cabanillas.yml). Miles de triángulos y MB de texturas. ventana: tamaño real de la pantalla; se dibuja más pequeña, con la misma proporción.",
-  "_limites": "Son los objetivos de AGENTS.md donde ya se cumplen (llamadas y triángulos en vertical). Donde no, lo medido el 23-12-2026 más un 5 %: junto a la COPE la baja dibuja 394 (objetivo 350) y sus texturas suben a 60 MB con la maquinaria cargada (50); en alta, 3 002 (2 500) y 298 MB (150). Al mejorar algo, bajar aquí su límite. Subir uno es una decisión, no un arreglo.",
-  "bajo-horizontal": { "calidad": "bajo", "movil": true, "ventana": [915, 412], "llamadas": 100, "milesTriangulos": 415, "milesTriangulosMediana": 220, "texturasMB": 63, "geometriasMB": 85 },
-  "bajo-vertical": { "calidad": "bajo", "movil": true, "ventana": [412, 915], "llamadas": 100, "milesTriangulos": 350, "milesTriangulosMediana": 123, "texturasMB": 63, "geometriasMB": 85 },
-  "intermedio": { "calidad": "intermedio", "movil": true, "ventana": [915, 412], "llamadas": 100, "milesTriangulos": 430, "milesTriangulosMediana": 257, "texturasMB": 73, "geometriasMB": 85 },
-  "medio": { "calidad": "medio", "movil": false, "ventana": [1366, 768], "llamadas": 250, "milesTriangulos": 2490, "milesTriangulosMediana": 1605, "texturasMB": 260, "geometriasMB": 156 },
-  "alto": { "calidad": "alto", "movil": false, "ventana": [1920, 1080], "llamadas": 250, "milesTriangulos": 3150, "milesTriangulosMediana": 1975, "texturasMB": 313, "geometriasMB": 160 }
+  "_limites": "Son los objetivos de AGENTS.md donde ya se cumplen (llamadas y triángulos en vertical). Donde no, el valor más alto de varias pasadas del 23-12-2026 más un 5 %: junto a la COPE la baja dibuja 394 (objetivo 350) y sus texturas suben a 60 MB con la maquinaria cargada (50); en alta, 3 010 (2 500) y 300 MB (150). Al mejorar algo, bajar aquí su límite. Subir uno es una decisión, no un arreglo.",
+  "bajo-horizontal": { "calidad": "bajo", "movil": true, "ventana": [915, 412], "llamadas": 100, "milesTriangulos": 415, "milesTriangulosMediana": 220, "texturasMB": 63, "geometriasMedianaMB": 85 },
+  "bajo-vertical": { "calidad": "bajo", "movil": true, "ventana": [412, 915], "llamadas": 100, "milesTriangulos": 350, "milesTriangulosMediana": 132, "texturasMB": 63, "geometriasMedianaMB": 85 },
+  "intermedio": { "calidad": "intermedio", "movil": true, "ventana": [915, 412], "llamadas": 100, "milesTriangulos": 445, "milesTriangulosMediana": 265, "texturasMB": 73, "geometriasMedianaMB": 85 },
+  "medio": { "calidad": "medio", "movil": false, "ventana": [1366, 768], "llamadas": 250, "milesTriangulos": 2490, "milesTriangulosMediana": 1645, "texturasMB": 260, "geometriasMedianaMB": 156 },
+  "alto": { "calidad": "alto", "movil": false, "ventana": [1920, 1080], "llamadas": 250, "milesTriangulos": 3160, "milesTriangulosMediana": 2030, "texturasMB": 315, "geometriasMedianaMB": 160 }
 }
