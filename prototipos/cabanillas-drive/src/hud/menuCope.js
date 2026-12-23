@@ -137,7 +137,7 @@ export function creaMenuCope() {
           'Cualquier parcela se puede trabajar, pero solo las tuyas dan beneficio: regístralas aquí abajo',
           `En una parcela tuya, con un apero, ${tactil ? 'el botón del tractor' : 'B'} subcontrata el trabajo: lo acaba un tractorista y tú sigues a pie`,
         ]) crea('li', '', ayuda, l);
-      } else if (en === 'cosechadora') {      } else if (en === 'cosechadora') {
+      } else if (en === 'cosechadora') {
         if (cosecha) {
           crea('h3', '', caja, 'Tolva de grano');
           const pct = Math.round((cosecha.kg / cosecha.capacidad) * 100);

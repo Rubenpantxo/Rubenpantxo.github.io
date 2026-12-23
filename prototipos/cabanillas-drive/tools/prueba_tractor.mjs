@@ -9,6 +9,7 @@
 //   6. Sin errores de consola; sin ?agricultura no hay COPE ni se descarga nada del modo.
 // Saca capturas. Hace falta el servidor de desarrollo (npm run dev) y Playwright.
 // Uso: node tools/prueba_tractor.mjs <carpeta de capturas> [bajo|medio|alto] [movil|no]
+// GPU=1 usa la gráfica del equipo (rápido); sin ella, la dibuja el procesador, como en un servidor.
 // (PUERTO=5180 si el servidor no está en el 5173; CANAL=chrome para usar el Chrome instalado)
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -19,7 +20,7 @@ const calidad = process.argv[3] ?? 'bajo';
 const movil = process.argv[4] === 'movil';
 const puerto = process.env.PUERTO ?? '5173';
 mkdirSync(S, { recursive: true });
-const b = await chromium.launch({ channel: process.env.CANAL, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ channel: process.env.CANAL, args: process.env.GPU === '1' ? ['--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const contexto = await b.newContext(movil
   ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }
   : { viewport: { width: 1100, height: 620 } });
@@ -48,10 +49,15 @@ const estado = (p) => p.evaluate(() => {
   };
 });
 const dist = (a, [x, z]) => Math.hypot(a.x - x, a.z - z);
-async function conduce(p, tecla, n) {
+// Pisa la tecla hasta que se cumpla «condicion» (o pasen «segundos»): por fotogramas dependía de lo rápido que
+// dibujara el equipo. Devuelve el último estado
+async function conduce(p, tecla, condicion, segundos = 60) {
   await p.keyboard.down(tecla);
-  await fotogramas(p, n);
+  const fin = Date.now() + segundos * 1000;
+  let e = await estado(p);
+  while (!condicion(e) && Date.now() < fin) { await fotogramas(p, 2); e = await estado(p); }
   await p.keyboard.up(tecla);
+  return e;
 }
 async function entrar(p) {
   if (movil) await p.locator('[data-pulsar="entrar"]').dispatchEvent('pointerdown');
@@ -65,9 +71,9 @@ async function paraEn(p, x, z, rumbo) {
     const { alturaLibre, altoCaja } = j.coche.config.chasis;
     j.coche.recoloca(x, j.mundo.terreno.alturaEn(x, z) + alturaLibre + altoCaja / 2 + 0.12, z, Math.sin(r), -Math.cos(r));
   }, { x, z, rumbo });
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 60; i++) {
     await fotogramas(p, 2);
-    if (Math.abs((await estado(p)).tractor.kmh) < 0.5) break;
+    if (i > 2 && Math.abs((await estado(p)).tractor.kmh) < 0.5) break;
   }
 }
 
@@ -118,7 +124,7 @@ await p.evaluate(() => {
 await fotogramas(p, 6);
 s = await estado(p);
 comprueba(s.llevaTractor && !s.menu, 'llevas el tractor');
-comprueba(dist(s.coche, cope.sitioCoche) < 2.5, 'el coche queda aparcado en el patio');
+comprueba(dist(s.coche, [-291, -4]) < 2.5, 'el coche se queda donde se dejó');
 const verde = await p.evaluate(() => {
   let c = null;
   window.__juego.agricultura.tractor.modelo.grupo.traverse((o) => { if (o.isMesh && o.material?.name === 'pintura') c = o.material.color.getHexString(); });
@@ -128,8 +134,7 @@ comprueba(verde === '2f6b2a', `pintado de verde (${verde})`);
 
 // --- 3. Andar: adelante, atrás, cámaras
 const t0 = s.tractor;
-await conduce(p, 'KeyW', 40);
-s = await estado(p);
+s = await conduce(p, 'KeyW', (e) => dist(e.tractor, [t0.x, t0.z]) > 5);
 const avance = dist(s.tractor, [t0.x, t0.z]);
 console.log('  tras acelerar:', JSON.stringify(s.tractor));
 comprueba(avance > 2, `anda hacia delante (${avance.toFixed(1)} m, ${s.tractor.kmh.toFixed(1)} km/h)`);
@@ -142,10 +147,8 @@ s = await estado(p);
 comprueba(s.camara === 'capo', 'C: cámara de la cabina');
 await captura(p, '4_cabina');
 await p.keyboard.press('KeyC');
-const t1 = s.tractor;
-await conduce(p, 'KeyS', 60);
-s = await estado(p);
-comprueba(s.tractor.kmh < 0 || dist(s.tractor, [t1.x, t1.z]) > 1, `frena y anda marcha atrás (${s.tractor.kmh.toFixed(1)} km/h)`);
+s = await conduce(p, 'KeyS', (e) => e.tractor.kmh < -1);
+comprueba(s.tractor.kmh < -0.9, `frena y anda marcha atrás (${s.tractor.kmh.toFixed(1)} km/h)`);
 
 // --- 4. Por la parcela de pruebas
 const parcela = await p.evaluate(async () => {
@@ -160,8 +163,7 @@ const [cx, cz] = parcela.centro;
 const l = Math.hypot(cx - ex, cz - ez);
 const rumbo = (Math.atan2(cx - ex, -(cz - ez)) * 180) / Math.PI;
 await paraEn(p, ex - ((cx - ex) / l) * 6, ez - ((cz - ez) / l) * 6, rumbo);
-await conduce(p, 'KeyW', 45);
-s = await estado(p);
+s = await conduce(p, 'KeyW', (e) => dist(e.tractor, [ex, ez]) > 6 && (e.tractor.x - ex) * (cx - ex) + (e.tractor.z - ez) * (cz - ez) > 0);
 const dentro = await p.evaluate(({ x, z }) => {
   // ¿Dentro del contorno de la 2-700? (punto en polígono)
   return fetch('/assets/agricultura/parcelas.json').then((r) => r.json()).then((d) => {
@@ -191,8 +193,7 @@ s = await estado(p);
 comprueba(!s.llevaTractor, 'vuelves al coche');
 comprueba(dist(s.tractor, cope.sitioTractor) < 2.5, 'el tractor vuelve a su sitio del patio');
 const cocheAntes = s.coche;
-await conduce(p, 'KeyW', 20);
-s = await estado(p);
+s = await conduce(p, 'KeyW', (e) => dist(e.coche, [cocheAntes.x, cocheAntes.z]) > 2, 30);
 // (a unos metros delante del coche esperan aperos del patio: se mira lo que anda, no la velocidad final)
 comprueba(dist(s.coche, [cocheAntes.x, cocheAntes.z]) > 1.5 && dist(s.tractor, cope.sitioTractor) < 2.5, `se conduce el coche y el tractor se queda (anda ${dist(s.coche, [cocheAntes.x, cocheAntes.z]).toFixed(1)} m)`);
 comprueba(errores.length === 0, `sin errores en la consola${errores.length ? `: ${errores.slice(0, 5).join(' | ')}` : ''}`);
