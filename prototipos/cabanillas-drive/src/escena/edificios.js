@@ -7,8 +7,11 @@ import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
 import { CORRECCIONES } from '../datos/correccionesFachada.js';
 import { FACHADAS_REALES } from '../datos/fachadasReales.js';
+import { RECETAS } from '../datos/recetas/index.js';
 import { GLSL_FACHADA, GLSL_RELIEVE, LUCES_FACHADA, SOL_TEJADOS } from './fachadas.glsl.js';
 import { dejaDeVigilar, sueltaVertices, trocea } from './celdas.js';
+import { ladosDe, sinCierre } from './ladosEdificio.js';
+import { creaRecetas, relieveReceta } from './recetas.js';
 
 // Colores base por estilo; cada casa además varía un poco tono, saturación y luz
 const PALETAS = {
@@ -64,14 +67,6 @@ function eligeEstilo(props, area, r) {
   if (x < 0.55) return 'enfoscado';
   if (x < 0.88) return 'ladrillo';
   return 'piedra';
-}
-
-function sinCierre(anillo) {
-  const a = anillo.slice();
-  const [x0, z0] = a[0];
-  const [x1, z1] = a[a.length - 1];
-  if (x0 === x1 && z0 === z1) a.pop();
-  return a;
 }
 
 // Acumulador de vértices de un chunk (muros y tejados en la misma geometría, 2 grupos)
@@ -145,6 +140,57 @@ class Chunk {
         m.muro.push(alero, datos[0], largo, datos[1]);
         m.muro2.push(...datos2);
         m.real.push(...this.real);
+      }
+    }
+  }
+
+  // Pared con receta y volumen (recetas.js): huecos hundidos, balcones y cuerpos volados, barandillas
+  muroReceta(a, b, base, perfil, alto, color, datos, datos2, pared) {
+    const [x0, z0] = a;
+    const [x1, z1] = b;
+    const largo = Math.hypot(x1 - x0, z1 - z0);
+    if (largo < 0.05) return;
+    const [dx, dz] = [(x1 - x0) / largo, (z1 - z0) / largo];
+    const [nx, nz] = [dz, -dx];
+    const m = this.muros;
+    const cara = (puntos, normal, uvs, tinte = color, muro = [alto, datos[0], largo, datos[1]], muro2 = datos2) => {
+      const P = puntos.map(([u, y, d]) => [x0 + u * dx + d * nx, base + y, z0 + u * dz + d * nz]);
+      const n = [normal[0] * dx + normal[2] * nx, normal[1], normal[0] * dz + normal[2] * nz];
+      const [e1, e2] = [P[1], P[2]].map((q) => q.map((v, k) => v - P[0][k]));
+      const giro = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2];
+      for (const k of giro > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) {
+        m.pos.push(...P[k]);
+        m.nor.push(...n);
+        m.col.push(tinte.r, tinte.g, tinte.b);
+        m.uvMuro.push(...uvs[k]);
+        m.muro.push(...muro);
+        m.muro2.push(...muro2);
+        m.real.push(...SIN_REAL);
+      }
+    };
+    relieveReceta(pared, largo, alto, cara);
+    // Lo que el borde del tejado sube por encima del alero
+    for (let k = 0; perfil && k + 3 < perfil.length; k += 2) {
+      const [ua, ub] = [perfil[k] * largo, perfil[k + 2] * largo];
+      const [ya, yb] = [perfil[k + 1] - base, perfil[k + 3] - base].map((y) => Math.max(y, alto));
+      if (ub - ua < 1e-3 || Math.max(ya, yb) - alto < 0.01) continue;
+      const borde = [[ua, alto], [ub, alto], [ub, yb], [ua, ya]];
+      cara(borde.map(([u, y]) => [u, y, 0]), [0, 0, 1], borde);
+    }
+    for (const r of pared.barandas) {
+      const tinte = new THREE.Color(r.color);
+      const h = r.y1 - r.y0;
+      const tramo = (p, q, n) => {
+        const w = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        const pts = [[p[0], r.y0, p[1]], [q[0], r.y0, q[1]], [q[0], r.y1, q[1]], [p[0], r.y1, p[1]]];
+        for (const s of [1, -1]) {
+          cara(pts, n.map((v) => v * s), [[0, 0], [w, 0], [w, h], [0, h]], tinte, [h, 1, w, 0], [0, 0, 7 + r.estilo, 0]);
+        }
+      };
+      tramo([r.x0, r.vuelo], [r.x1, r.vuelo], [0, 0, 1]);
+      if (r.vuelo > 0.1) {
+        tramo([r.x0, 0], [r.x0, r.vuelo], [-1, 0, 0]);
+        tramo([r.x1, 0], [r.x1, r.vuelo], [1, 0, 0]);
       }
     }
   }
@@ -261,10 +307,11 @@ class Chunk {
   }
 }
 
-function materialFachada() {
+function materialFachada(recetas) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uVentanasEncendidas = LUCES_FACHADA.encendidas;
+    shader.uniforms.uRecetas = { value: recetas };
     shader.uniforms.uIntensidadVentanas = LUCES_FACHADA.intensidad;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
@@ -300,7 +347,7 @@ totalEmissiveRadiance += colorLuzFachada * luzFachada * uIntensidadVentanas;`)
       .replace('#include <common>', `#include <common>
 uniform float uIntensidadVentanas;`);
   };
-  material.customProgramCacheKey = () => `fachada-v6-${CALIDAD.base}`;
+  material.customProgramCacheKey = () => `fachada-v7-${CALIDAD.base}`;
   return material;
 }
 
@@ -420,6 +467,15 @@ function agregaEdificio(chunk, e, tejados) {
       const ciega = k === 0 && (lado?.ciego || (e.medianeras.has(i) && !lado?.calle));
       const datos2 = [calle ? 1 : 0, ciega ? 1 : 0, ESTILOS[e.estilo], i];
       const perfil = perfiles?.[k]?.[i];
+      const receta = k === 0 ? e.recetas?.[i] : null;
+      if (receta) {
+        const conVolumen = Boolean(tejados) && CALIDAD.base !== 'bajo';
+        datos2[0] += 4 * receta.fila + (conVolumen ? 2 : 0);
+        if (conVolumen) {
+          chunk.muroReceta(anillo[i], anillo[(i + 1) % anillo.length], props.base_y, perfil, receta.alto, e.color, datos, datos2, receta.pared);
+          continue;
+        }
+      }
       if (perfil && perfil.length >= 4) {
         chunk.muroPerfil(anillo[i], anillo[(i + 1) % anillo.length], props.base_y, perfil, e.color, datos, datos2);
       } else {
@@ -467,7 +523,12 @@ export function creaEdificios(geojson, aspecto, atlas, rejilla, opciones) {
       Math.max(c.caja[2], e.caja[2]), Math.max(c.caja[3], e.caja[3])];
   }
 
-  const fachada = materialFachada();
+  const conReceta = [...celdas.values()].flatMap((c) => c.edificios).filter((e) => RECETAS[e.props.id]);
+  const lados = new Map(conReceta.map((e) => [e, ladosDe({ properties: e.props, geometry: { coordinates: e.anillos } }, tejados)]));
+  const { textura, porCasa } = creaRecetas(RECETAS, conReceta.map((e) => ({ id: e.props.id, lados: lados.get(e) })));
+  for (const e of conReceta) e.recetas = porCasa.get(e.props.id).map((r, i) => ({ ...r, alto: lados.get(e)[i].alto }));
+
+  const fachada = materialFachada(textura);
   const tejado = materialTejado(atlas, tejadosSinLuz);
   const grupo = new THREE.Group();
   grupo.name = 'edificios';
