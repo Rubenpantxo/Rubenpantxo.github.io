@@ -53,6 +53,7 @@ SIN_ASFALTAR = {
 TIPOS_VARIABLES = {"secondary", "tertiary", "residential", "unclassified", "living_street"}
 MAX_ENSANCHE_M = 5.0          # la calzada no crece más que esto sobre la media del tipo de vía
 HUECO_RELLENO_M = 18.0        # huecos sin fachada más cortos: se rellenan con los lados
+SIGUE_M = 60.0                # lo que sigue el bordillo la línea de la última fachada de su manzana
 PASO_M = 1.0
 ALCANCE_M = 14.0
 HUECO_BORDILLO_M = 0.12       # de las ruedas al bordillo
@@ -60,6 +61,8 @@ COCHE_ANCHO_M = 1.9           # carrocería, sin retrovisores
 MAX_DESPLAZAMIENTO_M = 2.5
 COCHES_FILA_MIN = 3           # coches de un lado de la calle para fiarse de dónde dejan el bordillo
 CIRCULA_M = 1.0               # en la foto, más separado del bordillo que esto: iba circulando
+RADIO_ESQUINA_M = 1.5         # redondeo del bordillo en las esquinas de las bocacalles
+CRUCE_M = 4.5                 # a cada lado del eje de una bocacalle ya no hay fachada que medir
 PASO_MIN_M = 3.2              # entre coches aparcados enfrente, como poco: un carril
 
 
@@ -172,9 +175,14 @@ def _rellena_huecos(v, maximo):
 
 
 class CalzadaVariable:
-    def __init__(self, linea, media, acera, geoms, luz=None, origin=None):
+    def __init__(self, linea, media, acera, geoms, luz=None, origin=None, cruces=(), otras=()):
+        """cruces: [(s, lados)] de las bocacalles, con los lados (1 izquierda, -1 derecha) a los que sale la
+        otra calle. El bordillo de cada manzana se mide por separado: al suavizarlo de seguido, el ancho de una
+        manzana se metía en la siguiente y la acera salía en pico por la esquina (Rubén, 2026-12-24).
+        otras: ejes de las calles de alrededor, para no comerse la isleta que las separa de esta."""
         self.linea = linea
         self.media = media
+        self.cruces = list(cruces)
         n = max(2, int(math.ceil(linea.length / PASO_M)) + 1)
         self.s = np.linspace(0, linea.length, n)
         pts = [linea.interpolate(s) for s in self.s]
@@ -186,6 +194,7 @@ class CalzadaVariable:
         geoms = arbol.geometries
         self.bordillo = []
         self.fachada = []
+        self.manzanas = []            # cortes de cada lado en manzanas (índices de s)
         self.ancho = []               # de cada acera (m), por punto
         self.visto = []               # en qué parte del lado se ha podido medir en la foto
         for k, lado in enumerate((1, -1)):
@@ -201,16 +210,44 @@ class CalzadaVariable:
                         d = Point(a).distance(cruce)
                         if d > media * 0.8 and (np.isnan(f[i]) or d < f[i]):
                             f[i] = d
-            f = _rellena_huecos(f, int(HUECO_RELLENO_M / PASO_M))
-            fach = _suaviza(f, np.nan, 5, 1, 1)
-            ancho, visto = np.full(n, float(acera[k])), 0.0
-            if luz is not None:
-                ancho, visto = mide_acera(luz, origin, self.p, self.normal * lado, f, acera[k])
+            aqui = [c for c, lados in self.cruces if lado in lados]
+            for c in aqui:
+                f[np.abs(self.s - c) < CRUCE_M] = np.nan
+            cortes = [0] + sorted({int(np.searchsorted(self.s, c)) for c in aqui} - {0, n}) + [n]
+            ancho = np.full(n, float(acera[k]))
+            borde, fach = np.full(n, np.nan), np.full(n, np.nan)
+            vistos = 0.0
+            for i0, i1 in zip(cortes[:-1], cortes[1:]):
+                m = slice(i0, i1)
+                fm = _rellena_huecos(f[m], int(HUECO_RELLENO_M / PASO_M))
+                fach[m] = _suaviza(fm, np.nan, 5, 1, 1)
+                if luz is not None:
+                    ancho[m], visto = mide_acera(luz, origin, self.p[m], self.normal[m] * lado, fm, acera[k])
+                    vistos += visto * (i1 - i0) / n
+                if np.isnan(fm).all():
+                    continue                      # manzana sin fachadas: sigue la línea de las de al lado
+                bm = np.clip(fm - ancho[m], media, media + MAX_ENSANCHE_M)
+                # Un parque o un solar en la misma manzana: el bordillo sigue la línea de la fachada más cercana
+                con = np.flatnonzero(~np.isnan(bm))
+                cerca = con[np.abs(np.arange(len(bm))[:, None] - con[None]).argmin(axis=1)]
+                bm = np.where(np.abs(cerca - np.arange(len(bm))) * PASO_M <= SIGUE_M, bm[cerca], np.nan)
+                for i in np.flatnonzero(np.isnan(fm) & ~np.isnan(bm)):
+                    a = self.p[i0 + i]
+                    rayo = LineString([a, a + self.normal[i0 + i] * lado * (bm[i] + 7.0)])
+                    if any(rayo.crosses(l) for l in otras):
+                        bm[i] = np.nan
+                bm = _suaviza(bm, media, 5, 13, 7)
+                borde[m] = np.maximum(bm, media)
+            self.manzanas.append(cortes)
+            tramos = [slice(i0, i1) for i0, i1 in zip(cortes[:-1], cortes[1:])]
+            hechos = [None if np.isnan(borde[m]).all() else float(np.median(borde[m])) for m in tramos]
+            for q, m in enumerate(tramos):
+                if hechos[q] is None:
+                    lados = [h for h in (hechos[q - 1] if q else None, hechos[q + 1] if q + 1 < len(tramos) else None)
+                             if h is not None]
+                    borde[m] = min(lados) if len(lados) == 2 else media
             self.ancho.append(ancho)
-            self.visto.append(visto)
-            borde = np.clip(np.where(np.isnan(f), media, f - ancho), media, media + MAX_ENSANCHE_M)
-            borde = _suaviza(np.where(np.isnan(f), np.nan, borde), media, 5, 13, 7)
-            borde = np.maximum(borde, media)
+            self.visto.append(vistos)
             self.bordillo.append(borde)
             self.fachada.append(np.where(np.isnan(fach), borde + ancho, np.maximum(fach, borde + 0.3)))
 
@@ -239,6 +276,53 @@ class CalzadaVariable:
         return lado, abs(lateral), float(self.bordillo[0 if lado > 0 else 1][i]), i
 
 
+def bocacalles(linea, otras):
+    """[(s, lados)] de los cruces de «linea» con otras calles: a qué lados (1 izquierda, -1 derecha) sale la otra."""
+    cruces = []
+    for otra in otras:
+        if otra.equals(linea) or linea.distance(otra) > 0.5:
+            continue
+        toca = linea.intersection(otra.buffer(0.5))
+        for g in getattr(toca, "geoms", [toca]):
+            if g.is_empty or g.length > 8:                    # la misma calle, partida en dos vías
+                continue
+            s = linea.project(g.centroid)
+            a, b = linea.interpolate(max(0.0, s - 2)), linea.interpolate(min(linea.length, s + 2))
+            q = linea.interpolate(s)
+            t = np.array([b.x - a.x, b.y - a.y])
+            t /= np.linalg.norm(t)
+            lados = set()
+            aro = otra.intersection(q.buffer(12.0).boundary)
+            for r in getattr(aro, "geoms", [aro]):
+                if r.is_empty:
+                    continue
+                v = np.array([r.centroid.x - q.x, r.centroid.y - q.y])
+                lateral = float(-t[1] * v[0] + t[0] * v[1])
+                if abs(lateral) > 6.0:                        # sale de lado, no en la misma dirección
+                    lados.add(1 if lateral > 0 else -1)
+            if lados:
+                en_punta = s < 1.0 or s > linea.length - 1.0
+                cruces.append((float(s), {1, -1} if en_punta else lados))
+    return sorted(cruces, key=lambda c: c[0])
+
+
+def esquinas(calzada, lineas, edificios):
+    """Trozos que redondean las esquinas de las bocacalles (y quitan los picos de acera más estrechos que
+    2 × RADIO_ESQUINA_M que quedan entre dos bordillos)."""
+    puntos = []
+    indice = STRtree(lineas)
+    for l in lineas:
+        for s, _ in bocacalles(l, [lineas[j] for j in indice.query(l.buffer(1.0))]):
+            puntos.append(l.interpolate(s).buffer(16.0))
+    if not puntos:
+        return Polygon()
+    # Sin tapar las isletas, que son huecos dentro del asfalto
+    isletas = [Polygon(h) for g in getattr(calzada, "geoms", [calzada]) for h in g.interiors if Polygon(h).area < 600]
+    edificios = unary_union([edificios.buffer(0.3)] + isletas)
+    cerrada = calzada.buffer(RADIO_ESQUINA_M).buffer(-RADIO_ESQUINA_M)
+    return cerrada.difference(calzada).intersection(unary_union(puntos)).difference(edificios)
+
+
 def calzadas_variables(calles, medias, assets, config, origin):
     """{id: CalzadaVariable} para las calles de AJUSTES y las de TIPOS_VARIABLES presentes en
     `calles` (lista de (id, LineString, tipo))."""
@@ -249,10 +333,14 @@ def calzadas_variables(calles, medias, assets, config, origin):
     luz = luz_ortofoto(config, origin)
     salida = {}
     medidas = []
+    todas = [l for _, l, _ in calles]
+    indice = STRtree(todas)
     for i, linea, tipo in elegidas:
         ajuste = AJUSTES.get(id_osm(i))
+        cerca = [todas[j] for j in indice.query(linea.buffer(20.0)) if not todas[j].equals(linea)]
         cv = CalzadaVariable(linea, medias.get(tipo, 3.0), ajuste["acera"] if ajuste else [ACERA_M, ACERA_M], geoms,
-                             None if ajuste or sin_asfaltar(i) else luz, origin)
+                             None if ajuste or sin_asfaltar(i) else luz, origin,
+                             bocacalles(linea, cerca), [l.difference(linea.buffer(0.6)) for l in cerca])
         salida[id_osm(i)] = cv
         medidas += [np.median(a) for a, v in zip(cv.ancho, cv.visto) if v >= VER_MIN]
         if ajuste:
@@ -335,7 +423,8 @@ def ajusta_con_coches(assets, variables):
             if len(cerca) >= COCHES_FILA_MIN:
                 corre[i] = np.median(cerca)
         corre = np.where(np.abs(corre) < 0.25, 0, corre)      # menos que eso es error de la foto
-        corre = ndimage.uniform_filter1d(corre, 15, mode="nearest")
+        for i0, i1 in zip(cv.manzanas[k][:-1], cv.manzanas[k][1:]):
+            corre[i0:i1] = ndimage.uniform_filter1d(corre[i0:i1], 15, mode="nearest")
         # Sin fachada cerca, el ancho de «fachada» es solo el de la acera por defecto: se mueve con el bordillo
         acera = cv.fachada[k] - cv.bordillo[k]
         nuevo = np.maximum(cv.bordillo[k] + corre, cv.media * 0.8)
