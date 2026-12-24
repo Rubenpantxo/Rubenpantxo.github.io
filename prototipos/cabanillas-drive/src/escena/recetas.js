@@ -7,6 +7,7 @@
 // Una casa: { plantas, muro, resto, lados: { índice del lado: cara } }. Una cara:
 //   muro, muroBaja: 'material #color' · zocalo: 'material #color alto'
 //   corte: metros del suelo a la planta alta (si no, la altura repartida entre las plantas)
+//   murete (de la casa): la tapia de delante es real, con esta altura en metros; no se quita
 //   baja, alta: huecos de izquierda a derecha, vistos desde la calle, separados por |
 //     hueco:opción+opción x2 — opciones: un color de COLORES (persiana u hoja), marco=color,
 //     1.6 (ancho) o 1.6*1.2 (ancho*alto), alza=0.9 (metros sobre el suelo de su planta),
@@ -15,6 +16,9 @@
 //     arco=0.3 (flecha del arco; la mitad del ancho = medio punto), cerco=color (recercado liso),
 //     moldura (recercado con relieve y clave), contra=color (contraventana corredera de lamas),
 //     cuadricula (reja), mensula (concha bajo el balcón)
+//     volada=color (ventana en un cajón que sobresale), nicho=0.9 (metros retranqueados: portal, o balcón con
+//     baranda=barrotes-negra) y margen=0.5 (lo que el nicho abre a cada lado del hueco)
+//   cornisa: '#color 0.35' — banda saliente en lo alto · remateBaranda: 'barrotes negra' — barandilla de terraza
 //   franja: 'material #color' — une en vertical los huecos de la planta alta con los de abajo
 //   esquinas: '#color' — cadena de sillares en los dos extremos
 //   alero: 'color vuelo' — losa o alero de madera en lo alto
@@ -79,9 +83,9 @@ function leeHueco(texto) {
     if (medida) { h.w = Number(medida[1]); if (medida[2]) h.h = Number(medida[2]); }
     else if (valor !== undefined) {
       if (clave === 'marco') h.marco = valor;
-      else if (['alza', 'bajada', 'hojas', 'vuelo', 'arco'].includes(clave)) h[clave] = Number(valor);
+      else if (['alza', 'bajada', 'hojas', 'vuelo', 'arco', 'nicho', 'margen'].includes(clave)) h[clave] = Number(valor);
       else if (clave === 'baranda') h.baranda = valor;
-      else if (clave === 'cerco' || clave === 'contra') h[clave] = valor;
+      else if (['cerco', 'contra', 'volada'].includes(clave)) h[clave] = valor;
       else throw new Error(`opción desconocida «${o}»`);
     } else if (o === 'reja') h.reja = 1;
     else if (o === 'rejaCurva') h.reja = 2;
@@ -156,6 +160,12 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
     pon(TIPOS.pano, 0, largo, alto - 0.16, alto + 0.3, leeColor(color), 0, MATERIALES.enfoscado);
     relieve.push({ x0: 0, x1: largo, y0: alto - 0.16, y1: alto, d: -Number(vuelo) });
   }
+  if (cara.cornisa) {
+    const [color, grueso = '0.3'] = cara.cornisa.split(' ');
+    pon(TIPOS.pano, 0, largo, alto - Number(grueso), alto + 0.05, leeColor(color), 0, MATERIALES.enfoscado);
+    relieve.push({ x0: 0, x1: largo, y0: alto - Number(grueso), y1: alto, d: -0.1 });
+  }
+  if (cara.remateBaranda) ponBaranda(leeBaranda(cara.remateBaranda), 0, largo, alto, alto + 0.95, 0.02);
   if (cara.esquinas) {
     for (const x of [0, largo - 0.5]) pon(TIPOS.cadena, x, x + 0.5, 0, alto, leeColor(cara.esquinas), 0, x ? 1 : 0);
   }
@@ -165,24 +175,38 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
   for (const [texto, suelo] of filas) {
     if (!texto) continue;
     const huecos = texto.split('|').flatMap(leeHueco);
-    let suma = huecos.reduce((s, h) => s + h.w, 0);
+    const lados = (h) => (h.nicho ? h.margen ?? 0.5 : 0);
+    const nichos = huecos.reduce((s, h) => s + 2 * lados(h), 0);
+    let suma = huecos.reduce((s, h) => s + h.w, nichos);
     if (suma > largo - 0.1 * (huecos.length + 1)) {
       avisos.push(`no cabe «${texto}»: ${suma.toFixed(1)} m de huecos en ${largo.toFixed(1)} m`);
       const k = (largo - 0.1 * (huecos.length + 1)) / suma;
-      for (const h of huecos) h.w *= k;
+      for (const h of huecos) { h.w *= k; h.margen = lados(h) * k; }
       suma *= k;
     }
     const hueco = (largo - suma) / (huecos.length + 1);
     let x = hueco;
     for (const h of huecos) {
-      const [x0, x1] = espejo(x, x + h.w);
-      x += h.w + hueco;
+      const m = lados(h);
+      const [x0, x1] = espejo(x + m, x + m + h.w);
+      x += h.w + 2 * m + hueco;
       if (h.liso) continue;
       const y0 = suelo + h.alza;
       const y1 = Math.min(y0 + h.h, alto - 0.12);
       if (y1 - y0 < h.h * 0.7) avisos.push(`«${h.nombre}» no llega: el alero está a ${alto.toFixed(1)} m`);
       if (y1 - y0 < 0.25) continue;
       if (franja && suelo > 0) pon(TIPOS.pano, x0 - 0.06, x1 + 0.06, 0.9, alto - 0.2, franja.color, 0, franja.tipo);
+      const nicho = Math.min(h.nicho ?? 0, cabe);
+      if (nicho > 0.15) {
+        const techo = Math.min(y1 + 0.25, alto - 0.3);
+        pon(TIPOS.sombra, x0 - m, x1 + m, suelo, techo, 0, 0, Math.round(nicho * 10));
+        relieve.push({ x0: x0 - m, x1: x1 + m, y0: suelo, y1: techo, d: nicho });
+        if (h.baranda && !h.vuelo) h.pendiente = () => ponBaranda(leeBaranda(h.baranda.replace('-', ' ')), x0 - m, x1 + m, suelo, suelo + 0.95, 0.02);
+      }
+      if (h.volada) {
+        pon(TIPOS.pano, x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, leeColor(h.volada), 0, MATERIALES.enfoscado);
+        relieve.push({ x0: x0 - 0.15, x1: x1 + 0.15, y0: y0 - 0.15, y1: y1 + 0.15, d: -0.35 });
+      }
       if (h.cerco) {
         const c = leeColor(h.cerco);
         const bajo = h.alza > 0.1 ? 0.14 : 0;
@@ -375,10 +399,18 @@ export function sinTapiasSupuestas(datos, geoEdificios, casas) {
     return t > -1 && t < largo + 1 && d > -0.3 && d < margen;
   });
   const sobra = (w) => {
+    if (w.murete) return false;
     const margen = { catastro: 3.2, lidar: 1.3 }[w.f];
     if (w.t !== 'muro' || !margen) return false;
     const [a, b] = [w.p[0], w.p.at(-1)];
     return delante([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], margen) && w.p.every((q) => delante(q, margen + 0.5));
   };
-  return { ...datos, muros: datos.muros.filter((w) => !sobra(w)) };
+  // Con «murete», la tapia existe pero es baja
+  const bajas = geoEdificios.features.filter((f) => casas[f.properties.id]?.murete);
+  const cerca = (w) => bajas.find((f) => f.geometry.coordinates[0].some(([x, z]) => Math.hypot(x - (w.p[0][0] + w.p.at(-1)[0]) / 2, z - (w.p[0][1] + w.p.at(-1)[1]) / 2) < 6));
+  const muros = datos.muros.map((w) => {
+    const f = w.t === 'muro' && w.f !== 'osm' ? cerca(w) : null;
+    return f ? { ...w, h: Math.min(w.h, casas[f.properties.id].murete), murete: true } : w;
+  });
+  return { ...datos, muros: muros.filter((w) => !sobra(w)) };
 }

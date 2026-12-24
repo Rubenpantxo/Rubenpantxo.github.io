@@ -207,7 +207,12 @@ export class Chunk {
       const borde = [[ua, alto], [ub, alto], [ub, yb], [ua, ya]];
       cara(borde.map(([u, y]) => [u, y, 0]), [0, 0, 1], borde);
     }
-    if (pared.remate) this.remate(a, b, base, alto, color, datos, datos2, pared.remate);
+    if (pared.remate) {
+      // El peto escalonado tapa el hastial: sube al menos hasta la cumbre del tejado
+      const cumbre = Math.max(0, ...(perfil ?? []).filter((_, k) => k % 2).map((y) => y - base - alto));
+      const sube = pared.remate.forma === 'escalonado' ? Math.max(pared.remate.sube, Math.min(cumbre + 0.25, 3)) : pared.remate.sube;
+      this.remate(a, b, base, alto, color, datos, datos2, { ...pared.remate, sube });
+    }
     for (const r of pared.barandas) {
       const tinte = new THREE.Color(r.color);
       const h = r.y1 - r.y0;

@@ -879,3 +879,10 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **Muestrario:** `npm run dev` y abrir `/muestrario.html?pagina=0` a `3` (`&calidad=medio`; `&movil=1` para verlas solo pintadas). Una pared por pieza, sin cargar el pueblo. No va en la versión publicada.
 - **En la calle de muestra** ya están las escaleras de piedra (la 7 y la de entre la 11 y la 13) y los aleros de madera (1A y 3).
 - **Las otras dos** son de un solo edificio y pasan a la fase 6: el muro curvo (Fueros 10 y el costado de San Isidro 44) y el ábside románico.
+
+## Fachadas, Fase 4: casas que se repiten (2026-12-24, `PLAN_FACHADAS.md`)
+- **291 edificios** con receta en `src/datos/recetas/modelos.js`: 12 modelos de vivienda, naves y cocheras. Con la calle de muestra son 302, unos 46.800 triángulos en total. Salen de un modelo por hilera y de lo que distingue a cada casa (colores, zócalo, puerta, garaje); se pueden retocar a mano.
+- **Motor:** cornisas, ventanas voladas, portales y balcones retranqueados (`nicho`), barandilla de terraza y `murete` (tapia real pero baja, en chalés y adosados). El peto escalonado sube lo justo para tapar el hastial.
+- **Otras caras:** también van las 15 fachadas de estas casas que dan a otra calle (el supermercado de Bécquer, el local de San Isidro…).
+- **La 15 de San Francisco Javier** pasa al modelo de los adosados con ojo de buey: arriba es de ladrillo claro, no blanca.
+- **Sin hacer:** la nave del fondo de Jai Alai (528), de la que no hay imágenes. Quedan 39 lados a la calle sin describir, que salen lisos con el color de la casa.
