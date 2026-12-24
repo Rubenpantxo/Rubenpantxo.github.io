@@ -5,6 +5,7 @@
 // Se agrupan en los mismos chunks que el terreno (orto.json) para la carga por distancia.
 import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
+import { CORRECCIONES } from '../datos/correccionesFachada.js';
 import { FACHADAS_REALES } from '../datos/fachadasReales.js';
 import { GLSL_FACHADA, GLSL_RELIEVE, LUCES_FACHADA, SOL_TEJADOS } from './fachadas.glsl.js';
 import { dejaDeVigilar, sueltaVertices, trocea } from './celdas.js';
@@ -395,9 +396,10 @@ function preparaEdificio(f, aspecto) {
     zmin = Math.min(zmin, z); zmax = Math.max(zmax, z);
   }
   return {
-    props, anillos, estilo, color, info, real: datosReal(real),
+    props, anillos, estilo, color, info, real: datosReal(real ?? (CORRECCIONES[props.id]?.sinCiegos ? {} : null)),
     aCalle: new Set(info?.calle ?? []),
     medianeras: new Set(props.medianeras ?? []),
+    corrige: CORRECCIONES[props.id],
     semilla: (props.id % 997) + 0.5,
     centro: [cx / exterior.length, cz / exterior.length],
     caja: [xmin, zmin, xmax, zmax],
@@ -412,8 +414,11 @@ function agregaEdificio(chunk, e, tejados) {
   chunk.real = e.real;
   anillos.forEach((anillo, k) => {
     for (let i = 0; i < anillo.length; i++) {
-      const datos = [props.plantas ?? 1, e.semilla];
-      const datos2 = [k === 0 && e.aCalle.has(i) ? 1 : 0, k === 0 && e.medianeras.has(i) ? 1 : 0, ESTILOS[e.estilo], i];
+      const lado = k === 0 ? e.corrige?.lados?.[i] : undefined;
+      const datos = [lado?.plantas ?? e.corrige?.plantas ?? props.plantas ?? 1, e.semilla];
+      const calle = k === 0 && (lado?.calle || e.aCalle.has(i));
+      const ciega = k === 0 && (lado?.ciego || (e.medianeras.has(i) && !lado?.calle));
+      const datos2 = [calle ? 1 : 0, ciega ? 1 : 0, ESTILOS[e.estilo], i];
       const perfil = perfiles?.[k]?.[i];
       if (perfil && perfil.length >= 4) {
         chunk.muroPerfil(anillo[i], anillo[(i + 1) % anillo.length], props.base_y, perfil, e.color, datos, datos2);

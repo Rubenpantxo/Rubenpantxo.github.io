@@ -877,3 +877,10 @@ Rubén descargó el «Generic passenger car pack» de Comrade1280 (CC BY 4.0): 1
 - **Aparcados:** se admiten largos desde 3,6 m (antes, 4,1) y solo se sortean modelos a menos de 50 cm del largo medido, para que un coche de 3,6 m no salga de 4,6.
 - **Medido:** dentro de los límites de `presupuesto.json`. Ojo: `memoria_gpu.mjs` no cuenta las capas de texturas de los coches (`capas.js`, con `texImage3D`): cada textura son unos 0,35 MB en baja y 1,4 MB en media y alta. Tenerlo en cuenta al añadir los demás.
 - **Queda:** el resto del paquete en lugar de los modelos con peor acabado, si a Rubén le gusta este.
+
+## Fachadas, Fase 1: arreglos de bulto (2026-12-24, a petición de Rubén, `PLAN_FACHADAS.md`)
+- **Plantas:** 23 casas tenían una fila de ventanas de menos y 13 de las 15 señaladas, de más desde la calle. La altura (LiDAR) no cambia; cambian los huecos. Va en `src/datos/correccionesFachada.js`, por edificio o por lado, así que una casa que da a dos calles puede llevar una planta por una y dos por la otra (647, 642).
+- **Sin tocar:** 1266 (Bardenas Reales, en obras en la imagen) y 297 (Canal; el ventanuco de arriba es la tercera planta).
+- **Ramón y Cajal, entre la 24 y la 26:** la casa blanca existía (huella 290), pero dentro tiene otra huella (320) y el cálculo de medianeras daba su frente por pared ciega. Ahora tiene fachada.
+- **De paso:** 1205 deja de ser un cobertizo, el chalé de la esquina con Bécquer (1586, 1287, 1655) es de ladrillo rojo y 1293 vuelve a ser parte de su nave.
+- **Pendiente:** otras 7 fachadas a la calle podrían tener el mismo fallo de medianera: 353, 478, 488, 503, 1247, 1249 y 1252. Se miran al llegar a su calle. Garajes, puertas y materiales reales llegan con las recetas (fase 2).

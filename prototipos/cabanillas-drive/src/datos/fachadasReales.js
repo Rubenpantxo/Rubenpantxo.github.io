@@ -102,4 +102,12 @@ export const FACHADAS_REALES = {
   // Parroquia de la Asunción: blanca con zócalo de ladrillo (salía como nave de chapa)
   572: { estilo: 'enfoscado', color: '#ece8de', zocalo: '#c9a77a', altoZocalo: 1.2, balcones: false, rejas: false, fuente: 'fotos de Rubén (2025)' },
   1004: { estilo: 'enfoscado', color: '#ece8de', zocalo: '#c9a77a', altoZocalo: 1.2, balcones: false, rejas: false, fuente: 'fotos de Rubén (2025)' },
+
+  // --- Fase 1 de PLAN_FACHADAS (ver correccionesFachada.js): solo las que sin esto saldrían mal
+  1205: { estilo: 'enfoscado', color: '#e6cfc0', balcones: false, rejas: false, fuente: 'nota de calle, 24-12-2026' },   // era cobertizo
+  1586: { estilo: 'ladrillo', color: '#9b4a36', balcones: false, rejas: false, fuente: 'nota de calle, 24-12-2026' },    // chalé
+  1287: { estilo: 'ladrillo', color: '#9b4a36', balcones: false, rejas: false, fuente: 'nota de calle, 24-12-2026' },
+  1655: { estilo: 'ladrillo', color: '#9b4a36', balcones: false, rejas: false, fuente: 'nota de calle, 24-12-2026' },
+  1293: { estilo: 'nave', color: '#eeeae0', balcones: false, rejas: false, fuente: 'nota de calle, 24-12-2026' },         // extremo de la nave de San Isidro
+  290: { estilo: 'enfoscado', color: '#f2f1ec', balcones: false, rejas: false, fuente: 'nota de calle, 24-12-2026' },     // Ramón y Cajal, entre la 24 y la 26
 };
