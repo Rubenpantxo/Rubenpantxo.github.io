@@ -864,3 +864,12 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **Ramón y Cajal, entre la 24 y la 26:** la casa blanca existía (huella 290), pero dentro tiene otra huella (320) y el cálculo de medianeras daba su frente por pared ciega. Ahora tiene fachada.
 - **De paso:** 1205 deja de ser un cobertizo, el chalé de la esquina con Bécquer (1586, 1287, 1655) es de ladrillo rojo y 1293 vuelve a ser parte de su nave.
 - **Pendiente:** otras 7 fachadas a la calle podrían tener el mismo fallo de medianera: 353, 478, 488, 503, 1247, 1249 y 1252. Se miran al llegar a su calle. Garajes, puertas y materiales reales llegan con las recetas (fase 2).
+
+## Tejados, farolas, pasos de cebra y esquinas de las aceras (2026-12-24, fallos vistos por Rubén)
+- **Pico de la acera en las esquinas:** el ancho se suavizaba a lo largo de toda la calle y el de una manzana se mezclaba con el de la siguiente. Ahora `calzadas.py` lo mide y suaviza por manzanas (también donde un lado es un parque o un solar) y redondea las esquinas con 1,5 m de radio. En todo el pueblo.
+- **Pasos de cebra:** fuera los dos de la calle la Vicera que señaló Rubén y el de delante de la nave del paseo Pamplona (`SIN_PINTAR` en `16_marcas_viales.py`); el del carril bici, solo donde está pintado. Quedan 69. Los dos de la Vicera sí se ven pintados en la ortofoto: manda lo que dice Rubén.
+- **Farolas:** fuera las 208 estimadas y las manchas del LiDAR que no eran farolas. Quedan 130, todas vistas en la ortofoto por su sombra o su luminaria (`tools/farolas_vistas.json`), y `17_farolas.py` las coloca en la acera, nunca en la calzada. En las calles donde la foto no deja ver ninguna no hay.
+- **Tejados:** 55 instalaciones de placas solares, 127 claraboyas y 320 chimeneas vistas en la ortofoto (`tools/tejados_vistos.json`), asentadas por `tools/18_detalles_tejado.py`, y tejas de cumbrera en las aristas. Van en la malla de los edificios: ninguna llamada de dibujo más. El alto de las chimeneas sale de su sombra y es aproximado. Las tejas tienen más relieve y tono de cerca.
+- **Picos en los tejados:** `09_tejados.py` descarta como tejado las franjas estrechas y muy empinadas (eran el salto entre dos casas) y corta los faldones que se prolongaban por encima de lo medido.
+- **Orden si se repite:** 09 → 18 y 16 → 17 → 11.
+- **Queda:** una placa en (-387, 36) no tiene tejado fiable debajo y no se pone. Puede haber farolas reales que la foto no enseña (en sombra o bajo árboles).

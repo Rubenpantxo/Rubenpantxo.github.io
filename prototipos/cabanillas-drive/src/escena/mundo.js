@@ -13,11 +13,16 @@ import { leeBinario } from '../datos/binarioComprimido.js';
 
 // Tejados del LiDAR (tools/09_tejados.py): índice JSON + binario con vértices e índices
 async function cargaTejados(ruta) {
-  const indice = await json(`${ruta}tejados.json`);
+  const [indice, detalles] = await Promise.all([
+    json(`${ruta}tejados.json`),
+    // Placas, claraboyas, chimeneas y cumbreras (tools/18_detalles_tejado.py); sin ellas, tejados lisos
+    json(`${ruta}tejados_detalles.json`).then((d) => d.edificios).catch(() => ({})),
+  ]);
   const datos = await leeBinario(`${ruta}${indice.binario.archivo}`, 2);   // Int16 e Uint16
   const { vertices, indices } = indice.binario;
   return {
     edificios: indice.edificios,
+    detalles,
     vertices: new Int16Array(datos, 0, vertices * 3),
     indices: new Uint16Array(datos, vertices * 6, indices),
   };

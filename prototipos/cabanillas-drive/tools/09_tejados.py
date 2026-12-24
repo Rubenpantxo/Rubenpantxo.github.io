@@ -29,6 +29,7 @@ Uso: conda run -n cabdrive python tools/09_tejados.py
 from __future__ import annotations
 
 import json
+import math
 import sys
 import time
 
@@ -57,6 +58,9 @@ CANTO_ALERO_M = 0.18
 PASO_REJILLA_M = 1.0
 REJILLA_MEDIO_ANCHO_MIN_M = 1.25
 ERROR_MAX_REJILLA_M = 0.6
+PICO_MAX_M = 2.0               # lo que un faldón puede pasar de la altura del edificio en una esquina
+PENDIENTE_MAX_ESTRECHO = 0.5   # m/m
+PENDIENTE_MAX_REJILLA = 0.9    # m/m de media: más empinado no es un tejado, es el salto entre dos casas
 DECIMALES = 2
 SEMILLA = 11
 
@@ -295,6 +299,13 @@ def tejado_rejilla(f, poligono, mds, tr, origin, base, techo):
     return t, [], perfiles, error
 
 
+def pendiente_media(t):
+    """Pendiente media de una malla de tejado, ponderada por la superficie en planta."""
+    p = np.array(t, np.float64).reshape(-1, 3, 3)
+    n = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+    return float(np.hypot(n[:, 0], n[:, 2]).sum() / max(np.abs(n[:, 1]).sum(), 1e-6))
+
+
 def indexa(plano, ref):
     """Triángulos sueltos [x,y,z…] → vértices Int16 (cm respecto a ref) e índices Uint16."""
     v = np.round((np.array(plano, np.float64).reshape(-1, 3) - ref) * 100).astype(np.int64)
@@ -354,8 +365,16 @@ def main() -> int:
             if mejor and mejor[0] <= ERROR_MAX_PLANOS_M:
                 elegidos = planos[:mejor[1]]
                 vert = np.array(pol.buffer(ALERO_M).exterior.coords)
-                bajo = superficie(elegidos, vert[:, 0], vert[:, 1]).min()
-                if bajo > base + 1.2:
+                alturas = superficie(elegidos, vert[:, 0], vert[:, 1])
+                if alturas.max() > techo + PICO_MAX_M:
+                    # Faldón prolongado hasta una esquina sin datos: se corta a la altura medida más alta
+                    elegidos = [*elegidos, (0.0, 0.0, float(np.percentile(p[:, 2], 98)))]
+                    alturas = superficie(elegidos, vert[:, 0], vert[:, 1])
+                bajo = alturas.min()
+                # En una franja estrecha, un «faldón» muy empinado es el salto a la casa de al lado
+                estrecho = pol.buffer(-REJILLA_MEDIO_ANCHO_MIN_M).is_empty
+                empinado = max(math.hypot(a, b) for a, b, _ in elegidos) > PENDIENTE_MAX_ESTRECHO
+                if bajo > base + 1.2 and not (estrecho and empinado):
                     resultado = tejado_planos(f, pol, elegidos, vecinos, base)
                     modo, err = "planos", mejor[0]
                     n_planos.append(mejor[1])
@@ -363,7 +382,7 @@ def main() -> int:
             # MDS mezcla las fachadas vecinas y la calle y sale una «tienda de campaña»
             if resultado is None and not pol.buffer(-REJILLA_MEDIO_ANCHO_MIN_M).is_empty:
                 rejilla = tejado_rejilla(f, pol, mds, tr, origin, base, techo)
-                if rejilla is not None and rejilla[-1] > ERROR_MAX_REJILLA_M:
+                if rejilla is not None and (rejilla[-1] > ERROR_MAX_REJILLA_M or pendiente_media(rejilla[0]) > PENDIENTE_MAX_REJILLA):
                     rejilla = None
                 if rejilla is not None:
                     modo = "rejilla"
