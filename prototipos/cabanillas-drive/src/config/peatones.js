@@ -22,13 +22,27 @@ export const PEATONES = {
   sendas: ['footway', 'pedestrian', 'steps'],
   // Una calle solo tiene peatones si hay edificios a menos de esta distancia (casco urbano)
   edificioCercaM: 22,
+  // Paso por la acera (src/juego/peatones.js)
+  derechaM: [0.12, 0.32],       // cada uno va algo a la derecha del centro de la acera
+  hombrosM: 0.62,               // distancia mínima entre dos personas
+  miraM: 2.4,                   // desde aquí empiezan a esquivarse
+  desvioMaxM: 0.55,             // lo que se apartan del centro de la acera
+  redMinimaM: 60,               // en trozos de acera sueltos más cortos no aparece nadie
+  margenCebraS: 6,              // no cruzan si un coche en marcha llegaría antes de este tiempo
+  // Cada uno anda a su manera (src/juego/andares.js)
+  andares: {
+    unBolsillo: 0.16, dosBolsillos: 0.14,       // fracción que lleva las manos así
+    zancada: [0.8, 1.0], braceoGrados: [9, 21], codoGrados: [12, 30], separaGrados: [5, 9], palmaGrados: [5, 30],
+    inclinaGrados: [-1, 3],
+    mayores: { espalda: 0.45, velocidadMs: [0.65, 0.95], zancada: [0.6, 0.75], inclinaGrados: [6, 12] },
+  },
   // Reacción a los coches: se apartan si uno se acerca rápido
   apartarseM: 3.0,
   distanciaCocheM: 9,
   // Correcciones de los modelos al cargarlos (src/juego/corrigePersonas.js)
   correccion: {
     tobilloDentroM: 0.02,          // el tobillo, este poco por dentro de la cadera (de pie)
-    dedosRad: [0.45, 0.6, 0.45],   // flexión de cada falange (mano relajada, medio cerrada)
+    dedosRad: [0.4, 0.55, 0.4],    // flexión de cada falange (mano relajada, medio cerrada)
     pulgar: 0.35,                  // el pulgar, menos
   },
 };

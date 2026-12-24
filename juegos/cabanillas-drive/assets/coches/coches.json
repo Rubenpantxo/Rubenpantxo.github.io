@@ -71,7 +71,49 @@
   "triangulos": 1500,
   "ruedas": [],
   "fuente": "«Tesla model S Plaid 2023» de slowpoly (Sketchfab), CC-BY-4.0",
-  "archivo_bajo": "tesla_bajo.glb"
+  "archivo_bajo": "tesla_bajo.glb",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.851,
+     0.3574,
+     1.543
+    ],
+    "radio": 0.3575,
+    "ancho": 0.287,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.851,
+     0.3574,
+     1.543
+    ],
+    "radio": 0.3575,
+    "ancho": 0.287,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.851,
+     0.3574,
+     -1.4322
+    ],
+    "radio": 0.3575,
+    "ancho": 0.287,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.851,
+     0.3574,
+     -1.4322
+    ],
+    "radio": 0.3575,
+    "ancho": 0.287,
+    "giro": 0
+   }
+  ]
  },
  "gclass": {
   "archivo": "gclass.glb",
@@ -85,7 +127,49 @@
   "triangulos": 1524,
   "ruedas": [],
   "fuente": "«Mercedes-Benz G-Class Free Download» de slowpoly (Sketchfab), CC-BY-4.0",
-  "archivo_bajo": "gclass_bajo.glb"
+  "archivo_bajo": "gclass_bajo.glb",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.77,
+     0.4276,
+     1.6197
+    ],
+    "radio": 0.4275,
+    "ancho": 0.3485,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.77,
+     0.4276,
+     1.6197
+    ],
+    "radio": 0.4275,
+    "ancho": 0.3485,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.77,
+     0.4276,
+     -1.3346
+    ],
+    "radio": 0.4275,
+    "ancho": 0.3485,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.77,
+     0.4276,
+     -1.3346
+    ],
+    "radio": 0.4275,
+    "ancho": 0.3485,
+    "giro": 0
+   }
+  ]
  },
  "maxus": {
   "archivo": "maxus.glb",
@@ -103,7 +187,49 @@
   "triangulos": 22290,
   "ruedas": [],
   "fuente": "3DExport (Maxus T60)",
-  "archivo_bajo": "maxus_bajo.glb"
+  "archivo_bajo": "maxus_bajo.glb",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.7306,
+     0.3576,
+     1.7822
+    ],
+    "radio": 0.3575,
+    "ancho": 0.2276,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7368,
+     0.3576,
+     1.7822
+    ],
+    "radio": 0.3575,
+    "ancho": 0.2276,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.7306,
+     0.3576,
+     -1.5084
+    ],
+    "radio": 0.3575,
+    "ancho": 0.2276,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7368,
+     0.3576,
+     -1.5084
+    ],
+    "radio": 0.3575,
+    "ancho": 0.2276,
+    "giro": 0
+   }
+  ]
  },
  "byd": {
   "archivo": "byd.glb",
@@ -120,7 +246,49 @@
   ],
   "triangulos": 10985,
   "ruedas": [],
-  "fuente": "3DExport (BYD Song Plus EV)"
+  "fuente": "3DExport (BYD Song Plus EV)",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.8198,
+     0.3569,
+     1.4595
+    ],
+    "radio": 0.36,
+    "ancho": 0.2938,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8036,
+     0.3512,
+     1.458
+    ],
+    "radio": 0.3575,
+    "ancho": 0.2718,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.8244,
+     0.3512,
+     -1.3424
+    ],
+    "radio": 0.3575,
+    "ancho": 0.3028,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8192,
+     0.3512,
+     -1.3442
+    ],
+    "radio": 0.3575,
+    "ancho": 0.3031,
+    "giro": 0
+   }
+  ]
  },
  "civil05": {
   "archivo": "civil05.glb",
@@ -137,7 +305,49 @@
   ],
   "triangulos": 9274,
   "ruedas": [],
-  "fuente": "3DExport (Civilian Vehicle 05)"
+  "fuente": "3DExport (Civilian Vehicle 05)",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.7411,
+     0.3227,
+     1.3795
+    ],
+    "radio": 0.3225,
+    "ancho": 0.2542,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.742,
+     0.3252,
+     1.3745
+    ],
+    "radio": 0.325,
+    "ancho": 0.2522,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.7411,
+     0.3227,
+     -1.3013
+    ],
+    "radio": 0.3225,
+    "ancho": 0.2542,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.742,
+     0.3252,
+     -1.3073
+    ],
+    "radio": 0.325,
+    "ancho": 0.2522,
+    "giro": 0
+   }
+  ]
  },
  "gris": {
   "archivo": "gris.glb",
@@ -154,7 +364,49 @@
   ],
   "triangulos": 10648,
   "ruedas": [],
-  "fuente": "3DExport (Grey car)"
+  "fuente": "3DExport (Grey car)",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.7093,
+     0.3447,
+     1.2833
+    ],
+    "radio": 0.3375,
+    "ancho": 0.2496,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7103,
+     0.345,
+     1.2859
+    ],
+    "radio": 0.3375,
+    "ancho": 0.2476,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.7093,
+     0.3447,
+     -1.3692
+    ],
+    "radio": 0.3375,
+    "ancho": 0.2496,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7143,
+     0.3447,
+     -1.3703
+    ],
+    "radio": 0.3375,
+    "ancho": 0.2527,
+    "giro": 0
+   }
+  ]
  },
  "kuga": {
   "archivo": "kuga.glb",
@@ -172,7 +424,49 @@
   "triangulos": 8995,
   "ruedas": [],
   "fuente": "3DExport (Ford Kuga 2017)",
-  "archivo_bajo": "kuga_bajo.glb"
+  "archivo_bajo": "kuga_bajo.glb",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.8158,
+     0.3831,
+     1.341
+    ],
+    "radio": 0.375,
+    "ancho": 0.3281,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8158,
+     0.3902,
+     1.3655
+    ],
+    "radio": 0.3725,
+    "ancho": 0.3281,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.8158,
+     0.3927,
+     -1.4002
+    ],
+    "radio": 0.375,
+    "ancho": 0.3281,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8158,
+     0.3831,
+     -1.3707
+    ],
+    "radio": 0.375,
+    "ancho": 0.3281,
+    "giro": 0
+   }
+  ]
  },
  "coche14": {
   "archivo": "coche14.glb",
@@ -189,7 +483,49 @@
   ],
   "triangulos": 9144,
   "ruedas": [],
-  "fuente": "Car (14-car.zip)"
+  "fuente": "Car (14-car.zip)",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.848,
+     0.319,
+     1.5492
+    ],
+    "radio": 0.32,
+    "ancho": 0.344,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8475,
+     0.3196,
+     1.5492
+    ],
+    "radio": 0.32,
+    "ancho": 0.3437,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.849,
+     0.3313,
+     -1.3738
+    ],
+    "radio": 0.3175,
+    "ancho": 0.3524,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.85,
+     0.3313,
+     -1.3702
+    ],
+    "radio": 0.3175,
+    "ancho": 0.3527,
+    "giro": 0
+   }
+  ]
  },
  "coche43": {
   "archivo": "coche43.glb",
@@ -206,7 +542,49 @@
   ],
   "triangulos": 9692,
   "ruedas": [],
-  "fuente": "Car (43-202009122216-2.zip)"
+  "fuente": "Car (43-202009122216-2.zip)",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.7499,
+     0.3518,
+     1.2596
+    ],
+    "radio": 0.3475,
+    "ancho": 0.2282,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7517,
+     0.3518,
+     1.2596
+    ],
+    "radio": 0.3475,
+    "ancho": 0.2282,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.7499,
+     0.3518,
+     -1.2308
+    ],
+    "radio": 0.3475,
+    "ancho": 0.2282,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7517,
+     0.3518,
+     -1.2319
+    ],
+    "radio": 0.3475,
+    "ancho": 0.2282,
+    "giro": 0
+   }
+  ]
  },
  "challenger": {
   "archivo": "challenger.glb",
@@ -223,7 +601,49 @@
   ],
   "triangulos": 9378,
   "ruedas": [],
-  "fuente": "Dodge Challenger (89-challenger.zip)"
+  "fuente": "Dodge Challenger (89-challenger.zip)",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.8,
+     0.41,
+     1.55
+    ],
+    "radio": 0.365,
+    "ancho": 0.36,
+    "giro": -0.195
+   },
+   {
+    "centro": [
+     -0.8,
+     0.41,
+     1.55
+    ],
+    "radio": 0.365,
+    "ancho": 0.36,
+    "giro": -0.195
+   },
+   {
+    "centro": [
+     0.82,
+     0.41,
+     -1.39
+    ],
+    "radio": 0.365,
+    "ancho": 0.36,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.82,
+     0.41,
+     -1.39
+    ],
+    "radio": 0.365,
+    "ancho": 0.36,
+    "giro": 0
+   }
+  ]
  },
  "bmw": {
   "archivo": "bmw.glb",
@@ -240,7 +660,50 @@
   ],
   "triangulos": 9132,
   "ruedas": [],
-  "fuente": "Car (3vhh1v51xvk0-Car.rar)"
+  "fuente": "Car (3vhh1v51xvk0-Car.rar)",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.83,
+     0.355,
+     1.56
+    ],
+    "radio": 0.36,
+    "ancho": 0.32,
+    "giro": -0.255
+   },
+   {
+    "centro": [
+     -0.83,
+     0.355,
+     1.56
+    ],
+    "radio": 0.36,
+    "ancho": 0.32,
+    "giro": -0.255
+   },
+   {
+    "centro": [
+     0.835,
+     0.355,
+     -1.31
+    ],
+    "radio": 0.36,
+    "ancho": 0.32,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.835,
+     0.355,
+     -1.31
+    ],
+    "radio": 0.36,
+    "ancho": 0.32,
+    "giro": 0
+   }
+  ],
+  "desvio": -0.083
  },
  "cls": {
   "archivo": "cls.glb",
@@ -257,6 +720,48 @@
   ],
   "triangulos": 11297,
   "ruedas": [],
-  "fuente": "3DExport (Mercedes CLS500 2021)"
+  "fuente": "3DExport (Mercedes CLS500 2021)",
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.8056,
+     0.3339,
+     1.5639
+    ],
+    "radio": 0.3325,
+    "ancho": 0.2597,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8221,
+     0.3333,
+     1.5675
+    ],
+    "radio": 0.3325,
+    "ancho": 0.2238,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.8076,
+     0.333,
+     -1.2991
+    ],
+    "radio": 0.3325,
+    "ancho": 0.2564,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8064,
+     0.332,
+     -1.3019
+    ],
+    "radio": 0.33,
+    "ancho": 0.2582,
+    "giro": 0
+   }
+  ]
  }
 }

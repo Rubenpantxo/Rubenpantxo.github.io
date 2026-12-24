@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "publica": "vite build && node tools/publica.mjs",
     "web": "vite preview --outDir ../.. --port 3100 --strictPort",
-    "coches": "node tools/optimiza_coches.mjs",
+    "coches": "node tools/optimiza_coches.mjs && node tools/ruedas_coches.mjs",
     "personas": "node tools/optimiza_personas.mjs",
     "salto": "node tools/optimiza_salto.mjs",
     "maquinaria": "node tools/optimiza_maquinaria.mjs",

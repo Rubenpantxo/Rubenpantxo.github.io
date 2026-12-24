@@ -38,6 +38,7 @@ jobs:
           - { nombre: "prueba maquinaria", orden: "prueba_variantes_maquinaria.mjs" }
           - { nombre: "prueba tractor", orden: "prueba_tractor.mjs capturas" }
           - { nombre: "prueba cosecha", orden: "prueba_cosecha.mjs capturas" }
+          - { nombre: "prueba tráfico y peatones", orden: "prueba_trafico_peatones.mjs medio 60" }
     defaults:
       run:
         working-directory: prototipos/cabanillas-drive
