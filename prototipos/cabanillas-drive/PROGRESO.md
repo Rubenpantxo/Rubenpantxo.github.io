@@ -873,3 +873,9 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **Comprobador:** `npm run recetas` avisa de lo que no cabe, no existe o cae en una medianera, sin abrir el juego.
 - **Tapias supuestas:** delante de un frente con receta se quitan las del Catastro sin confirmar y los bultos del LiDAR (8 en la muestra). Las de OSM se quedan.
 - **Queda para la fase 3:** escaleras exteriores (la 7 y la de al lado de la 11), jardineras y aleros de madera. La posición de los huecos es repartida, no medida.
+
+## Fachadas, Fase 3: materiales y piezas (2026-12-24, `PLAN_FACHADAS.md`)
+- **40 de las 42 piezas**, en `src/escena/recetas.js` y `fachadas.glsl.js`: 13 materiales nuevos (laja, encalada, bloque visto y encalado, sillar y sillar rugoso, hiladas, ladrillo viejo, adobe, óxido, pizarra con óxido y piedras de junta blanca), adornos (medallón, cornisa dentada, celosía, hiedra), arcos, recercados liso y moldurado, contraventanas, ménsula, esquinas de sillar, franja vertical, aleros, petos (escalonado, almenas y recto), escaleras exteriores y cuatro barandillas más (balaustrada, cuadrícula, lamas y celosía).
+- **Muestrario:** `npm run dev` y abrir `/muestrario.html?pagina=0` a `3` (`&calidad=medio`; `&movil=1` para verlas solo pintadas). Una pared por pieza, sin cargar el pueblo. No va en la versión publicada.
+- **En la calle de muestra** ya están las escaleras de piedra (la 7 y la de entre la 11 y la 13) y los aleros de madera (1A y 3).
+- **Las otras dos** son de un solo edificio y pasan a la fase 6: el muro curvo (Fueros 10 y el costado de San Isidro 44) y el ábside románico.

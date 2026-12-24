@@ -12,6 +12,16 @@
 //     1.6 (ancho) o 1.6*1.2 (ancho*alto), alza=0.9 (metros sobre el suelo de su planta),
 //     bajada=0 a 1 (persiana), hojas=1 a 4, reja, rejaCurva, y en los garajes lamas, vertical,
 //     paneles o chapa. «_» es pared lisa (_:2 = dos metros)
+//     arco=0.3 (flecha del arco; la mitad del ancho = medio punto), cerco=color (recercado liso),
+//     moldura (recercado con relieve y clave), contra=color (contraventana corredera de lamas),
+//     cuadricula (reja), mensula (concha bajo el balcón)
+//   franja: 'material #color' — une en vertical los huecos de la planta alta con los de abajo
+//   esquinas: '#color' — cadena de sillares en los dos extremos
+//   alero: 'color vuelo' — losa o alero de madera en lo alto
+//   remate: 'escalonado 0.9' · 'almenas 0.7' · 'recto 0.8' — peto por encima del alero (metros)
+//   adornos: [{ tipo, x, y, ancho, alto, color }] medallon, dentada (cornisa), hiedra, celosia (hueco de
+//     ladrillo calado); x de 0 a 1 desde la izquierda (centro), y y medidas en metros
+//   escaleras: [{ de, a, alto, sube: 'derecha' | 'izquierda', fondo, mat }] escalera exterior
 //   panos: [{ de, a, y: [abajo, arriba], mat }] trozos de otro material; de y a, de 0 a 1 desde la izquierda
 //   cuerpos: [{ de, a, y, fondo, mat, peto, baranda }] fondo > 0 hundido (porche, terraza), < 0 volado
 import * as THREE from 'three';
@@ -23,10 +33,12 @@ export const COLORES = {
 };
 export const MATERIALES = {
   enfoscado: 0, ladrillo: 1, ladrilloLargo: 2, ladrilloVertical: 3, piedraIrregular: 4, chapa: 5, placas: 6, teja: 7, azulejo: 8, rugoso: 9,
+  laja: 10, encalada: 11, bloque: 12, bloqueEncalado: 13, sillarRugoso: 14, hiladas: 15, ladrilloViejo: 16,
+  sillar: 17, adobe: 18, oxido: 19, pizarraOxido: 20, piedraJuntaBlanca: 21, placasJuntaBlanca: 22,
 };
-const TIPOS = { ventana: 1, puerta: 2, garaje: 3, pano: 4, sombra: 5, ojo: 6, cortina: 7, baranda: 8 };
+const TIPOS = { ventana: 1, puerta: 2, garaje: 3, pano: 4, sombra: 5, ojo: 6, cortina: 7, baranda: 8, medallon: 9, dentada: 10, hiedra: 11, cadena: 12, celosia: 13 };
 const GARAJES = { lamas: 1, vertical: 2, paneles: 3, chapa: 4 };
-const BARANDAS = { barrotes: 0, tubos: 1 };
+const BARANDAS = { barrotes: 0, tubos: 1, balaustrada: 2, cuadricula: 3, lamas: 4, celosia: 5 };
 // Medidas por defecto: ancho, alto y altura del alféizar
 const HUECOS = {
   ventana: { tipo: TIPOS.ventana, w: 1.2, h: 1.2, alza: 0.95, color: 'blanca', marco: 'blanca', hojas: 2, bajada: 0.35, fondo: 0.14 },
@@ -37,7 +49,7 @@ const HUECOS = {
   balcon: { tipo: TIPOS.ventana, w: 1.1, h: 2.1, alza: 0.08, color: 'blanca', marco: 'blanca', hojas: 2, bajada: 0.35, fondo: 0.14, vuelo: 0.6 },
   ojo: { tipo: TIPOS.ojo, w: 0.8, h: 0.8, alza: 1.2, color: 'blanca', marco: 'blanca', hojas: 1, bajada: 0, fondo: 0 },
 };
-export const ANCHO_TEXTURA = 64;              // téxeles por receta: 3 de cabecera y 2 por hueco
+export const ANCHO_TEXTURA = 128;             // téxeles por receta: 3 de cabecera y 2 por hueco
 export const MAX_HUECOS = (ANCHO_TEXTURA - 4) / 2;
 
 const empaqueta = (hex) => parseInt(hex.slice(1), 16);
@@ -67,11 +79,14 @@ function leeHueco(texto) {
     if (medida) { h.w = Number(medida[1]); if (medida[2]) h.h = Number(medida[2]); }
     else if (valor !== undefined) {
       if (clave === 'marco') h.marco = valor;
-      else if (['alza', 'bajada', 'hojas', 'vuelo'].includes(clave)) h[clave] = Number(valor);
+      else if (['alza', 'bajada', 'hojas', 'vuelo', 'arco'].includes(clave)) h[clave] = Number(valor);
       else if (clave === 'baranda') h.baranda = valor;
+      else if (clave === 'cerco' || clave === 'contra') h[clave] = valor;
       else throw new Error(`opción desconocida «${o}»`);
     } else if (o === 'reja') h.reja = 1;
     else if (o === 'rejaCurva') h.reja = 2;
+    else if (o === 'cuadricula') h.reja = 3;
+    else if (o === 'moldura' || o === 'mensula') h[o] = true;
     else if (o in GARAJES && h.tipo === TIPOS.garaje) h.hojas = GARAJES[o];
     else h.color = o;
   }
@@ -125,6 +140,27 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
     if (c.baranda) ponBaranda(leeBaranda(c.baranda), x0, x1, y0, y0 + 0.95, c.fondo < 0 ? -c.fondo : 0.02);
   }
 
+  for (const e of cara.escaleras ?? []) {
+    const [x0, x1] = espejo(e.de * largo, e.a * largo);
+    const n = Math.max(2, Math.round(e.alto / 0.18));
+    const m = leeMaterial(e.mat ?? cara.muroBaja ?? cara.muro ?? casa.muro);
+    const paso = (x1 - x0) / n;
+    pon(TIPOS.pano, x0, x1, 0, e.alto, m.color, 0, m.tipo);
+    for (let i = 0; i < n; i++) {
+      const k = e.sube === 'izquierda' ? i : n - 1 - i;            // x crece hacia la izquierda de quien mira
+      relieve.push({ x0: x0 + k * paso, x1: x0 + (k + 1) * paso, y0: 0, y1: ((i + 1) * e.alto) / n, d: -(e.fondo ?? 0.9) });
+    }
+  }
+  if (cara.alero) {
+    const [color, vuelo = '0.5'] = cara.alero.split(' ');
+    pon(TIPOS.pano, 0, largo, alto - 0.16, alto + 0.3, leeColor(color), 0, MATERIALES.enfoscado);
+    relieve.push({ x0: 0, x1: largo, y0: alto - 0.16, y1: alto, d: -Number(vuelo) });
+  }
+  if (cara.esquinas) {
+    for (const x of [0, largo - 0.5]) pon(TIPOS.cadena, x, x + 0.5, 0, alto, leeColor(cara.esquinas), 0, x ? 1 : 0);
+  }
+  const franja = cara.franja ? leeMaterial(cara.franja) : null;
+
   const filas = [[cara.baja, 0], [cara.alta, corte], [cara.atico, corte * 2]];
   for (const [texto, suelo] of filas) {
     if (!texto) continue;
@@ -146,6 +182,26 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
       const y1 = Math.min(y0 + h.h, alto - 0.12);
       if (y1 - y0 < h.h * 0.7) avisos.push(`«${h.nombre}» no llega: el alero está a ${alto.toFixed(1)} m`);
       if (y1 - y0 < 0.25) continue;
+      if (franja && suelo > 0) pon(TIPOS.pano, x0 - 0.06, x1 + 0.06, 0.9, alto - 0.2, franja.color, 0, franja.tipo);
+      if (h.cerco) {
+        const c = leeColor(h.cerco);
+        const bajo = h.alza > 0.1 ? 0.14 : 0;
+        pon(TIPOS.pano, x0 - 0.14, x1 + 0.14, y0 - bajo, y1 + 0.14, c, 0, MATERIALES.enfoscado);
+        relieve.push({ x0: x0 - 0.14, x1: x1 + 0.14, y0: y0 - bajo, y1: y1 + 0.14, d: h.moldura ? -0.05 : -0.02 });
+        if (h.moldura) {                       // cornisilla y clave
+          pon(TIPOS.pano, x0 - 0.24, x1 + 0.24, y1 + 0.14, y1 + 0.24, c, 0, MATERIALES.enfoscado);
+          relieve.push({ x0: x0 - 0.24, x1: x1 + 0.24, y0: y1 + 0.14, y1: y1 + 0.24, d: -0.12 });
+          const m = (x0 + x1) / 2;
+          relieve.push({ x0: m - 0.1, x1: m + 0.1, y0: y1, y1: y1 + 0.2, d: -0.1 });
+        }
+      }
+      if (h.mensula) {
+        const m = (x0 + x1) / 2;
+        for (let k = 0; k < 4; k++) {
+          const a = 0.5 * Math.sqrt(1 - (k / 4) ** 2) * (h.w + 0.3);
+          relieve.push({ x0: m - a, x1: m + a, y0: suelo - 0.1 - (k + 1) * 0.12, y1: suelo - 0.1 - k * 0.12, d: -(h.vuelo ?? 0.6) * (0.85 - k * 0.22) });
+        }
+      }
       if (h.vuelo) {
         const b = leeBaranda((h.baranda ?? 'barrotes-negra').replace('-', ' '));
         pon(TIPOS.pano, x0 - 0.3, x1 + 0.3, suelo - 0.1, suelo + 0.06, leeColor('#bdb8ad'), 0, MATERIALES.enfoscado);
@@ -153,18 +209,49 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
         h.pendiente = () => ponBaranda(b, x0 - 0.28, x1 + 0.28, suelo + 0.06, suelo + 1.02, h.vuelo - 0.04);
       }
       const extra = h.reja * 8 + h.hojas * 32 + Math.round(h.bajada * 10) * 256;
-      pon(h.tipo, x0, x1, y0, y1, leeColor(h.color), leeColor(h.marco), extra);
-      if (h.fondo) relieve.push({ x0, x1, y0, y1, d: Math.min(h.fondo, fondo / 2), suma: true });
+      const flecha = Math.min(h.arco ?? 0, h.w / 2);
+      pon(h.tipo, x0, x1, y0, y1, leeColor(h.color), leeColor(h.marco), extra + Math.round(flecha * 20) * 4096);
+      const hondo = Math.min(h.fondo, fondo / 2);
+      if (h.fondo && !flecha) relieve.push({ x0, x1, y0, y1, d: hondo, suma: true });
+      if (h.fondo && flecha) {                 // el arco, en escalones de unos centímetros
+        const R = (h.w ** 2 / 4 + flecha ** 2) / (2 * flecha);
+        const n = flecha > 0.25 ? 14 : 8;
+        for (let k = 0; k < n; k++) {
+          const [a, b] = [x0 + (k * h.w) / n, x0 + ((k + 1) * h.w) / n];
+          const c = (a + b) / 2 - (x0 + x1) / 2;
+          relieve.push({ x0: a, x1: b, y0, y1: y1 - R + Math.sqrt(Math.max(R * R - c * c, 0)), d: hondo, suma: true });
+        }
+      }
+      if (h.contra) {                          // hoja corrida por delante de media ventana
+        const m = x0 + h.w * 0.5;
+        pon(TIPOS.garaje, m, x1 + 0.05, y0 - 0.04, y1 + 0.04, leeColor(h.contra), 0, 32 * GARAJES.lamas);
+        relieve.push({ x0: m, x1: x1 + 0.05, y0: y0 - 0.04, y1: y1 + 0.04, d: -0.04 });
+      }
       h.pendiente?.();
     }
   }
   for (const peto of petos) peto();
+  for (const a of cara.adornos ?? []) {
+    if (!['medallon', 'dentada', 'hiedra', 'celosia'].includes(a.tipo)) throw new Error(`adorno desconocido «${a.tipo}»`);
+    const w = a.ancho ?? (a.tipo === 'medallon' ? 0.95 : a.tipo === 'dentada' ? largo : 1.5);
+    const h = a.alto ?? (a.tipo === 'medallon' ? w : a.tipo === 'dentada' ? 0.28 : 1.5);
+    const x = largo * (1 - (a.x ?? 0.5));
+    const y = a.y ?? (a.tipo === 'dentada' ? alto - 0.3 : a.tipo === 'medallon' ? alto - 1.5 : 0);
+    if (y + h > alto + 1.2) avisos.push(`el adorno «${a.tipo}» se sale por arriba`);
+    pon(TIPOS[a.tipo], x - w / 2, x + w / 2, y, y + h, leeColor(a.color ?? (a.tipo === 'hiedra' ? '#3c5a2a' : 'blanca')), 0, 0);
+  }
+  let remate = null;
+  if (cara.remate) {
+    const [forma, sube = '0.8'] = cara.remate.split(' ');
+    if (!['escalonado', 'almenas', 'recto'].includes(forma)) throw new Error(`remate desconocido «${forma}»`);
+    remate = { forma, sube: Number(sube) };
+  }
   if (lista.length > MAX_HUECOS) avisos.push(`${lista.length} elementos: caben ${MAX_HUECOS}`);
   const abajo = leeMaterial(cara.muroBaja ?? cara.muro ?? casa.muro);
   const arriba = leeMaterial(cara.muro ?? casa.muro);
   const zocalo = cara.zocalo ?? casa.zocalo;
   const z = zocalo ? leeMaterial(zocalo) : { tipo: 0, color: 0, alto: 0 };
-  return { abajo, arriba, corte, zocalo: z, lista: lista.slice(0, MAX_HUECOS), relieve, barandas };
+  return { abajo, arriba, corte, zocalo: z, lista: lista.slice(0, MAX_HUECOS), relieve, barandas, remate };
 }
 
 const LISA = (casa) => ({ muro: casa.resto ?? casa.muro });
@@ -195,6 +282,22 @@ export function creaRecetas(casas, edificios) {
   const textura = new THREE.DataTexture(datos, ANCHO_TEXTURA, paredes.length + 1, THREE.RGBAFormat, THREE.FloatType);
   textura.needsUpdate = true;
   return { textura, porCasa };
+}
+
+// Peto por encima del alero: tramos [x0, x1, sube] en metros
+export function tramosRemate({ forma, sube }, largo) {
+  if (forma === 'recto') return [[0, largo, sube]];
+  if (forma === 'escalonado') {
+    return [[0, 0.14, 1 / 3], [0.14, 0.3, 2 / 3], [0.3, 0.7, 1], [0.7, 0.86, 2 / 3], [0.86, 1, 1 / 3]].map(([a, b, k]) => [a * largo, b * largo, k * sube]);
+  }
+  const n = Math.max(2, Math.round(largo / 2));       // almenas: murete con pilaretes
+  const l = [];
+  for (let k = 0; k < n; k++) {
+    const c = 0.2 + (k * (largo - 0.4)) / (n - 1);
+    if (k) l.push([l.at(-1)[1], c - 0.2, sube * 0.55]);
+    l.push([c - 0.2, c + 0.2, sube]);
+  }
+  return l;
 }
 
 // Pared con volumen: rejilla con los bordes de cada hueco; cada celda tiene su hondura y entre dos
