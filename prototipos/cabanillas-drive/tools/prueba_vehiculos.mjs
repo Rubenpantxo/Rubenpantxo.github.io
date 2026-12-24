@@ -14,7 +14,9 @@ const comprueba = (ok, texto) => { console.log(`  ${ok ? 'bien ' : 'FALLO'}  ${t
 
 await p.goto(`http://localhost:${process.env.PUERTO ?? '5173'}/?salto=0&personaje=0&calidad=bajo`);
 await p.waitForFunction(() => window.__juego, null, { timeout: 240000 });
-await p.click('#jugar');
+// Sin gráfica, preparar el primer fotograma bloquea la página bastantes segundos: se le da el mismo margen que a la carga
+await p.waitForFunction(() => !document.getElementById('jugar').hidden, null, { timeout: 240000 });
+await p.click('#jugar', { timeout: 240000 });
 await p.waitForTimeout(500);
 await p.evaluate(() => document.getElementById('boton-menu').click());
 await p.waitForFunction(() => !document.getElementById('pausa').hidden);
