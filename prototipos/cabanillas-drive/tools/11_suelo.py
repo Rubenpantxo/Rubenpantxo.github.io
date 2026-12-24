@@ -212,6 +212,8 @@ def main() -> int:
     formas_calzada = [forma_calzada(f) for f in asfaltadas if medias.get(f["properties"].get("tipo"), 3.0) > 0]
     # Las que en la foto son de tierra: suelo de camino, sin bordillo ni acera
     de_tierra = [forma_calzada(f) for f in calles if calzadas.sin_asfaltar(f["properties"].get("id"))]
+    formas_calzada.append(calzadas.esquinas(unary_union(formas_calzada), [
+        shape(f["geometry"]) for f in asfaltadas if medias.get(f["properties"].get("tipo"), 3.0) > 0], unary_union(edificios)))
     calzada = mascara(formas_calzada)
     # Travesía: en el casco la carretera lleva arcén de aparcamiento a cada lado (coches a 4,6 m
     # del eje, fachadas a ~8 m): calzada hasta MEDIA_TRAVESIA_M y la acera detrás
