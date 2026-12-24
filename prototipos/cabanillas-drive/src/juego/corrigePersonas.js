@@ -7,7 +7,7 @@
 //     las piernas juntas en las animaciones, y entonces aquí no se gira nada.
 //   - Manos: los dedos no se animan y quedan estirados; se cierran un poco (mano relajada). Los
 //     GLB que haga tools/build_personas.py desde el 2026-11-25 ya traen los dedos cerrados en las
-//     animaciones: entonces aquí no se tocan.
+//     animaciones: entonces aquí no se tocan. (Los publicados traen la pista, pero con el dedo recto.)
 import * as THREE from 'three';
 import { PEATONES } from '../config/peatones.js';
 
@@ -71,7 +71,12 @@ export function corrigePersona(escena, animaciones) {
   }
 
   // --- Dedos: cada falange se dobla hacia la palma (si las animaciones no los mueven ya)
-  const dedosAnimados = animaciones.some((c) => c.tracks.some((t) => /^(index|middle|ring|pinky|thumb)_0\d_[lr]\.quaternion$/.test(t.name)));
+  // Que haya pista no basta: el exportador escribe también la de los dedos que no se mueven, estirados
+  const pistasDedos = animaciones.flatMap((c) => c.tracks.filter((t) => /^(index|middle|ring|pinky|thumb)_0\d_[lr]\.quaternion$/.test(t.name)));
+  const dedosAnimados = pistasDedos.some((t) => {
+    const h = escena.getObjectByName(t.name.split('.')[0]);
+    return h && qA.fromArray(t.values).angleTo(h.quaternion) > 0.15;
+  });
   for (const lado of dedosAnimados ? [] : ['l', 'r']) {
     const mano = escena.getObjectByName(`hand_${lado}`);
     const indice = escena.getObjectByName(`index_01_${lado}`);
@@ -101,6 +106,10 @@ export function corrigePersona(escena, animaciones) {
         // En el espacio del padre: q' = P⁻¹ · G · P · q (P y G en el mundo)
         const P = h.parent.getWorldQuaternion(new THREE.Quaternion());
         h.quaternion.premultiply(P.clone().invert().multiply(g).multiply(P));
+        for (const t of pistasDedos) {
+          if (t.name !== `${h.name}.quaternion`) continue;
+          for (let i = 0; i < t.values.length; i += 4) h.quaternion.toArray(t.values, i);
+        }
         resultado.dedos++;
       }
     }

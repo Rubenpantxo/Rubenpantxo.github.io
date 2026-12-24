@@ -25,7 +25,7 @@ export function creaGrafoCalles(geojson) {
     const largo = Math.hypot(dx, dz);
     if (largo < 0.3) return;
     const arista = { id: aristas.length, desde: a, hasta: b, largo, dx: dx / largo, dz: dz / largo,
-      tipo: via.tipo, sentidoUnico: via.sentidoUnico, inversa: null };
+      tipo: via.tipo, sentidoUnico: via.sentidoUnico, inversa: null, util: true };
     aristas.push(arista);
     a.salidas.push(arista);
     return arista;
@@ -46,14 +46,32 @@ export function creaGrafoCalles(geojson) {
       }
     }
   }
+  marcaUtiles(aristas);
   return { nodos: [...nodos.values()], aristas };
 }
 
-// Siguiente arista al llegar al final de «arista»: al azar entre las salidas, sin dar media
-// vuelta salvo en un fondo de saco; prefiere seguir recto (los giros pesan menos)
+// Ni media vuelta ni horquillas de más de 125°
+const sePuedeGirar = (a, s) => s !== a.inversa && s.dx * a.dx + s.dz * a.dz > -0.57;
+
+// Por un tramo útil se llega siempre a otra calle o al borde del mapa. Los fondos de saco no lo son: allí
+// un coche solo podría darse la vuelta en el sitio
+const saleDelMapa = (n) => Math.max(Math.abs(n.x), Math.abs(n.z)) > TRAFICO.bordeMapaM;
+function marcaUtiles(aristas) {
+  for (let cambia = true; cambia;) {
+    cambia = false;
+    for (const a of aristas) {
+      if (!a.util || saleDelMapa(a.hasta) || a.hasta.salidas.some((s) => s.util && sePuedeGirar(a, s))) continue;
+      a.util = false;
+      cambia = true;
+    }
+  }
+}
+
+// Siguiente arista al llegar al final de «arista»: al azar entre las salidas útiles, sin dar media vuelta;
+// prefiere seguir recto (los giros pesan menos). null: sale del mapa
 export function siguienteArista(arista, azar) {
-  const opciones = arista.hasta.salidas.filter((s) => s !== arista.inversa);
-  if (!opciones.length) return arista.inversa ?? null;
+  const opciones = arista.hasta.salidas.filter((s) => s.util && sePuedeGirar(arista, s));
+  if (!opciones.length) return null;
   const pesos = opciones.map((s) => 0.35 + Math.max(0, s.dx * arista.dx + s.dz * arista.dz));
   let r = azar() * pesos.reduce((a, b) => a + b, 0);
   for (let i = 0; i < opciones.length; i++) {

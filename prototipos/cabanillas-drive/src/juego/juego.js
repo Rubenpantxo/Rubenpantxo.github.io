@@ -109,7 +109,8 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   hierba.ponExclusion(canal.userData.bajoAgua);
   const aceras = creaAceras(mallaAceras, mundo.terreno, fisica);
   escena.add(aceras.raiz);
-  const marcas = creaMarcas(await cargaMarcas(ESCENA.rutaMarcas), mundo.terreno,
+  const datosMarcas = await cargaMarcas(ESCENA.rutaMarcas);
+  const marcas = creaMarcas(datosMarcas, mundo.terreno,
     { mallasTerreno: mundo.mallasTerreno, fisica, altoAcera: aceras.altoEn });
   escena.add(marcas.raiz);
   const singulares = creaSingulares(mundo.terreno, fisica);
@@ -139,17 +140,28 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   const vehiculosAparcados = new Set();
   const entrada = creaEntrada(ui.tactil);
   const camaraCoche = creaCamaraCoche(camara, fisica, mundo.terreno, coche);
+  // Los coches aparcados del pueblo, para el tráfico y los peatones
+  const cajasAparcados = aparcados.coches.map((c, i) => {
+    const { largo, ancho } = cochesAparcados.colocados[i].info;
+    return { x: c.x, z: c.z, rumbo: c.rumbo, largo, ancho };
+  });
   const trafico = creaTrafico({
     escena, fisica, modelos: modelosCoches, grafo: creaGrafoCalles(geoCalles), terreno: mundo.terreno,
-    excluirModelo: modeloInicialId, flota,
+    excluirModelo: modeloInicialId, flota, aparcados: cajasAparcados, pasos: datosMarcas?.pasos ?? [],
   });
   const peaton = creaPeaton(fisica, mundo.terreno);
   const peatones = creaPeatones({
     calles: geoCalles, caminos: geoCaminos, aceras: datosAceras, edificios: mundo.geoEdificios, muros: datosMuros, terreno: mundo.terreno, personas,
-    altoAcera: aceras.altoEn,
+    altoAcera: aceras.altoEn, pasos: datosMarcas?.pasos ?? [], aparcados: cajasAparcados,
   });
   escena.add(peatones.raiz);
-  let obstaculosPeatones = [];
+  // El coche del jugador y los que haya dejado por ahí, vistos desde arriba: para el tráfico y los peatones
+  const vehiculosDelJugador = () => [coche, ...vehiculosAparcados].map((v) => {
+    const { posicion, adelante, velocidadKmh } = v.estado();
+    const l = Math.hypot(adelante.x, adelante.z) || 1;
+    return { x: posicion.x, z: posicion.z, fx: adelante.x / l, fz: adelante.z / l, velocidad: velocidadKmh / 3.6,
+      largo: v.info.largo, ancho: v.info.ancho };
+  });
   const luces = creaLuces({
     escena, cocheJugador: coche.modelo.grupo, infoJugador: coche.info, agentes: trafico.agentes,
   });
@@ -325,7 +337,6 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
         trafico.retira();
         trafico.raiz.visible = false;
         peatones.raiz.visible = false;
-        obstaculosPeatones = [];
         peaton.activa(salida.x, salida.z, salida.guinada);
         colisiones.fuerza({ x: salida.x, z: salida.z });
         aPie = true;
@@ -602,7 +613,6 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     trafico.retira();
     trafico.raiz.visible = false;
     peatones.raiz.visible = false;
-    obstaculosPeatones = [];
     botonBajar.hidden = true;
     entrada.ponModo('salto');
     document.getElementById('hud').classList.add('salto');      // M: sonido, no girar el minimapa
@@ -744,12 +754,13 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     const centro = aPie ? estadoPie.posicion : posCoche;
     colisiones.actualiza(centro, aPie ? { x: 0, z: 0 } : coche.cuerpo.linvel(), dt);
     miraCope(dt, centro);
-    const otros = [{ x: posCoche.x, z: posCoche.z, radio: 2.5 }];
-    if (aPie) otros.push({ x: centro.x, z: centro.z, radio: 0.6 });
-    otros.push(...obstaculosPeatones);
     const fiesta = enFiestas();
     if (fiesta) fiestas.atiende(entrada);
-    if (!fiesta) trafico.actualiza(dt, { jugador: centro, camara, otros });
+    if (!fiesta) {
+      const gente = peatones.enCalzada();
+      if (aPie) gente.push({ x: centro.x, z: centro.z, radio: 0.6 });
+      trafico.actualiza(dt, { jugador: centro, camara, vehiculos: vehiculosDelJugador(), gente, ocupados: peatones.pasosOcupados });
+    }
     acumulado += Math.min(dt, PASO_FISICA * MAX_PASOS_POR_FOTOGRAMA);
     while (acumulado >= PASO_FISICA) {
       coche.aplicaEntrada(aPie ? mandosDe(coche, PASO_FISICA) : mandos, PASO_FISICA);
@@ -766,15 +777,12 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     agricultura?.actualiza(dt, mandos);
 
     const e = coche.estado();
-    const fCoche = e.adelante.clone().setY(0).normalize();
     if (fiesta) fiestas.actualiza(dt, camara);
     else peatones.actualiza(dt, {
       jugador: centro, camara, oscuridad: ciclo ? ciclo.estado.oscuridad : 0,
-      coche: { x: e.posicion.x, z: e.posicion.z, fx: fCoche.x, fz: fCoche.z, velocidad: e.velocidadKmh / 3.6,
-        largo: coche.info.largo, ancho: coche.info.ancho },
+      coches: [...vehiculosDelJugador(), ...trafico.vehiculos()],
       aPie: aPie ? { x: centro.x, z: centro.z } : null,
     });
-    if (!fiesta) obstaculosPeatones = peatones.obstaculos();
     const suelo = mundo.terreno.alturaEn(e.posicion.x, e.posicion.z);
     if (!aPie && e.posicion.y < suelo - coche.config.reinicio.caidaMaxima) recolocaCerca();
     tiempoVolcado = !aPie && e.volcado ? tiempoVolcado + dt : 0;
@@ -822,7 +830,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   const api = { get coche() { return coche; }, mundo, fisica, entrada, camaraCoche, nodos, cochesAparcados, modelosCoches, arboles, hierba, hud, colisiones, trafico, peaton,
     get aPie() { return aPie; }, bajarse, subirse, irA, avisa, entraFiestas, saleFiestas,
     get fiestas() { return fiestas; },
-    get modoFiestas() { return enFiestas() ? fiestas.modo : null; }, carteles, luces, ciclo, peatones, muros, elementos, farolas,
+    get modoFiestas() { return enFiestas() ? fiestas.modo : null; }, carteles, luces, ciclo, peatones, muros, elementos, farolas, aceras,
     lugares: lugares.map(({ nombre, icono, x, z, aPie: andando }) => ({ nombre, icono, x, z, aPie: andando })),
     entradas, aparece, empiezaSalto, omiteSalto, cambiaVehiculo, aparcaVehiculo, cocheJugador, entraAgricultura, cargaAgricultura,
     ponPiloto, ponAPie,

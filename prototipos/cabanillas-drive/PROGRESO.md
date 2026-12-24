@@ -847,3 +847,13 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **«Ir a…» lleva lo que se lleve:** en un vehículo llega ese vehículo; a pie se llega andando y los vehículos se quedan. Si en el sitio hay otro vehículo, se aparece en el punto de calle libre más cercano.
 - **Bajarse en el móvil:** el panel de la tolva tapaba 🚶 en la versión publicada; con los mandos nuevos ya no.
 - Prueba nueva: `tools/prueba_viajar.mjs`.
+
+## Movimiento de coches y peatones (2026-12-24, fallos vistos por Rubén)
+- **Ruedas:** giran al rodar y las delanteras tuercen con la curva, en los 12 modelos del tráfico. Los modelos no traen las ruedas aparte: `tools/ruedas_coches.mjs` busca dónde están y lo apunta en `coches.json` (va detrás de `npm run coches`), y `src/escena/ruedas.js` las mueve en la tarjeta gráfica, sin más llamadas de dibujo.
+- **Curvas:** cada coche lleva el eje delantero por una trazada (`src/datos/rutaTrafico.js`) que redondea las esquinas y se aparta de los aparcados; el trasero lo sigue. Ya no gira sobre sí mismo ni va de lado.
+- **Aparecer y desaparecer:** solo donde no se ve desde la cámara (a menos de 300 m por delante, nunca).
+- **Coche del jugador dejado en medio:** el tráfico para a 7 m, espera 4 s y lo rodea; si está más pegado, antes da marcha atrás. Si no cabe, espera.
+- **Peatones:** andan por la losa que se dibuja y solo cruzan por los pasos de `marcas.json` (`src/datos/redPeatonal.js`): si se quita un paso de ahí, dejan de cruzar por él. Miran si viene un coche antes de cruzar, rodean los coches parados y no se meten unos en otros.
+- **Andares** (`src/juego/andares.js`): manos medio cerradas, y cada uno con su braceo, zancada y postura; algunos con las manos en los bolsillos o a la espalda.
+- **Prueba nueva:** `tools/prueba_trafico_peatones.mjs`, también en los PR. Simula cuatro sitios, uno con el coche encima de un paso de cebra.
+- **Queda:** en unos 500 m de los 19 km de acera la losa es tan estrecha o está tan pegada a la pared que andan por el borde de la calzada. Y en (-86, 246), en la salida a Ramón y Cajal, los coches rozan uno aparcado en la boca de la calle.

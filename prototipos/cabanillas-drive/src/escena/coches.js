@@ -13,6 +13,7 @@ import { liberaArbol, materialUnido, uneArbol, unePiezas } from './piezasUnidas.
 import { limitaTexturas } from './texturas.js';
 import { enVista, vigila } from './celdas.js';
 import { cargaModelo, conKtx2 } from './ktx2.js';
+import { conRuedas, estadoRuedas, marcaRuedas, tablaRuedas } from './ruedas.js';
 import { compactaMateriales } from './compacta.js';
 import { ligera, preparaLigero, reducida, sombraLigera, triangulosDe } from './ligero.js';
 
@@ -25,15 +26,16 @@ export async function cargaModelosCoches(ruta) {
   await preparaLigero(true);
   const cargador = conKtx2(new GLTFLoader());
   cargador.setMeshoptDecoder(MeshoptDecoder);
-  const carga = async (archivo, bajo) => {
+  const carga = async (archivo, bajo, desvio) => {
     const gltf = await cargaModelo(cargador, `${ruta}${archivo}`, bajo && `${ruta}${bajo}`);
+    gltf.scene.rotation.y = -desvio;          // modelos que vienen torcidos respecto a su eje
     gltf.scene.updateMatrixWorld(true);
     sinTransmision(gltf.scene);
     limitaTexturas(gltf.scene, CALIDAD.texturaMax);
     return gltf.scene;
   };
   const entradas = await Promise.all(Object.entries(manifiesto).map(async ([id, info]) => {
-    return [id, { id, info, escena: await carga(info.archivo, CALIDAD.ligero ? info.archivo_bajo : null) }];
+    return [id, { id, info, escena: await carga(info.archivo, CALIDAD.ligero ? info.archivo_bajo : null, info.desvio ?? 0) }];
   }));
   return Object.fromEntries(entradas);
 }
@@ -49,8 +51,9 @@ function piezas({ escena }) {
 
 // Un modelo ya unido: { cerca, lejos }, cada uno una lista de piezas (unidas, detalles y, aparte, las que
 // llevan emisión con textura). «lejos» es la media distancia (null si no hay)
-function plantillaCoche(modelo, texturas) {
+function plantillaCoche(modelo, texturas, primeraRueda) {
   let cerca = unePiezas(piezas(modelo), { texturas });
+  for (const { geometria } of cerca) marcaRuedas(geometria, modelo.info.ruedas_flota, primeraRueda);
   let lejos = null;
   // La de media distancia sale de simplificar la completa: los archivos «_lejos» (Blender) tienen la
   // carrocería rota. En calidad baja, además, con una versión aparte para la sombra
@@ -85,8 +88,9 @@ export function creaFlota(renderer, modelos) {
   const propios = [];            // { clave, geometria, material }
   const triangulos = new Map();
   const conLejos = new Set();
+  const ruedas = tablaRuedas(modelos);
   for (const modelo of modelos) {
-    const { cerca, lejos } = plantillaCoche(modelo, texturas);
+    const { cerca, lejos } = plantillaCoche(modelo, texturas, ruedas.desde.get(modelo.id));
     if (lejos) conLejos.add(modelo.id);
     for (const [nivel, partes] of [['cerca', cerca], ['lejos', lejos]]) {
       if (!partes) continue;
@@ -94,16 +98,16 @@ export function creaFlota(renderer, modelos) {
       for (const { geometria, material, unida, detalle } of partes) {
         if (unida) unidas.set(clave, parteVista(geometria));
         else if (detalle) detalles.set(clave, parteVista(geometria));
-        else propios.push({ clave, geometria: parteVista(geometria), material });
+        else propios.push({ clave, geometria: parteVista(geometria), material: conRuedas(material, ruedas.tabla) });
       }
       sombras.set(clave, mergeGeometries(partes.map((p) => parteSombra(p.geometria, ['position']))));
       triangulos.set(clave, partes.reduce((s, p) => s + triangulosDe(p.geometria), 0));
     }
   }
-  const lotes = [creaLote('flota', { vista: unidas, sombra: sombras, material: materialUnido(), maximo: 128 })];
+  const lotes = [creaLote('flota', { vista: unidas, sombra: sombras, material: materialUnido(0xffffff, { ruedas: ruedas.tabla }), maximo: 128 })];
   if (detalles.size) {
     const capas = capasDeTexturas(renderer, texturas, CALIDAD.capasCochesPx);
-    lotes.push(creaLote('flota_detalles', { vista: detalles, material: materialUnido(0xffffff, { capas }), maximo: 64 }));
+    lotes.push(creaLote('flota_detalles', { vista: detalles, material: materialUnido(0xffffff, { capas, ruedas: ruedas.tabla }), maximo: 64 }));
   }
   for (const { clave, geometria, material } of propios) {
     lotes.push(creaLote(`flota_${clave}`, { vista: new Map([[clave, geometria]]), material, maximo: 8 }));
@@ -119,11 +123,15 @@ export function creaFlota(renderer, modelos) {
       lotes.forEach((l, i) => l.reparte(i === 0 ? todos : todos.filter((c) => l.tiene(c.clave))));
       return todos.reduce((s, c) => s + triangulos.get(c.clave), 0);
     },
-    // Un coche suelto que se mueve: pon(lejos, matriz) y quita()
+    // Un coche suelto que se mueve: pon(lejos, matriz, { rodadura, direccion }) y quita(). En radianes
     nuevo(id, color) {
+      const colorYRuedas = new THREE.Vector4();
       const suyos = lotes.filter((l, i) => i === 0 || l.tiene(`${id}|cerca`) || l.tiene(`${id}|lejos`)).map((l) => [l, l.nuevo()]);
       return {
-        pon(lejos, matriz) { for (const [l, i] of suyos) l.pon(i, claveDe(id, lejos), matriz, color); },
+        pon(lejos, matriz, { rodadura = 0, direccion = 0 } = {}) {
+          colorYRuedas.set(color.r, color.g, color.b, estadoRuedas(rodadura, direccion));
+          for (const [l, i] of suyos) l.pon(i, claveDe(id, lejos), matriz, colorYRuedas);
+        },
         quita() { for (const [l, i] of suyos) l.pon(i, null); },
       };
     },

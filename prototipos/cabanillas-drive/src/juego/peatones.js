@@ -1,13 +1,14 @@
 // Peatones: personas de MakeHuman (tools/build_personas.py) que pasean por las aceras
 // (config/peatones.js).
-// - Caminos: cada tramo de calle OSM del casco urbano con su acera a cada lado (a media calzada
-//   + media acera del centro, como el suelo de tools/11_suelo.py) y las sendas peatonales por
-//   el centro. Un lado no se usa si choca con un edificio (Catastro).
-// - Cada peatón sigue su acera; en los cruces elige otra calle y a veces cruza al otro lado.
-//   Si un coche se le acerca rápido, se aparta; nunca se deja atropellar.
+// - Red (src/datos/redPeatonal.js): aceras, esquinas y sendas; de una acera a otra solo se pasa por un paso
+//   de cebra, y antes de cruzar esperan a que no venga nadie o a que el coche se pare.
+// - Cada peatón va por la derecha de su acera y se aparta de quien tenga delante; dos cuerpos no ocupan el
+//   mismo sitio. Si un coche parado le corta el paso, lo rodea; si no hay por dónde, se da la vuelta. Si uno
+//   se le acerca rápido, se aparta; nunca se deja atropellar.
 // - Dibujo: cada peatón es un clon de una de las personas (malla con esqueleto, un material) con
-//   su mezclador: «andar» al ritmo de su velocidad y «quieto» al pararse. Los lejanos actualizan
-//   la animación con menos frecuencia. Aparecen cerca del jugador y desaparecen lejos.
+//   su mezclador: «andar» al ritmo de su velocidad y «quieto» al pararse, y encima su manera de andar
+//   (andares.js). Los lejanos actualizan la animación con menos frecuencia. Aparecen y desaparecen donde
+//   no se les ve.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -18,18 +19,12 @@ import { limitaTexturas } from '../escena/texturas.js';
 import { cargaModelo, conKtx2 } from '../escena/ktx2.js';
 import { compactaMateriales, materialesDe } from '../escena/compacta.js';
 import { ligera, preparaLigero, sombraLigera } from '../escena/ligero.js';
+import { creaRedPeatonal } from '../datos/redPeatonal.js';
+import { creaAndar, sorteaAndar } from './andares.js';
 import { corrigePersona } from './corrigePersonas.js';
 
 const CELDA = 10;
-const clave = (x, z) => `${Math.round(x * 10)},${Math.round(z * 10)}`;
 const claveCelda = (cx, cz) => `${cx},${cz}`;
-
-function lineasDe(g) {
-  if (!g) return [];
-  if (g.type === 'LineString') return [g.coordinates];
-  if (g.type === 'MultiLineString') return g.coordinates;
-  return [];
-}
 
 function puntoEnAnillo(x, z, anillo) {
   let dentro = false;
@@ -113,75 +108,6 @@ function indiceMuros(datos) {
   };
 }
 
-// Grafo no dirigido de aceras y sendas
-function creaCaminos(calles, caminos, edificios, muros, aceras) {
-  const nodos = new Map();
-  const aristas = [];
-  const nodo = (x, z) => {
-    const k = clave(x, z);
-    if (!nodos.has(k)) nodos.set(k, { x, z, aristas: [] });
-    return nodos.get(k);
-  };
-  // ¿Se puede andar por esta línea desplazada? (muestras cada 2 m, con margen de hombros)
-  const libre = (a, dx, dz, largo, desplazamiento) => {
-    const nx = -dz * desplazamiento;
-    const nz = dx * desplazamiento;
-    for (let s = 0.5; s <= largo - 0.5; s += 2) {
-      const x = a.x + dx * s + nx;
-      const z = a.z + dz * s + nz;
-      if (edificios.dentro(x, z) || edificios.dentro(x + 0.35, z) || edificios.dentro(x - 0.35, z)
-        || edificios.dentro(x, z + 0.35) || edificios.dentro(x, z - 0.35) || muros.cerca(x, z, 0.45)) return false;
-    }
-    return true;
-  };
-  // porLado: {1: izquierda, -1: derecha} = centro de la acera medido (aceras.json); si no, desplazamiento
-  const une = (pa, pb, desplazamiento, porLado = null) => {
-    const a = nodo(pa[0], pa[1]);
-    const b = nodo(pb[0], pb[1]);
-    const largo = Math.hypot(b.x - a.x, b.z - a.z);
-    if (largo < 0.5) return;
-    if (!edificios.cerca((a.x + b.x) / 2, (a.z + b.z) / 2, PEATONES.edificioCercaM)) return;   // fuera del pueblo
-    const dx = (b.x - a.x) / largo;
-    const dz = (b.z - a.z) / largo;
-    // Lados: +1 a la izquierda de a→b (normal (−dz, dx)), −1 a la derecha; 0 = por el centro. Si
-    // la línea de la acera choca con un muro o una casa, se prueba algo más cerca de la calzada
-    const despPorLado = { 0: 0 };
-    const lados = [];
-    if (desplazamiento > 0) {
-      for (const l of [1, -1]) {
-        const base = porLado?.[l] ?? desplazamiento;
-        const d = [0, 0.35, 0.7].map((m) => base - m).find((d) => libre(a, dx, dz, largo, l * d));
-        if (d !== undefined) { despPorLado[l] = d; lados.push(l); }
-      }
-    } else if (libre(a, dx, dz, largo, 0)) lados.push(0);
-    if (!lados.length) return;
-    // Bordillo: el más cercano de los dos lados (para el tráfico, los que cruzan)
-    const centroMin = porLado ? Math.min(porLado[1], porLado[-1]) : desplazamiento;
-    const arista = { a, b, largo, dx, dz, desplazamiento, despPorLado, lados, mediaCalzada: Math.max(0, centroMin - PEATONES.mediaAceraM) };
-    aristas.push(arista);
-    a.aristas.push(arista);
-    b.aristas.push(arista);
-  };
-  for (const f of calles?.features ?? []) {
-    const media = PEATONES.mediaCalzadaM[f.properties.tipo];
-    if (media === undefined) continue;
-    const desplazamiento = media > 0 ? media + PEATONES.mediaAceraM : 0;
-    // Calles con calzada hasta cerca de las fachadas (tools/calzadas.py): la acera medida, por tramo
-    const medida = f.geometry.type === 'LineString' ? aceras?.calles?.[String(f.properties.id).replace(/^w/, '')] : null;
-    for (const l of lineasDe(f.geometry)) {
-      for (let i = 0; i + 1 < l.length; i++) {
-        const porLado = medida && media > 0 && medida[0][i] !== undefined ? { 1: medida[0][i], '-1': medida[1][i] } : null;
-        une(l[i], l[i + 1], desplazamiento, porLado);
-      }
-    }
-  }
-  for (const f of caminos?.features ?? []) {
-    if (!PEATONES.sendas.includes(f.properties.tipo)) continue;
-    for (const l of lineasDe(f.geometry)) for (let i = 0; i + 1 < l.length; i++) une(l[i], l[i + 1], 0);
-  }
-  return aristas;
-}
-
 // Personas (public/assets/personas/): manifiesto y modelos. En calidad baja, menos variantes.
 export async function cargaPersonas(ruta, renderer) {
   const manifiesto = await fetch(`${ruta}personas.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -209,9 +135,57 @@ export async function cargaPersonas(ruta, renderer) {
   return { metrosPorCiclo: manifiesto.metros_por_ciclo, modelos: modelos.filter((m) => m.andar && m.quieto) };
 }
 
-export function creaPeatones({ calles, caminos, aceras = null, edificios, muros, terreno, personas, altoAcera = () => 0, azar = Math.random }) {
-  const aristas = creaCaminos(calles, caminos, indiceEdificios(edificios), indiceMuros(muros), aceras);
-  const total = PEATONES.cantidad[CALIDAD.base] ?? PEATONES.cantidad.medio;
+const recorta = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Rectángulo de un coche visto desde arriba, agrandado «margen»: ¿lo corta el segmento a–b?
+function cortaCoche(c, ax, az, bx, bz, margen) {
+  const medioL = c.largo / 2 + margen;
+  const medioA = c.ancho / 2 + margen;
+  const l0 = (ax - c.x) * c.fx + (az - c.z) * c.fz;
+  const t0 = (ax - c.x) * c.fz - (az - c.z) * c.fx;
+  const dl = (bx - c.x) * c.fx + (bz - c.z) * c.fz - l0;
+  const dt = (bx - c.x) * c.fz - (bz - c.z) * c.fx - t0;
+  let entra = 0;
+  let sale = 1;
+  for (const [p, d, m] of [[l0, dl, medioL], [t0, dt, medioA]]) {
+    if (Math.abs(d) < 1e-6) { if (Math.abs(p) >= m) return false; continue; }
+    const u = (-m - p) / d;
+    const v = (m - p) / d;
+    entra = Math.max(entra, Math.min(u, v));
+    sale = Math.min(sale, Math.max(u, v));
+  }
+  return entra < sale;
+}
+
+export function creaPeatones({ calles, caminos, aceras = null, edificios, muros, terreno, personas, pasos = [], aparcados = [],
+  altoAcera = () => 0, azar = Math.random }) {
+  const P = PEATONES;
+  const casas = indiceEdificios(edificios);
+  const tapias = indiceMuros(muros);
+  // Coches aparcados del pueblo, por celdas: { x, z, fx, fz, largo, ancho }
+  const quietos = aparcados.map((c) => ({ x: c.x, z: c.z, fx: Math.sin(c.rumbo), fz: Math.cos(c.rumbo), largo: c.largo, ancho: Math.min(c.ancho, 1.9) }));
+  const celdasQuietos = new Map();
+  for (const c of quietos) {
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        const k = claveCelda(Math.floor(c.x / CELDA) + i, Math.floor(c.z / CELDA) + j);
+        if (!celdasQuietos.has(k)) celdasQuietos.set(k, []);
+        celdasQuietos.get(k).push(c);
+      }
+    }
+  }
+  const aparcadosEn = (x, z) => celdasQuietos.get(claveCelda(Math.floor(x / CELDA), Math.floor(z / CELDA))) ?? [];
+  // ¿Cabe alguien de pie en (x, z)? (con sitio para los hombros)
+  const sinPared = (x, z, r = 0.35) => !(casas.dentro(x, z) || casas.dentro(x + r, z) || casas.dentro(x - r, z)
+    || casas.dentro(x, z + r) || casas.dentro(x, z - r) || tapias.cerca(x, z, r + 0.1));
+  const estaLibre = (x, z) => sinPared(x, z) && !aparcadosEn(x, z).some((c) => cortaCoche(c, x, z, x, z, 0.25));
+  const red = creaRedPeatonal({ calles, caminos, aceras, pasos, estaLibre, conLosa: (x, z) => altoAcera(x, z) > 0, cercaDeCasas: (x, z) => casas.cerca(x, z, P.edificioCercaM) });
+  const { aristas } = red;
+  // Donde pueden aparecer, con más probabilidad en las largas
+  const deSalida = aristas.filter((e) => e.red > P.redMinimaM && (e.tipo === 'acera' || e.tipo === 'senda') && e.largo > 2);
+  const acumulado = [];
+  deSalida.reduce((s, e, i) => (acumulado[i] = s + e.largo), 0);
+  const total = P.cantidad[CALIDAD.base] ?? P.cantidad.medio;
   const raiz = new THREE.Group();
   raiz.name = 'peatones';
   const variantes = personas?.modelos ?? [];
@@ -240,187 +214,417 @@ export function creaPeatones({ calles, caminos, aceras = null, edificios, muros,
     quieto.play();
     andar.time = azar() * v.andar.duration;
     quieto.time = azar() * v.quieto.duration;
+    const estilo = sorteaAndar(v, azar);
     return {
-      objeto, malla, mezclador, andar, quieto, duracionPaso: v.andar.duration, pendiente: 0, turno: i % 3,
-      activo: false, arista: null, sentido: 1, s: 0, lado: 1,
+      id: i, objeto, malla, mezclador, andar, quieto, duracionPaso: v.andar.duration, pendiente: 0, turno: i % 3,
+      andares: creaAndar(objeto, v, estilo), zancada: estilo.zancada, v: estilo.velocidad,
+      derecha: THREE.MathUtils.lerp(...P.derechaM, azar()),
+      activo: false, tramo: null, hacia: null, siguiente: null,
       pos: new THREE.Vector2(), rumbo: 0, rapidez: 0,
-      v: THREE.MathUtils.lerp(...PEATONES.velocidadMs, azar()),
-      parado: 0,
+      parado: 0, espera: null, atasco: 0, rodeo: null, miraRodeo: 0,
     };
   });
 
-  const ideal = new THREE.Vector2();
-  function puntoIdeal(ag, destino = ideal) {
-    const a = ag.arista;
-    const d = a.despPorLado[ag.lado] * ag.lado;
-    return destino.set(a.a.x + a.dx * ag.s - a.dz * d, a.a.z + a.dz * ag.s + a.dx * d);
+  // --- Por dónde sigue
+  const otroExtremo = (e, n) => (e.a === n ? e.b : e.a);
+  function eligeSiguiente(ag) {
+    const { tramo, hacia } = ag;
+    const opciones = hacia.aristas.filter((e) => e !== tramo && !(tramo.tipo === 'cebra' && e.tipo === 'cebra'));
+    if (!opciones.length) return tramo;                              // se acaba la acera: media vuelta
+    const signo = tramo.b === hacia ? 1 : -1;
+    const pesos = opciones.map((e) => {
+      const s = e.a === hacia ? 1 : -1;
+      const recto = Math.max(0, (e.dx * tramo.dx + e.dz * tramo.dz) * signo * s);
+      const acaba = otroExtremo(e, hacia).aristas.length === 1 && e.tipo !== 'cebra' ? 0.25 : 1;
+      return (0.3 + recto) * acaba;
+    });
+    let r = azar() * pesos.reduce((x, y) => x + y, 0);
+    for (let i = 0; i < opciones.length; i++) { r -= pesos[i]; if (r <= 0) return opciones[i]; }
+    return opciones[opciones.length - 1];
+  }
+  function entra(ag, tramo, desde) {
+    ag.tramo = tramo;
+    ag.hacia = otroExtremo(tramo, desde);
+    ag.siguiente = eligeSiguiente(ag);
+  }
+  function mediaVuelta(ag) {
+    ag.hacia = otroExtremo(ag.tramo, ag.hacia);
+    ag.siguiente = eligeSiguiente(ag);
+    ag.rodeo = null;
+    ag.espera = null;
+    ag.atasco = 0;
   }
 
+  // Punto a «d» metros por delante en su camino (d desde lo ya andado del tramo), algo a su derecha
+  const punto = { x: 0, z: 0, tramo: null };
+  function porDelante(ag, falta, d) {
+    let { tramo: e, hacia } = ag;
+    let queda = falta - d;
+    if (queda < 0 && ag.siguiente !== e) {
+      const desde = hacia;
+      e = ag.siguiente;
+      hacia = otroExtremo(e, desde);
+      queda = Math.max(0, e.largo + queda);
+    }
+    queda = Math.max(0, queda);
+    const s = e.b === hacia ? 1 : -1;
+    const dx = e.dx * s;
+    const dz = e.dz * s;
+    // En las esquinas y al final, por el centro
+    const lado = e.tipo === 'esquina' ? 0 : ag.derecha * (e.tipo === 'cebra' ? 2.2 : 1) * Math.min(1, queda / 0.8);
+    punto.x = hacia.x - dx * queda - dz * lado;
+    punto.z = hacia.z - dz * queda + dx * lado;
+    punto.tramo = e;
+    return punto;
+  }
+
+  // --- Pasos de cebra
+  const ocupados = new Set();
+  function sePuedeCruzar(paso, coches) {
+    for (const c of coches) {
+      const v = Math.abs(c.velocidad);
+      if (v < 0.7) continue;
+      const s = Math.sign(c.velocidad);
+      const rx = paso.x - c.x;
+      const rz = paso.z - c.z;
+      const delante = (rx * c.fx + rz * c.fz) * s;
+      if (delante < -c.largo / 2 - 1.5) continue;
+      if (Math.abs(rx * c.fz - rz * c.fx) > paso.largo / 2 + 1.5) continue;
+      if (delante - c.largo / 2 - 1.5 < v * P.margenCebraS) return false;
+    }
+    return true;
+  }
+
+  // --- Coches parados en medio: camino más corto alrededor, por sus esquinas
+  function buscaRodeo(ag, meta, coches) {
+    const nudos = [{ x: ag.pos.x, z: ag.pos.y, coste: 0, previo: null }];
+    for (const c of coches) {
+      for (const [l, t] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const a = (c.largo / 2 + 0.55) * l;
+        const b = (c.ancho / 2 + 0.55) * t;
+        const x = c.x + c.fx * a + c.fz * b;
+        const z = c.z + c.fz * a - c.fx * b;
+        if (sinPared(x, z, 0.25) && !coches.some((o) => o !== c && cortaCoche(o, x, z, x, z, 0.4))) nudos.push({ x, z, coste: Infinity, previo: null });
+      }
+    }
+    nudos.push({ x: meta.x, z: meta.z, coste: Infinity, previo: null });
+    const fin = nudos.at(-1);
+    const pendientes = new Set(nudos);
+    while (pendientes.size) {
+      let n = null;
+      for (const x of pendientes) if (!n || x.coste < n.coste) n = x;
+      if (n.coste === Infinity) return null;
+      if (n === fin) break;
+      pendientes.delete(n);
+      for (const o of pendientes) {
+        const l = Math.hypot(o.x - n.x, o.z - n.z);
+        if (n.coste + l >= o.coste) continue;
+        // (quien ya está pegado a un coche no queda encerrado: evitaCoche lo deja a 0,35 m)
+        if (coches.some((c) => cortaCoche(c, n.x, n.z, o.x, o.z, 0.3))) continue;
+        let pared = false;
+        for (let s = 0.5; s < l && !pared; s += 0.5) pared = !sinPared(n.x + ((o.x - n.x) * s) / l, n.z + ((o.z - n.z) * s) / l, 0.2);
+        if (pared) continue;
+        o.coste = n.coste + l;
+        o.previo = n;
+      }
+    }
+    const camino = [];
+    for (let n = fin; n?.previo; n = n.previo) camino.unshift(n);
+    return camino.length ? camino : null;
+  }
+
+  // Coches parados cerca de él (los del juego y los aparcados del pueblo)
+  const cerca = [];
+  function parados(ag, coches) {
+    cerca.length = 0;
+    for (const c of coches) if (Math.abs(c.velocidad) < 1 && (c.x - ag.pos.x) ** 2 + (c.z - ag.pos.y) ** 2 < 144) cerca.push(c);
+    if (cerca.length || ag.rodeo) for (const c of aparcadosEn(ag.pos.x, ag.pos.y)) cerca.push(c);
+    return cerca;
+  }
+
+  // --- Aparecer
   const delanteCamara = new THREE.Vector3();
+  const visibleM = P.visibleHastaM[CALIDAD.base] ?? 90;
+  function seVe(x, z, jugador, camara) {
+    const dx = x - jugador.x;
+    const dz = z - jugador.z;
+    const d = Math.hypot(dx, dz);
+    if (d > visibleM + 3) return false;
+    if (!camara) return true;
+    camara.getWorldDirection(delanteCamara);
+    const largo = Math.hypot(delanteCamara.x, delanteCamara.z);
+    return largo < 0.3 || (dx * delanteCamara.x + dz * delanteCamara.z) / (d * largo) > 0.2;
+  }
   function aparece(ag, jugador, camara) {
-    const [dMin, dMax] = PEATONES.apareceEntreM;
-    camara?.getWorldDirection(delanteCamara);
-    for (let intento = 0; intento < 40; intento++) {
-      const a = aristas[Math.floor(azar() * aristas.length)];
-      ag.arista = a;
-      ag.s = azar() * a.largo;
-      ag.lado = a.lados[Math.floor(azar() * a.lados.length)];
-      ag.sentido = azar() < 0.5 ? 1 : -1;
-      puntoIdeal(ag);
-      const dx = ideal.x - jugador.x;
-      const dz = ideal.y - jugador.z;
-      const d = Math.hypot(dx, dz);
-      if (d < dMin || d > dMax) continue;
-      if (camara && d < 80 && (dx * delanteCamara.x + dz * delanteCamara.z) / d > 0.4) continue;   // no a la vista
-      ag.pos.copy(ideal);
-      ag.activo = true;
-      ag.parado = 0;
+    const [dMin, dMax] = P.apareceEntreM;
+    for (let intento = 0; intento < 40 && deSalida.length; intento++) {
+      const r = azar() * acumulado.at(-1);
+      let i = 0;
+      let j = acumulado.length - 1;
+      while (i < j) { const m = (i + j) >> 1; if (acumulado[m] < r) i = m + 1; else j = m; }
+      const e = deSalida[i];
+      const s = azar() * e.largo;
+      const x = e.a.x + e.dx * s;
+      const z = e.a.z + e.dz * s;
+      const d = Math.hypot(x - jugador.x, z - jugador.z);
+      if (d < dMin || d > dMax || seVe(x, z, jugador, camara)) continue;
+      if (agentes.some((o) => o.activo && (o.pos.x - x) ** 2 + (o.pos.y - z) ** 2 < 4)) continue;
+      ag.pos.set(x, z);
+      entra(ag, e, azar() < 0.5 ? e.a : e.b);
+      const signo = e.b === ag.hacia ? 1 : -1;
+      ag.rumbo = Math.atan2(e.dx * signo, e.dz * signo);
+      Object.assign(ag, { activo: true, parado: 0, espera: null, atasco: 0, rodeo: null, rapidez: ag.v });
       return;
     }
     ag.activo = false;
-  }
-
-  // Al final del tramo: otro tramo al azar (mejor seguir recto) y la acera más cercana; a veces
-  // cruza a la de enfrente
-  function siguiente(ag) {
-    const a = ag.arista;
-    const nodo = ag.sentido > 0 ? a.b : a.a;
-    let opciones = nodo.aristas.filter((o) => o !== a);
-    if (!opciones.length) opciones = [a];
-    const dirX = a.dx * ag.sentido;
-    const dirZ = a.dz * ag.sentido;
-    const pesos = opciones.map((o) => {
-      const s = o.a === nodo ? 1 : -1;
-      return 0.3 + Math.max(0, (o.dx * dirX + o.dz * dirZ) * s);
-    });
-    let r = azar() * pesos.reduce((x, y) => x + y, 0);
-    let nueva = opciones[opciones.length - 1];
-    for (let i = 0; i < opciones.length; i++) { r -= pesos[i]; if (r <= 0) { nueva = opciones[i]; break; } }
-    ag.sentido = nueva === a ? -ag.sentido : (nueva.a === nodo ? 1 : -1);
-    ag.arista = nueva;
-    ag.s = ag.sentido > 0 ? 0 : nueva.largo;
-    // Lado: el más cercano a donde está (o el otro, cruzando, con poca probabilidad)
-    const candidatos = nueva.lados.map((l) => {
-      ag.lado = l;
-      return { l, d: puntoIdeal(ag).distanceTo(ag.pos) };
-    }).sort((x, y) => x.d - y.d);
-    ag.lado = candidatos.length > 1 && azar() < 0.15 ? candidatos[1].l : candidatos[0].l;
-    if (azar() < 0.08) ag.parado = 2 + azar() * 6;    // se para un rato (a mirar, a hablar…)
   }
 
   // Apartarse del coche: si viene rápido hacia él, se mueve de lado; y nunca dentro del coche
   function evitaCoche(ag, coche, dt) {
     const rx = ag.pos.x - coche.x;
     const rz = ag.pos.y - coche.z;
-    if (rx * rx + rz * rz > PEATONES.distanciaCocheM ** 2) return;
+    if (rx * rx + rz * rz > P.distanciaCocheM ** 2) return;
     const lz = rx * coche.fx + rz * coche.fz;              // hacia delante del coche
     const lx = rx * coche.fz - rz * coche.fx;              // hacia su derecha
     const avanza = coche.velocidad * Math.sign(lz);        // > 0: el coche se le echa encima
-    const semiAncho = coche.ancho / 2 + 0.45;
-    const semiLargo = coche.largo / 2 + 0.45;
-    if (avanza > 1.5 && Math.abs(lx) < semiAncho + 0.8) {
+    const semiAncho = coche.ancho / 2 + 0.35;
+    const semiLargo = coche.largo / 2 + 0.35;
+    if (avanza > 1.5 && Math.abs(lx) < semiAncho + 0.5) {
       const lado = lx >= 0 ? 1 : -1;
-      const paso = Math.min(4.0 * dt, PEATONES.apartarseM);
+      const paso = Math.min(4.0 * dt, P.apartarseM);
       ag.pos.x += coche.fz * lado * paso;
       ag.pos.y -= coche.fx * lado * paso;
-      ag.parado = Math.max(ag.parado, 0.6);
     }
-    if (Math.abs(lx) < semiAncho && Math.abs(lz) < semiLargo) {      // dentro: fuera por el lado
-      const lado = lx >= 0 ? 1 : -1;
-      const sale = semiAncho * lado - lx;
-      ag.pos.x += coche.fz * sale;
-      ag.pos.y -= coche.fx * sale;
+    if (Math.abs(lx) < semiAncho && Math.abs(lz) < semiLargo) {      // dentro: fuera por el lado más cercano
+      if (semiAncho - Math.abs(lx) < semiLargo - Math.abs(lz)) {
+        const sale = semiAncho * (lx >= 0 ? 1 : -1) - lx;
+        ag.pos.x += coche.fz * sale;
+        ag.pos.y -= coche.fx * sale;
+      } else {
+        const sale = semiLargo * (lz >= 0 ? 1 : -1) - lz;
+        ag.pos.x += coche.fx * sale;
+        ag.pos.y += coche.fz * sale;
+      }
     }
   }
 
-  const anterior = new THREE.Vector2();
-  const visibleM = PEATONES.visibleHastaM[CALIDAD.base] ?? 90;
-  let activos = 0;
+  const quiere = new THREE.Vector2();
+  // Un paso de una persona: hacia dónde va y cuánto avanza
+  function anda(ag, vivos, coches, dt) {
+    if (ag.parado > 0) { ag.parado -= dt; return; }
+    // Lo que le falta de su tramo
+    const mide = () => {
+      const s = ag.tramo.b === ag.hacia ? 1 : -1;
+      return ((ag.hacia.x - ag.pos.x) * ag.tramo.dx + (ag.hacia.z - ag.pos.y) * ag.tramo.dz) * s;
+    };
+    let falta = mide();
+    // En el nudo, o ya andando por el tramo siguiente si ha atajado en la esquina
+    const llega = () => {
+      if (falta < 0.25) return true;
+      const rx = ag.pos.x - ag.hacia.x;
+      const rz = ag.pos.y - ag.hacia.z;
+      if (Math.hypot(rx, rz) < 0.45) return true;
+      const sig = ag.siguiente;
+      return falta < 0.9 && sig !== ag.tramo && (rx * sig.dx + rz * sig.dz) * (sig.a === ag.hacia ? 1 : -1) > 0.2;
+    };
+    const cruza = ag.siguiente.tipo === 'cebra' && ag.siguiente !== ag.tramo ? ag.siguiente.paso : null;
+    ag.espera = null;
+    if (cruza && falta < 1) {
+      ocupados.add(cruza);
+      if ((falta < 0.5 || llega()) && !sePuedeCruzar(cruza, coches)) { ag.espera = cruza; ag.atasco = 0; return; }
+    }
+    for (let i = 0; llega() && i < 4; i++) {
+      const nudo = ag.hacia;
+      if (ag.siguiente.tipo === 'cebra' && ag.siguiente !== ag.tramo && i) break;      // ese lo mira en el siguiente
+      if (ag.siguiente === ag.tramo) { mediaVuelta(ag); falta = mide(); break; }
+      entra(ag, ag.siguiente, nudo);
+      if (ag.tramo.tipo === 'acera' && azar() < 0.03 * Math.min(1, ag.tramo.largo / 20)) { ag.parado = 2 + azar() * 6; return; }    // se para a mirar
+      falta = mide();
+    }
+    if (ag.tramo.tipo === 'cebra') ocupados.add(ag.tramo.paso);
+
+    // Meta: un poco por delante; si un coche parado corta el camino, por donde se rodea
+    const lejos = Math.max(0, falta);
+    let meta = porDelante(ag, lejos, 0.9);
+    let mx = meta.x;
+    let mz = meta.z;
+    ag.miraRodeo -= dt;
+    if (ag.miraRodeo <= 0) {
+      ag.miraRodeo = 0.3;
+      ag.rodeo = null;
+      const lista = parados(ag, coches);
+      if (lista.length) {
+        // La primera meta libre más allá de lo que estorba
+        let estorba = false;
+        for (let d = 0.9; d <= 11; d += 0.8) {
+          meta = porDelante(ag, lejos, d);
+          const tapada = lista.some((c) => cortaCoche(c, meta.x, meta.z, meta.x, meta.z, 0.45));
+          estorba ||= tapada || lista.some((c) => cortaCoche(c, ag.pos.x, ag.pos.y, meta.x, meta.z, 0.3));
+          if (d > 3 && !estorba) break;
+          if (estorba && !tapada) { ag.rodeo = buscaRodeo(ag, meta, lista); break; }
+        }
+        if (estorba && !ag.rodeo) ag.rodeo = [];              // no hay por dónde
+      }
+    }
+    if (ag.rodeo) {
+      while (ag.rodeo.length > 1 && Math.hypot(ag.rodeo[0].x - ag.pos.x, ag.rodeo[0].z - ag.pos.y) < 0.2) ag.rodeo.shift();
+      if (!ag.rodeo.length) { ag.atasco += dt; if (ag.atasco > 1.5) mediaVuelta(ag); return; }
+      mx = ag.rodeo[0].x;
+      mz = ag.rodeo[0].z;
+    }
+
+    quiere.set(mx - ag.pos.x, mz - ag.pos.y);
+    const d = quiere.length();
+    if (d < 1e-3) return;
+    quiere.divideScalar(d);
+    // Los demás: apartarse a un lado con tiempo, y no ir más deprisa que el de delante
+    let v = ag.v;
+    let desvio = 0;
+    for (const o of vivos) {
+      if (o === ag) continue;
+      const rx = o.pos.x - ag.pos.x;
+      const rz = o.pos.y - ag.pos.y;
+      const r2 = rx * rx + rz * rz;
+      if (r2 > P.miraM * P.miraM) continue;
+      const delante = rx * quiere.x + rz * quiere.y;
+      if (delante <= 0) continue;
+      const lado = -rx * quiere.y + rz * quiere.x;            // > 0: a su derecha
+      if (Math.abs(lado) > P.hombrosM + 0.1) continue;
+      const mismo = Math.sin(o.rumbo) * quiere.x + Math.cos(o.rumbo) * quiere.y;
+      if (mismo > 0.5 && o.rapidez > 0.3) {                   // va delante, en su sentido
+        if (delante < 1.3) v = Math.min(v, o.rapidez * (delante < 0.9 ? 0.8 : 1));
+        continue;
+      }
+      // De frente o quieto: por su derecha, salvo que esté claramente a ese lado
+      desvio += (lado > 0.25 ? -1 : 1) * (1 - Math.sqrt(r2) / P.miraM) * 1.1;
+    }
+    desvio = recorta(desvio, -0.9, 0.9);
+    let dx = quiere.x - quiere.y * desvio;
+    let dz = quiere.y + quiere.x * desvio;
+    const l = Math.hypot(dx, dz);
+    dx /= l;
+    dz /= l;
+    const paso = Math.min(ag.rodeo || desvio ? v * dt : d, v * dt);
+    let x = ag.pos.x + dx * paso;
+    let z = ag.pos.y + dz * paso;
+    // Sin salirse de la acera (ni de la cebra), salvo para rodear un coche
+    if (!ag.rodeo) {
+      const { tramo } = ag;
+      const maximo = tramo.tipo === 'cebra' ? 1.2 : P.desvioMaxM;
+      const lado = -(x - tramo.a.x) * tramo.dz + (z - tramo.a.z) * tramo.dx;
+      const antes = -(ag.pos.x - tramo.a.x) * tramo.dz + (ag.pos.y - tramo.a.z) * tramo.dx;
+      if (Math.abs(lado) > maximo && Math.abs(lado) > Math.abs(antes)) {
+        const sobra = lado - antes;
+        x += tramo.dz * sobra;
+        z -= tramo.dx * sobra;
+      }
+    }
+    ag.pos.set(x, z);
+  }
+
+  // Dos personas no caben en el mismo sitio: se separan, cada una lo que le dejen las paredes
+  function separa(vivos) {
+    for (let i = 0; i < vivos.length; i++) {
+      for (let j = i + 1; j < vivos.length; j++) {
+        const a = vivos[i].pos;
+        const b = vivos[j].pos;
+        let dx = b.x - a.x;
+        let dz = b.y - a.y;
+        const d = Math.hypot(dx, dz);
+        if (d >= P.hombrosM) continue;
+        if (d < 1e-3) { dx = 1; dz = 0; } else { dx /= d; dz /= d; }
+        const falta = P.hombrosM - d;
+        const cabeA = sinPared(a.x - dx * falta, a.y - dz * falta, 0.2);
+        const cabeB = sinPared(b.x + dx * falta, b.y + dz * falta, 0.2);
+        const parteA = cabeA === cabeB ? 0.5 : cabeA ? 1 : 0;
+        a.set(a.x - dx * falta * parteA, a.y - dz * falta * parteA);
+        b.set(b.x + dx * falta * (1 - parteA), b.y + dz * falta * (1 - parteA));
+      }
+    }
+  }
+
+  const vivos = [];
   let contador = 0;
   return {
     raiz,
     agentes,
-    aristas,
-    get activos() { return activos; },
-    actualiza(dt, { jugador, camara, coche = null, aPie = null, oscuridad = 0 }) {
-      if (!aristas.length || !agentes.length || !PEATONES.activo) { raiz.visible = false; return; }
+    red,
+    get activos() { return vivos.length; },
+    // coches: todos los que no son de adorno, { x, z, fx, fz, velocidad, largo, ancho }
+    actualiza(dt, { jugador, camara, coches = [], aPie = null, oscuridad = 0 }) {
+      vivos.length = 0;
+      ocupados.clear();
+      if (!aristas.length || !agentes.length || !P.activo) { raiz.visible = false; return; }
       raiz.visible = true;
-      const objetivo = Math.round(total * THREE.MathUtils.lerp(1, PEATONES.fraccionNoche, oscuridad));
-      let n = 0;
-      for (let i = 0; i < total; i++) {
-        const ag = agentes[i];
-        if (i >= objetivo) { ag.activo = false; ag.objeto.visible = false; continue; }
-        if (ag.activo && Math.hypot(ag.pos.x - jugador.x, ag.pos.y - jugador.z) > PEATONES.desapareceM) ag.activo = false;
-        if (!ag.activo) aparece(ag, jugador, camara);
-        if (!ag.activo) { ag.objeto.visible = false; continue; }
-
-        anterior.copy(ag.pos);
-        // Avanza por su tramo solo si va pegado a su punto (si no, primero llega a él: cruces)
-        puntoIdeal(ag);
-        const lejos = ideal.distanceTo(ag.pos);
-        if (ag.parado > 0) ag.parado -= dt;
-        else if (lejos < 1.2) {
-          ag.s += ag.v * dt * ag.sentido;
-          if (ag.s < 0 || ag.s > ag.arista.largo) siguiente(ag);
-          puntoIdeal(ag);
-        }
-        const dx = ideal.x - ag.pos.x;
-        const dz = ideal.y - ag.pos.y;
-        const d = Math.hypot(dx, dz);
-        const paso = Math.min(d, ag.v * 1.3 * dt);
-        if (d > 1e-4) ag.pos.x += (dx / d) * paso, ag.pos.y += (dz / d) * paso;
-        if (coche) evitaCoche(ag, coche, dt);
+      const objetivo = Math.round(total * THREE.MathUtils.lerp(1, P.fraccionNoche, oscuridad));
+      for (const ag of agentes) {
+        if (ag.activo && (Math.hypot(ag.pos.x - jugador.x, ag.pos.y - jugador.z) > P.desapareceM
+          || (ag.id >= objetivo && !seVe(ag.pos.x, ag.pos.y, jugador, camara)))) ag.activo = false;
+        if (!ag.activo && ag.id < objetivo) aparece(ag, jugador, camara);
+        if (ag.activo) vivos.push(ag); else ag.objeto.visible = false;
+      }
+      for (const ag of vivos) {
+        (ag.anterior ??= new THREE.Vector2()).copy(ag.pos);
+        anda(ag, vivos, coches, dt);
+      }
+      separa(vivos);
+      for (const ag of vivos) {
+        for (const c of coches) evitaCoche(ag, c, dt);
         if (aPie) {                                        // no atravesar al jugador a pie
           const ex = ag.pos.x - aPie.x;
           const ez = ag.pos.y - aPie.z;
           const de = Math.hypot(ex, ez);
-          if (de < 0.75 && de > 1e-3) { ag.pos.x = aPie.x + (ex / de) * 0.75; ag.pos.y = aPie.z + (ez / de) * 0.75; }
+          if (de < 0.75 && de > 1e-3) ag.pos.set(aPie.x + (ex / de) * 0.75, aPie.z + (ez / de) * 0.75);
         }
-
-        // Rumbo y paso según lo que se ha movido de verdad
-        const mx = ag.pos.x - anterior.x;
-        const mz = ag.pos.y - anterior.y;
-        const rapidez = Math.hypot(mx, mz) / Math.max(dt, 1e-4);
-        ag.rapidez += (rapidez - ag.rapidez) * (1 - Math.exp(-dt * 8));
-        if (rapidez > 0.2) {
-          let giro = Math.atan2(mx, mz) - ag.rumbo;
-          giro = Math.atan2(Math.sin(giro), Math.cos(giro));
-          ag.rumbo += giro * (1 - Math.exp(-dt * 7));
-        }
-        // Animación: mezcla de andar y quieto según la velocidad; el paso al ritmo de lo andado
-        const k = THREE.MathUtils.clamp(ag.rapidez / 0.8, 0, 1);
-        ag.andar.setEffectiveWeight(k);
-        ag.quieto.setEffectiveWeight(1 - k);
-        ag.andar.timeScale = Math.max(0.3, ag.rapidez) / (metrosPorCiclo / ag.duracionPaso);
-        // Lejos: animación 1 de cada 3 fotogramas, sin sombra y, más allá, sin dibujar
-        const dJugador = Math.hypot(ag.pos.x - jugador.x, ag.pos.y - jugador.z);
-        const visible = dJugador < visibleM;
-        ag.pendiente += dt;
-        if (visible && (dJugador < PEATONES.animacionCercaM || (contador + ag.turno) % 3 === 0)) {
-          ag.mezclador.update(ag.pendiente);
-          ag.pendiente = 0;
-        }
-        ag.objeto.position.set(ag.pos.x, terreno.alturaEn(ag.pos.x, ag.pos.y) + (visible ? altoAcera(ag.pos.x, ag.pos.y) : 0), ag.pos.y);
-        ag.objeto.rotation.y = ag.rumbo;
-        ag.objeto.visible = visible;
-        if (ag.malla) ag.malla.castShadow = dJugador < PEATONES.sombraHastaM;
-        n++;
+        dibuja(ag, dt, jugador);
+        // Lleva un rato queriendo andar sin conseguirlo: se da la vuelta
+        if (ag.espera || ag.parado > 0) ag.atasco = 0;
+        else if (ag.rapidez < 0.2) ag.atasco += dt;
+        else if (!ag.rodeo || ag.rodeo.length) ag.atasco = 0;
+        if (ag.atasco > 3) mediaVuelta(ag);
       }
-      activos = n;
       contador++;
     },
-    // Para el tráfico: los que están en la calzada (cruzando)
-    obstaculos() {
-      const lista = [];
-      for (const ag of agentes) {
-        if (!ag.activo) continue;
-        const a = ag.arista;
-        const rx = ag.pos.x - a.a.x;
-        const rz = ag.pos.y - a.a.z;
-        const lateral = Math.abs(-rx * a.dz + rz * a.dx);
-        if (lateral < a.mediaCalzada + 0.15) lista.push({ x: ag.pos.x, z: ag.pos.y, radio: 0.7 });
-      }
-      return lista;
+    // Para el tráfico: los que andan por la calzada, y los pasos de cebra que alguien usa o quiere usar
+    enCalzada() {
+      return vivos.filter((ag) => ag.tramo.tipo === 'cebra' || ag.rodeo).map((ag) => ({ x: ag.pos.x, z: ag.pos.y, radio: 0.4 }));
     },
+    pasosOcupados: ocupados,
   };
+
+  function dibuja(ag, dt, jugador) {
+    // Rumbo y paso según lo que se ha movido de verdad
+    const mx = ag.pos.x - ag.anterior.x;
+    const mz = ag.pos.y - ag.anterior.y;
+    const rapidez = Math.min(4, Math.hypot(mx, mz) / Math.max(dt, 1e-4));
+    ag.rapidez += (rapidez - ag.rapidez) * (1 - Math.exp(-dt * 8));
+    let mira = null;
+    if (ag.espera) {                                       // de cara a la calle que va a cruzar
+      const o = otroExtremo(ag.siguiente, ag.hacia);
+      mira = Math.atan2(o.x - ag.pos.x, o.z - ag.pos.y);
+    } else if (rapidez > 0.2) mira = Math.atan2(mx, mz);
+    if (mira !== null) {
+      const giro = Math.atan2(Math.sin(mira - ag.rumbo), Math.cos(mira - ag.rumbo));
+      ag.rumbo += giro * (1 - Math.exp(-dt * 7));
+    }
+    // Animación: mezcla de andar y quieto según la velocidad; el paso al ritmo de lo andado
+    const k = THREE.MathUtils.clamp(ag.rapidez / 0.6, 0, 1);
+    ag.andar.setEffectiveWeight(k);
+    ag.quieto.setEffectiveWeight(1 - k);
+    ag.andar.timeScale = Math.max(0.3, ag.rapidez) / ((metrosPorCiclo * ag.zancada) / ag.duracionPaso);
+    // Lejos: animación 1 de cada 3 fotogramas, sin sombra y, más allá, sin dibujar
+    const dJugador = Math.hypot(ag.pos.x - jugador.x, ag.pos.y - jugador.z);
+    const visible = dJugador < visibleM;
+    ag.pendiente += dt;
+    if (visible && (dJugador < P.animacionCercaM || (contador + ag.turno) % 3 === 0)) {
+      ag.andares.antes();
+      ag.mezclador.update(ag.pendiente);
+      ag.andares.despues(ag.pendiente, ag.andar.time / ag.duracionPaso, k);
+      ag.pendiente = 0;
+    }
+    ag.objeto.position.set(ag.pos.x, terreno.alturaEn(ag.pos.x, ag.pos.y) + (visible ? altoAcera(ag.pos.x, ag.pos.y) : 0), ag.pos.y);
+    ag.objeto.rotation.y = ag.rumbo;
+    ag.objeto.visible = visible;
+    if (ag.malla) ag.malla.castShadow = dJugador < P.sombraHastaM;
+  }
 }
