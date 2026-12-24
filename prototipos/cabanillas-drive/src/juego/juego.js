@@ -22,6 +22,8 @@ import { avanzaAgua, creaCanal } from '../escena/agua.js';
 import { cargaMarcas, creaMarcas } from '../escena/marcas.js';
 import { cargaAceras, creaAceras } from '../escena/aceras.js';
 import { cargaFarolas, creaFarolas } from '../escena/farolas.js';
+import { RECETAS } from '../datos/recetas/index.js';
+import { sinTapiasSupuestas } from '../escena/recetas.js';
 import { creaSingulares, sinArbolesSustituidos, sinMurosSustituidos } from '../escena/singulares.js';
 import { DETALLES_CASAS, creaCasas, tipoCasas } from '../escena/casas.js';
 import { juntaFijos } from '../escena/fijos.js';
@@ -82,7 +84,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     const guardado = localStorage.getItem('cabanillas.vehiculo');
     if (modelosCoches[guardado]?.info.jugador) modeloInicialId = guardado;
   } catch { /* el coche por defecto sigue disponible si el almacenamiento está bloqueado */ }
-  const datosMuros = sinMurosSustituidos(murosLidar);
+  const datosMuros = sinTapiasSupuestas(sinMurosSustituidos(murosLidar), mundo.geoEdificios, RECETAS);
   escena.add(mundo.raiz);
   if (horizonte) escena.add(horizonte);
   const flota = creaFlota(renderer, Object.values(modelosCoches).filter((m) => m.id !== modeloInicialId));

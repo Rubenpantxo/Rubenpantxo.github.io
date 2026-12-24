@@ -5,8 +5,10 @@
 // Atributos por vértice de muro:
 //   uv      = (metros a lo largo del muro, metros sobre la base)
 //   aMuro   = (altura del edificio, plantas, largo del muro, semilla del edificio)
-//   aMuro2  = (da a la calle, medianera, estilo, índice del lado)
+//   aMuro2  = (da a la calle + 2 con volumen + 4 × fila de su receta, medianera, estilo, índice del lado)
 // Estilos: 0 enfoscado · 1 ladrillo · 2 piedra · 3 nave · 4 hormigón · 5 porche/tejavana
+//   7 a 12 barandillas (BARANDAS de recetas.js, solo en las recetas con volumen)
+// Las paredes con receta (recetas.js) no pasan por el sorteo: leen sus huecos de la textura uRecetas.
 //
 // De noche (cicloDia.js) una parte de las ventanas se enciende: cada ventana tiene su número
 // al azar y luce si está por debajo de «encendidas»; al bajar esa fracción de madrugada se
@@ -45,6 +47,7 @@ flat varying vec4 vMuro;
 flat varying vec4 vMuro2;
 flat varying vec4 vReal;                   // fachada real (datos/fachadasReales.js): zócalo y marcas
 uniform float uVentanasEncendidas;
+uniform highp sampler2D uRecetas;
 float luzFachada = 0.0;               // cuánto luce este píxel (ventana encendida)
 vec3 colorLuzFachada = vec3(0.0);
 // PBR: relieve en metros (+ sale, − hundido) que se convierte en normal con las derivadas de
@@ -221,18 +224,357 @@ vec3 colorPersiana(float s) {
   return vec3(0.66, 0.58, 0.44);                 // beige
 }
 
+// --- Recetas ---------------------------------------------------------------------------------
+vec3 colorReceta(float n) {
+  vec3 c = vec3(floor(n / 65536.0), mod(floor(n / 256.0), 256.0), mod(n, 256.0)) / 255.0;
+  return pow(c, vec3(2.2));
+}
+
+// Piezas en filas (ladrillo, placas, azulejo): medida, junta en metros y cuánto cambia cada pieza
+vec3 aparejo(vec2 p, vec3 base, vec2 pieza, float junta, float traba, float varia, vec3 mortero, vec2 aa) {
+  float fila = floor(p.y / pieza.y);
+  float u = p.x / pieza.x + traba * mod(fila, 2.0);
+  vec2 f = vec2(fract(u), fract(p.y / pieza.y)) * pieza;
+  float fuera = max(smoothstep(0.12, 0.45, aa.x / pieza.x), smoothstep(0.12, 0.45, aa.y / pieza.y));
+  float j = max(1.0 - smoothstep(junta - aa.x, junta + aa.x, f.x), 1.0 - smoothstep(junta - aa.y, junta + aa.y, f.y));
+  float t = azar2(vec2(floor(u), fila) + 3.7) - 0.5;
+  vec3 col = base * (1.0 + t * varia * (1.0 - fuera));
+  hTex = -0.008 * j * (1.0 - smoothstep(0.06, 0.2, max(aa.x, aa.y) / pieza.y));
+  rTex = 0.88;
+  // De lejos, el color medio de pieza y junta, para que no cambie de tono al alejarse
+  float parte = clamp(junta / pieza.x + junta / pieza.y, 0.0, 0.4);
+  return mix(mix(col, mortero, j), mix(base, mortero, parte), fuera);
+}
+
+// Piedra de contorno irregular: celda en metros, ancho de junta, bulto de cada pieza en metros
+vec3 irregular(vec2 p, vec3 base, vec2 celda, float junta, float bulto, float varia, vec3 mortero, vec2 aa) {
+#ifdef FACHADA_SIMPLE
+  hTex = 0.0; rTex = 0.9;
+  return mix(base, mortero, 0.15) * (1.0 - varia * 0.5 + varia * azar2(floor(p / celda + 0.4 * ruidoF(p * 2.0))));
+#else
+  vec2 v = voronoiF(p / celda, 11.0);
+  float fuera = smoothstep(0.08, 0.25, max(aa.x / celda.x, aa.y / celda.y));
+  float m = (1.0 - smoothstep(junta * 0.5, junta, v.x)) * (1.0 - fuera);
+  hTex = (bulto * smoothstep(0.0, 0.2, v.x) - 0.006 * m) * (1.0 - fuera);
+  rTex = 0.88;
+  return mix(base * mix(1.0 - varia * 0.6 + varia * v.y, 0.97, fuera), mortero, max(m, 0.15 * fuera));
+#endif
+}
+
+// Muros viejos y piezas menos corrientes (materiales 10 a 22 de recetas.js)
+vec3 materialViejo(float tipo, vec2 p, vec3 base, vec2 aa, float lejos, float semilla) {
+  if (tipo < 10.5) return irregular(p, base, vec2(0.62, 0.17), 0.10, 0.012, 0.42, base * 0.5, aa);          // laja
+  if (tipo < 11.5) {                                     // mampostería encalada: cal medio perdida
+    vec3 piedra = irregular(p, vec3(0.42, 0.31, 0.19), vec2(0.26, 0.17), 0.12, 0.02, 0.5, vec3(0.5, 0.42, 0.31), aa);
+    float hP = hTex;
+    float falta = smoothstep(0.50, 0.62, fbmF(p * vec2(0.9, 1.3) + semilla) + 0.10 * (1.0 - smoothstep(0.0, 1.2, p.y)));
+    hTex = mix(hP * 0.45 + 0.004, hP, falta);
+    return mix(base * (0.88 + 0.14 * ruidoF(p * 5.0 + semilla)), piedra, falta);
+  }
+  if (tipo < 13.5) {                                     // bloque de hormigón, visto o encalado
+    vec3 b = aparejo(p, base, vec2(0.4, 0.2), 0.010, 0.5, tipo > 12.5 ? 0.05 : 0.12, base * 0.72, aa);
+    if (tipo < 12.5) hTex += 0.004 * (ruidoF(p * 45.0) - 0.5) * (1.0 - lejos);
+    else b *= 1.0 - 0.28 * smoothstep(0.45, 0.8, ruidoF(vec2(p.x * 2.2 + semilla, p.y * 0.35))) * (0.4 + 0.6 * ruidoF(p * 3.0));
+    return b;
+  }
+  if (tipo < 14.5) {                                     // sillares rugosos de cara abombada
+    vec3 b = aparejo(p, base, vec2(0.55, 0.3), 0.014, 0.5, 0.2, base * 0.55, aa);
+    vec2 f = abs(fract(vec2(p.x / 0.55 + 0.5 * mod(floor(p.y / 0.3), 2.0), p.y / 0.3)) - 0.5);
+    hTex += (0.035 * (1.0 - smoothstep(0.2, 0.5, max(f.x, f.y))) + 0.02 * (fbmF(p * 9.0) - 0.5)) * (1.0 - lejos);
+    return b * (0.92 + 0.16 * fbmF(p * 7.0));
+  }
+  if (tipo < 15.5) {                                     // piedra en hiladas largas
+    float fila = floor(p.y / 0.12);
+    return aparejo(p + vec2(azar1(fila * 1.7) * 0.8, 0.0), base, vec2(0.75, 0.12), 0.006, 0.0, 0.26, base * 0.55, aa);
+  }
+  if (tipo < 16.5) {                                     // ladrillo viejo con la junta comida
+    vec2 q = p + 0.012 * (vec2(ruidoF(p * 9.0), ruidoF(p * 8.0 + 4.0)) - 0.5) * (1.0 - lejos);
+    vec3 b = aparejo(q, base, vec2(0.27, 0.075), 0.016, 0.5, 0.5, vec3(0.42, 0.35, 0.27), aa);
+    hTex *= 1.8;
+    return b * (0.78 + 0.4 * fbmF(p * 1.1 + semilla));
+  }
+  if (tipo < 17.5) return aparejo(p, base, vec2(0.7, 0.36), 0.005, 0.5, 0.2, base * 0.62, aa) * (0.94 + 0.12 * fbmF(p * 4.0));   // sillar
+  if (tipo < 18.5) {                                     // adobe, comido por abajo
+    float n = fbmF(p * vec2(1.4, 4.0) + semilla);
+    float roto = (1.0 - smoothstep(0.2, 1.5, p.y + n)) * 0.6;
+    hTex = (0.03 * n - 0.03 * roto) * (1.0 - lejos); rTex = 1.0;
+    return base * (0.72 + 0.5 * n) * (1.0 - 0.3 * roto);
+  }
+  if (tipo < 20.5) {                                     // paneles oxidados y pizarra con vetas de óxido
+    bool panel = tipo < 19.5;
+    vec3 b = aparejo(p, base, panel ? vec2(1.2, 2.4) : vec2(0.6, 0.3), 0.006, panel ? 0.0 : 0.5, 0.16, base * 0.45, aa);
+    float veta = smoothstep(0.48, 0.7, fbmF(p * (panel ? vec2(2.2, 0.9) : vec2(3.0, 5.0)) + semilla));
+    rTex = panel ? 0.75 : 0.6;
+    return mix(b, vec3(0.46, 0.19, 0.06) * (0.7 + 0.5 * ruidoF(p * 6.0)), veta * 0.75);
+  }
+  if (tipo < 21.5) return irregular(p, base, vec2(0.42, 0.28), 0.2, 0.012, 0.4, vec3(0.8, 0.78, 0.73), aa);
+  return aparejo(p, base, vec2(0.6, 0.4), 0.02, 0.5, 0.18, vec3(0.8, 0.78, 0.73), aa);
+}
+
+vec3 materialReceta(float tipo, vec2 p, vec3 base, vec2 aa, float lejos, float semilla) {
+  if (tipo > 9.5) return materialViejo(tipo, p, base, aa, lejos, semilla);
+  vec3 clara = mix(base, vec3(0.62, 0.6, 0.55), 0.55);
+  if (tipo < 0.5 || tipo > 8.5) {                        // enfoscado liso o rugoso
+    float g = tipo > 8.5 ? 1.0 : 0.25;
+    float n = ruidoF(p * mix(45.0, 22.0, step(8.5, tipo))) - 0.5;
+    hTex = n * 0.006 * g * (1.0 - smoothstep(0.006, 0.02, max(aa.x, aa.y)));
+    rTex = 0.88;
+    return base * (0.96 + 0.08 * fbmF(p * 0.4 + semilla)) * (1.0 + n * 0.16 * g * (1.0 - lejos));
+  }
+  if (tipo < 1.5) return aparejo(p, base, vec2(0.25, 0.068), 0.012, 0.5, 0.22, clara, aa);
+  if (tipo < 2.5) return aparejo(p, base, vec2(0.40, 0.058), 0.010, 0.5, 0.10, base * 0.72, aa);
+  if (tipo < 3.5) return aparejo(p, base, vec2(0.068, 0.25), 0.010, 0.0, 0.16, clara * 0.9, aa);
+  if (tipo < 4.5) {                                      // piedra irregular
+    return irregular(p, base, vec2(0.42, 0.28), 0.12, 0.018, 0.3, base * 0.62, aa);
+  }
+  if (tipo < 5.5) {                                      // chapa nervada
+    float n = 0.5 + 0.5 * cos(p.x * 6.2831 / 0.2);
+    hTex = 0.015 * n * (1.0 - lejos); rTex = 0.5; metalF = 0.3;
+    return base * (1.0 - 0.14 * n * (1.0 - lejos));
+  }
+  if (tipo < 6.5) return aparejo(p, base, vec2(0.6, 0.4), 0.006, 0.0, 0.14, base * 0.6, aa);
+  if (tipo < 7.5) {                                      // teja
+    float fila = p.y / 0.3;
+    float onda = 0.5 + 0.5 * cos(p.x * 6.2831 / 0.22);
+    float tono = azar2(vec2(floor(p.x / 0.22 + 0.5), floor(fila)));
+    hTex = (0.03 * onda + 0.02 * (1.0 - fract(fila))) * (1.0 - lejos); rTex = 0.85;
+    return base * (0.75 + 0.3 * mix(onda * (0.6 + 0.4 * fract(fila)), 0.5, lejos)) * (0.88 + 0.24 * tono);
+  }
+  rTex = 0.35;
+  vec3 az = aparejo(p, base, vec2(0.15, 0.15), 0.004, 0.0, 0.18, vec3(0.6), aa);
+  rTex = 0.35;
+  return az;
+}
+
+float barras(float x, float paso, float grueso, float a) {
+  float d = abs(fract(x / paso) - 0.5) * paso;
+  return mix(1.0 - smoothstep(grueso - a, grueso + a, d), grueso * 2.0 / paso, smoothstep(0.25, 0.6, a / paso));
+}
+// Barandilla: q en metros desde su esquina de abajo; m = ancho y alto
+float dibujaBaranda(vec2 q, vec2 m, float estilo, vec2 aa) {
+  float marco = max(1.0 - smoothstep(0.02, 0.02 + aa.y, abs(q.y - m.y + 0.025)), 1.0 - smoothstep(0.012, 0.012 + aa.y, abs(q.y - 0.08)));
+  marco = max(marco, max(1.0 - smoothstep(0.015, 0.015 + aa.x, q.x), smoothstep(m.x - 0.015 - aa.x, m.x - 0.015, q.x)));
+  if (estilo > 1.5) {
+    if (estilo < 2.5) {                                  // balaustrada de piedra: panza abajo y cuello arriba
+      float t = clamp((q.y - 0.12) / max(m.y - 0.26, 0.1), 0.0, 1.0);
+      float r = 0.032 + 0.036 * exp(-pow((t - 0.3) * 4.2, 2.0)) + 0.02 * (step(t, 0.05) + step(0.93, t));
+      float d = 1.0 - smoothstep(r - aa.x, r + aa.x, abs(fract(q.x / 0.19) - 0.5) * 0.19);
+      d = mix(d, 0.5, smoothstep(0.25, 0.6, aa.x / 0.19));
+      return max(d, max(step(q.y, 0.12), step(m.y - 0.13, q.y)));
+    }
+    if (estilo < 3.5) return max(marco, max(barras(q.x, 0.15, 0.008, aa.x), barras(q.y, 0.15, 0.008, aa.y)));
+    if (estilo < 4.5) return max(barras(q.y, 0.14, 0.055, aa.y), 1.0 - smoothstep(0.04, 0.04 + aa.x, min(q.x, m.x - q.x)));
+    // celosía de piezas: hueco redondeado en cada una
+    vec2 c = abs(fract(q / 0.2) - 0.5);
+    float h = smoothstep(0.3 - aa.x * 5.0, 0.3 + aa.x * 5.0, max(length(c), max(c.x, c.y)));
+    return max(mix(h, 0.6, smoothstep(0.25, 0.6, aa.x / 0.2)), marco);
+  }
+  float d = estilo > 0.5 ? barras(q.y, 0.16, 0.018, aa.y) : barras(q.x, 0.11, 0.008, aa.x);
+  return max(marco, d);
+}
+
+vec3 fachadaReceta(int fila, float volumen, out float vidrio) {
+  vidrio = 0.0;
+  vec2 p = vUvMuro;
+  vec2 aa = max(fwidth(p) * 0.8, vec2(0.002));
+  float lejos = smoothstep(0.02, 0.08, max(aa.x, aa.y));
+  vec4 h0 = texelFetch(uRecetas, ivec2(0, fila), 0);
+  vec4 h1 = texelFetch(uRecetas, ivec2(1, fila), 0);
+  int n = int(texelFetch(uRecetas, ivec2(2, fila), 0).x);
+  float hundir = 1.0 - volumen;                          // con volumen, el fondo ya es de verdad
+  bool alta = p.y > h1.x;
+  float mat = alta ? h0.z : h0.x;
+  float tinte = alta ? h0.w : h0.y;
+  if (p.y < h1.w) { mat = h1.y; tinte = h1.z; }
+  float sombra = 1.0;
+  float hondo = 0.0;
+  int toca = -1;                                         // último hueco que cubre este punto
+  vec4 oA = vec4(0.0);                                   // adorno pintado encima del muro
+  vec4 tA = vec4(0.0);
+  int rejaB = -1;                                        // barandilla por delante
+  for (int i = 0; i < n; i++) {
+    vec4 o = texelFetch(uRecetas, ivec2(3 + i * 2, fila), 0);
+    vec2 d = vec2(abs(p.x - o.x) - o.z * 0.5, max(o.y - p.y, p.y - o.y - o.w));
+    if (max(d.x, d.y) > 0.07) continue;
+    vec4 t = texelFetch(uRecetas, ivec2(4 + i * 2, fila), 0);
+    bool dentro = max(d.x, d.y) < 0.0;
+    if (t.x > 3.5 && t.x < 4.5) {                        // trozo de otro material
+      if (dentro) { mat = t.w; tinte = t.y; sombra = 1.0; hondo = 0.0; if (t.z > 0.5) toca = -1; }
+    } else if (t.x > 4.5 && t.x < 5.5) {                 // porche o terraza: en sombra, más junto al techo
+      if (dentro) {
+        float f = t.w / 10.0;
+        sombra = mix(1.0, 0.62 + 0.3 * smoothstep(0.0, f * 1.2, -d.y), min(f, 1.0));
+        hondo = 0.1;
+      }
+    } else if (t.x > 8.5) { if (dentro) { oA = o; tA = t; } }
+    else if (t.x > 7.5) { if (dentro) rejaB = i; }
+    else toca = i;
+  }
+  float semilla = vMuro.w;
+  metalF = 0.0;
+  vec3 c = materialReceta(mat, p, colorReceta(tinte), aa, lejos, semilla);
+  alturaF = hTex - hondo * hundir;
+  rugosidadF = rTex;
+  c *= mix(0.82, 1.0, smoothstep(0.0, 0.6, p.y)) * sombra;
+  if (tA.x > 8.5) {
+    vec2 q = vec2(p.x - oA.x, p.y - oA.y);
+    vec3 cA = colorReceta(tA.y);
+    if (tA.x < 9.5) {                                    // medallón: dos anillos en relieve
+      float r = length(q - vec2(0.0, oA.w * 0.5));
+      float R = oA.z * 0.5;
+      float an = max(caja(vec2(r), vec2(R * 0.76), vec2(R * 0.97), aa), caja(vec2(r), vec2(R * 0.42), vec2(R * 0.54), aa));
+      c = mix(c, cA, an);
+      c *= 1.0 - 0.22 * caja(vec2(r), vec2(R * 0.66), vec2(R * 0.76), aa);
+      alturaF += 0.03 * an;
+    } else if (tA.x < 10.5) {                            // cornisa dentada
+      float banda = step(oA.w * 0.6, q.y);
+      float d = max(barras(q.x, 0.24, 0.06, aa.x), banda);
+      c = mix(c * 0.6, cA, d);
+      alturaF += 0.05 * d;
+    } else if (tA.x < 11.5) {                            // hiedra o parra: borde irregular, hojas
+      vec2 b = vec2(oA.z * 0.5 - abs(q.x), min(q.y + 0.6, oA.w - q.y));
+      float mata = smoothstep(0.0, 0.12, min(b.x, b.y) - 0.5 * fbmF(p * 3.0 + semilla) + 0.05);
+      float hoja = ruidoF(p * 16.0) * 0.6 + 0.4 * ruidoF(p * 34.0);
+      mata *= smoothstep(0.2, 0.3, hoja + 0.35 * mata);
+      c = mix(c, cA * (0.45 + 1.0 * mix(hoja, 0.5, lejos)), mata);
+      alturaF += 0.05 * hoja * mata * (1.0 - lejos);
+      rugosidadF = mix(rugosidadF, 0.8, mata);
+    } else if (tA.x < 12.5) {                            // cadena de sillares en la esquina
+      float fila = floor(p.y / 0.32);
+      float ancho = mod(fila, 2.0) > 0.5 ? oA.z : oA.z * 0.6;
+      float x = tA.w > 0.5 ? oA.z * 0.5 - q.x : q.x + oA.z * 0.5;
+      float s = 1.0 - smoothstep(ancho - aa.x, ancho + aa.x, x);
+      float j = 1.0 - smoothstep(0.012, 0.012 + aa.y, abs(fract(p.y / 0.32 + 0.5) - 0.5) * 0.32);
+      c = mix(c, cA * (0.88 + 0.2 * azar1(fila * 3.1)) * (1.0 - 0.35 * j * (1.0 - lejos)), s);
+      alturaF += 0.012 * s * (1.0 - j);
+    } else {                                             // celosía de ladrillo: huecos al tresbolillo
+      vec2 g = vec2(q.x / 0.3 + 0.5 * mod(floor(q.y / 0.14), 2.0), q.y / 0.14);
+      vec2 f = abs(fract(g) - 0.5);
+      float h = (1.0 - smoothstep(0.24, 0.24 + aa.x * 4.0, f.x)) * (1.0 - smoothstep(0.3, 0.3 + aa.y * 7.0, f.y));
+      c = mix(c, vec3(0.03), mix(h, 0.3, lejos));
+      alturaF -= 0.06 * h * (1.0 - lejos);
+    }
+  }
+
+  if (toca >= 0) {
+    vec4 o = texelFetch(uRecetas, ivec2(3 + toca * 2, fila), 0);
+    vec4 t = texelFetch(uRecetas, ivec2(4 + toca * 2, fila), 0);
+    vec3 c1 = colorReceta(t.y);
+    vec3 c2 = colorReceta(t.z);
+    float reja = mod(floor(t.w / 8.0), 4.0);
+    float hojas = mod(floor(t.w / 32.0), 8.0);
+    float bajada = mod(floor(t.w / 256.0), 16.0) / 10.0;
+    float flecha = floor(t.w / 4096.0) / 20.0;           // arco de arriba
+    vec2 q = vec2(p.x - o.x, p.y - o.y);                 // desde el centro de abajo del hueco
+    float w = o.z; float h = o.w;
+    float hueco = caja(q, vec2(-w * 0.5, 0.0), vec2(w * 0.5, h), aa * mix(1.0, 0.3, volumen));
+    float r = length(vec2(q.x, q.y - h * 0.5));
+    if (flecha > 0.01) {
+      float R = (w * w * 0.25 + flecha * flecha) / (2.0 * flecha);
+      float fuera = length(vec2(q.x, q.y - h + R)) - R;
+      if (q.y > h - flecha) hueco *= 1.0 - smoothstep(-aa.y, aa.y, fuera);
+    }
+    if (t.x > 5.5 && t.x < 6.5) hueco = 1.0 - smoothstep(w * 0.5 - aa.x, w * 0.5 + aa.x, r);
+    vec3 col = c1;
+    float rug = 0.6;
+    float met = 0.0;
+    float hh = -0.1 * hundir;
+    float vid = 0.0;
+    if (t.x < 1.5 || (t.x > 5.5 && t.x < 6.5)) {         // ventana u ojo de buey
+      float hoja = w / max(hojas, 1.0);
+      float bx = min(mod(q.x + w * 0.5, hoja), hoja - mod(q.x + w * 0.5, hoja));
+      float by = min(q.y, h - q.y);
+      float marco = 1.0 - smoothstep(0.05 - aa.x, 0.05 + aa.x, min(bx, by));
+      if (t.x > 5.5) marco = smoothstep(w * 0.5 - 0.09 - aa.x, w * 0.5 - 0.09 + aa.x, r);
+      vec3 cristal = vec3(0.035, 0.05, 0.065) + 0.05 * q.y / h;
+      float tapa = step(h * (1.0 - bajada), q.y) * step(t.x, 1.5);
+      vec3 lama = c1 * (0.88 + 0.12 * cos(q.y * 6.2831 / 0.05) * (1.0 - lejos));
+      col = mix(mix(cristal, c2, marco), lama, tapa);
+      vid = hueco * (1.0 - marco) * (1.0 - tapa);
+      hh += 0.02 * marco + 0.012 * tapa;
+      rug = mix(0.45, 0.6, tapa);
+      float suerte = azar2(vec2(float(toca) * 3.7 + semilla, float(fila)));
+      luzFachada = step(suerte, uVentanasEncendidas) * (vid + 0.12 * tapa * hueco);
+      colorLuzFachada = fract(suerte * 91.7) < 0.75 ? vec3(1.0, 0.66, 0.34) : vec3(1.0, 0.84, 0.6);
+    } else if (t.x < 2.5) {                              // puerta con cuarterones
+      vec2 cu = vec2(abs(q.x) - w * 0.25, mod(q.y, h * 0.5) - h * 0.25);
+      float borde = max(abs(cu.x) - w * 0.17, abs(cu.y) - h * 0.18);
+      float ranura = (1.0 - smoothstep(0.012, 0.012 + aa.x, abs(borde))) * (1.0 - lejos);
+      col = c1 * (0.92 + 0.12 * ruidoF(vec2(p.x * 30.0, p.y * 2.0))) * (1.0 - 0.35 * ranura);
+      hh -= 0.006 * ranura;
+    } else if (t.x < 3.5) {                              // garaje: lamas, tablas, paneles o chapa
+      float paso = hojas < 1.5 ? 0.1 : (hojas < 2.5 ? 0.12 : (hojas < 3.5 ? 0.5 : 0.16));
+      float eje = hojas < 1.5 || (hojas > 2.5 && hojas < 3.5) ? q.y : q.x;
+      float ae = eje == q.y ? aa.y : aa.x;
+      float ra = barras(eje, paso, 0.01, ae);
+      col = c1 * (1.0 - 0.3 * ra);
+      hh -= 0.01 * ra * (1.0 - lejos);
+      if (hojas > 3.5) {                                 // dos hojas de chapa, con su puerta
+        float jun = 1.0 - smoothstep(0.012, 0.012 + aa.x, abs(q.x));
+        col *= 1.0 - 0.45 * jun;
+      }
+      rug = 0.5; met = hojas < 2.5 ? 0.0 : 0.15;
+    } else {                                             // puerta con cortina
+      float pl = 0.5 + 0.5 * cos(q.x * 6.2831 / 0.13 + 1.5 * ruidoF(p * 2.0));
+      col = c1 * (0.72 + 0.35 * mix(pl, 0.5, lejos));
+      hh += 0.012 * pl * (1.0 - lejos);
+      rug = 0.95;
+    }
+    if (reja > 0.5) {
+      float hier = max(barras(q.x, 0.12, 0.007, aa.x), 1.0 - smoothstep(0.012, 0.012 + aa.y, abs(mod(q.y + 0.2, 0.42) - 0.2)));
+      if (reja > 2.5) hier = max(barras(q.x, 0.15, 0.008, aa.x), barras(q.y, 0.15, 0.008, aa.y));
+      else if (reja > 1.5) {
+        vec2 z = vec2(fract(q.x / 0.24) - 0.5, fract(q.y / 0.42) - 0.5) * vec2(0.24, 0.42);
+        hier = max(hier, (1.0 - smoothstep(0.008, 0.008 + aa.x, abs(length(z) - 0.085))) * (1.0 - lejos));
+      }
+      col = mix(col, vec3(0.03), hier);
+      vid *= 1.0 - hier;
+      luzFachada *= 1.0 - hier;
+      hh = mix(hh, 0.02, hier);
+    }
+    c = mix(c, col * mix(1.0, sombra, 0.6), hueco);
+    alturaF = mix(alturaF, hh, hueco);
+    rugosidadF = mix(rugosidadF, rug, hueco);
+    metalF = mix(metalF, met, hueco);
+    vidrio = vid;
+  }
+  if (rejaB >= 0 && volumen < 0.5) {
+    vec4 o = texelFetch(uRecetas, ivec2(3 + rejaB * 2, fila), 0);
+    vec4 t = texelFetch(uRecetas, ivec2(4 + rejaB * 2, fila), 0);
+    float hier = dibujaBaranda(vec2(p.x - o.x + o.z * 0.5, p.y - o.y), o.zw, t.w, aa);
+    c = mix(c, colorReceta(t.y), hier);
+    vidrio *= 1.0 - hier;
+    luzFachada *= 1.0 - hier;
+    alturaF = mix(alturaF, 0.04, hier);
+  }
+  return c;
+}
+
 vec3 fachada(vec3 base, out float vidrio) {
   vidrio = 0.0;
   luzFachada = 0.0;
   alturaF = 0.0;
   rugosidadF = 0.9;
   metalF = 0.0;
+  int receta = int(vMuro2.x * 0.25 + 0.01);
+  if (receta > 0) return fachadaReceta(receta, step(1.5, mod(vMuro2.x, 4.0)), vidrio);
+#ifndef FACHADA_SIMPLE
+  if (vMuro2.z > 6.5) {                                  // barandilla con volumen: aMuro = (alto, –, ancho, –)
+    vec2 ab = max(fwidth(vUvMuro) * 0.8, vec2(0.001));
+    float hierro = dibujaBaranda(vUvMuro, vMuro.zx, vMuro2.z - 7.0, ab);
+    // Los barrotes finos se deshacen en puntos en vez de desaparecer al alejarse
+    if (hierro < 0.15 + 0.7 * azar2(floor(gl_FragCoord.xy))) discard;
+    rugosidadF = 0.5;
+    metalF = 0.3;
+    return base;
+  }
+#endif
   vec2 p = vUvMuro;
   float alto = vMuro.x;
   float plantas = max(vMuro.y, 1.0);
   float largo = vMuro.z;
   float semilla = vMuro.w;
-  float aCalle = vMuro2.x;
+  float aCalle = mod(vMuro2.x, 2.0);
   float medianera = vMuro2.y;
   float estilo = vMuro2.z;
   float semillaMuro = semilla + vMuro2.w * 7.31;
