@@ -81,7 +81,7 @@ function mideRueda(puntos, sx, sz, conGiro, alto) {
 const redondea = (v) => Math.round(v * 1e4) / 1e4;
 const coches = JSON.parse(readFileSync(`${RUTA}coches.json`, 'utf8'));
 for (const [id, info] of Object.entries(coches)) {
-  if (info.jugador) continue;
+  if (info.jugador || info.paquete) continue;      // los del paquete ya traen sus medidas (coches_paquete.mjs)
   if (A_MANO[id]) {
     const { desvio, delante, detras } = A_MANO[id];
     delete info.desvio;

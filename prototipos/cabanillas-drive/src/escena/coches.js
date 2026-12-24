@@ -19,6 +19,7 @@ import { compactaMateriales } from './compacta.js';
 import { ligera, preparaLigero, reducida, sombraLigera, triangulosDe } from './ligero.js';
 
 const CANDIDATOS_POR_LARGO = 3; // modelos de largo más parecido entre los que se sortea
+const DIFERENCIA_MAX_M = 0.5;   // y que no se aparten más de esto del largo medido, si hay alguno así
 
 export async function cargaModelosCoches(ruta) {
   const respuesta = await fetch(`${ruta}coches.json`);
@@ -182,9 +183,10 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [], flo
     const r = azar(i * 7919 + 13);
     // El modelo, entre los 3 de largo más parecido al coche medido en la ortofoto
     // (la medida aérea es aproximada: se acota a turismos normales)
-    const largo = Math.min(Math.max(c.largo, 4.1), 5.4);
+    const largo = Math.min(Math.max(c.largo, 3.6), 5.4);
     const parecidos = disponibles.slice().sort((a, b) => Math.abs(a.info.largo - largo) - Math.abs(b.info.largo - largo))
-      .slice(0, CANDIDATOS_POR_LARGO);
+      .slice(0, CANDIDATOS_POR_LARGO)
+      .filter((m, k) => k === 0 || Math.abs(m.info.largo - largo) <= DIFERENCIA_MAX_M);
     const modelo = parecidos[Math.floor(r() * parecidos.length)];
     const y = terreno.alturaEn(c.x, c.z);
     orientacion(terreno, c.x, c.z, c.rumbo, q);

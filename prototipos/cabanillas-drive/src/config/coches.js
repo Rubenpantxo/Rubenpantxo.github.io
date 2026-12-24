@@ -56,4 +56,5 @@ export const ACABADOS = {
   } },
   cls: { cristal: /^Mercedes CLS500-017$/, cambios: { 'Mercedes CLS500-002': PINTURA } },
   gris: { cristal: /^ash$/, farosBajo: 0.92 },
+  compacto: { cristal: /^cristal/, farosBajo: 0.85 },
 };

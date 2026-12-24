@@ -868,3 +868,12 @@ Rubén vio lunas blancas o de un gris plano y coches sin acabar. Plan: https://c
 - **Medido** (`prueba_presupuesto.mjs`): dentro de los límites en las cinco calidades. Máximo de llamadas: 86 en baja horizontal, 67 en vertical y 176 en alta. Los triángulos por coche no suben en calidad baja, porque el interior entra en su mismo tope.
 - **Sin arreglar:** el Tesla y el Clase G son una sola pieza con una foto; las grietas del Kuga, el BYD y el Maxus y las ruedas del Challenger vienen del modelo reducido. Se resuelven al cambiar esos modelos.
 - **Falta:** medir en el Xiaomi.
+
+## Coches más realistas, fase 3: un coche descargado de prueba (2026-12-24, a petición de Rubén)
+
+Rubén descargó el «Generic passenger car pack» de Comrade1280 (CC BY 4.0): 10 coches sin marca de 5 000 a 8 000 triángulos, con lunas y ruedas sueltas, interior propio y el color y las sombras pintados en la textura. De prueba, uno: el **compacto** (3,66 m).
+
+- **`tools/coches_paquete.mjs`** saca un `.glb` por coche del `.zip` de Sketchfab en glTF, descomprimido en `data/raw/coches/paquete/`. Quita el color a la carrocería y conserva sus sombras, para teñirla con el color de cada coche real; reúne ruedas, faros y matrícula española (inventada, 0000 BBB) en otra textura, y apunta las ruedas exactas en `coches.json` (`ruedas_coches.mjs` no las toca). Se pasa después de `npm run coches`. Para añadir otro del paquete basta una línea en `COCHES` y otra en `src/config/coches.js`.
+- **Aparcados:** se admiten largos desde 3,6 m (antes, 4,1) y solo se sortean modelos a menos de 50 cm del largo medido, para que un coche de 3,6 m no salga de 4,6.
+- **Medido:** dentro de los límites de `presupuesto.json`. Ojo: `memoria_gpu.mjs` no cuenta las capas de texturas de los coches (`capas.js`, con `texImage3D`): cada textura son unos 0,35 MB en baja y 1,4 MB en media y alta. Tenerlo en cuenta al añadir los demás.
+- **Queda:** el resto del paquete en lugar de los modelos con peor acabado, si a Rubén le gusta este.
