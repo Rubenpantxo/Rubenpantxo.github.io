@@ -9,6 +9,9 @@
 ## Modelos de coche (`data/raw/coches/`, aportados por Rubén)
 - «Tesla model S Plaid 2023», de slowpoly (Sketchfab), licencia CC-BY-4.0.
 - «Mercedes-Benz G-Class Free Download», de slowpoly (Sketchfab), licencia CC-BY-4.0.
+- «Generic passenger car pack» (https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5),
+  de Comrade1280 (https://sketchfab.com/comrade1280), licencia CC-BY-4.0. Adaptado: sin color para teñirlo,
+  con matrícula y texturas reunidas (`tools/coches_paquete.mjs`).
 - Toyota Land Cruiser, Maxus T60, BYD Song Plus EV, Civilian Vehicle 05, Grey car, Ford Kuga 2017 y
   Mercedes CLS500 2021: descargas gratuitas de 3DExport (sin archivo de licencia incluido).
 - Dodge Challenger, «14-car», «43-202009122216-2» y «3vhh1v51xvk0-Car»: descargas gratuitas sin licencia incluida.

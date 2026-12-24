@@ -763,5 +763,61 @@
     "giro": 0
    }
   ]
+ },
+ "compacto": {
+  "archivo": "compacto.glb",
+  "archivo_lejos": null,
+  "jugador": false,
+  "paquete": true,
+  "largo": 3.6648,
+  "ancho": 1.8088,
+  "alto": 1.4799,
+  "pintura": true,
+  "color_original": null,
+  "triangulos": 7261,
+  "fuente": "«Generic passenger car pack» de Comrade1280 (Sketchfab), CC-BY-4.0",
+  "ruedas": [],
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.6446,
+     0.2732,
+     1.0932
+    ],
+    "radio": 0.2732,
+    "ancho": 0.2087,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.6446,
+     0.2732,
+     1.0932
+    ],
+    "radio": 0.2732,
+    "ancho": 0.2087,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.6446,
+     0.2732,
+     -1.2505
+    ],
+    "radio": 0.2732,
+    "ancho": 0.2087,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.6446,
+     0.2732,
+     -1.2505
+    ],
+    "radio": 0.2732,
+    "ancho": 0.2087,
+    "giro": 0
+   }
+  ]
  }
 }
