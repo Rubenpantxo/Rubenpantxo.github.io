@@ -11,7 +11,7 @@ import { RECETAS } from '../datos/recetas/index.js';
 import { GLSL_FACHADA, GLSL_RELIEVE, LUCES_FACHADA, SOL_TEJADOS } from './fachadas.glsl.js';
 import { dejaDeVigilar, sueltaVertices, trocea } from './celdas.js';
 import { ladosDe, sinCierre } from './ladosEdificio.js';
-import { creaRecetas, relieveReceta } from './recetas.js';
+import { creaRecetas, relieveReceta, tramosRemate } from './recetas.js';
 
 // Colores base por estilo; cada casa además varía un poco tono, saturación y luz
 const PALETAS = {
@@ -70,7 +70,7 @@ function eligeEstilo(props, area, r) {
 }
 
 // Acumulador de vértices de un chunk (muros y tejados en la misma geometría, 2 grupos)
-class Chunk {
+export class Chunk {
   constructor() {
     this.muros = { pos: [], nor: [], col: [], uvMuro: [], muro: [], muro2: [], real: [] };
     this.real = SIN_REAL;              // datos de fachada real del edificio que se está añadiendo
@@ -144,6 +144,36 @@ class Chunk {
     }
   }
 
+  // Peto por encima del alero (escalonado, almenas o recto): cara de delante, de atrás y tapas
+  remate(a, b, base, alto, color, datos, datos2, forma) {
+    const largo = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const [dx, dz] = [(b[0] - a[0]) / largo, (b[1] - a[1]) / largo];
+    const G = 0.22;
+    const m = this.muros;
+    const cara = (pts, n) => {
+      const P = pts.map(([u, y, d]) => [a[0] + u * dx + d * dz, base + y, a[1] + u * dz - d * dx]);
+      const N = [n[0] * dx + n[2] * dz, n[1], n[0] * dz - n[2] * dx];
+      const [p, q] = [P[1], P[2]].map((w) => w.map((v, k) => v - P[0][k]));
+      const giro = (p[1] * q[2] - p[2] * q[1]) * N[0] + (p[2] * q[0] - p[0] * q[2]) * N[1] + (p[0] * q[1] - p[1] * q[0]) * N[2];
+      for (const k of giro > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) {
+        const [u, y, d] = pts[k];
+        m.pos.push(...P[k]); m.nor.push(...N); m.col.push(color.r, color.g, color.b);
+        m.uvMuro.push(u, y + d * 0.5); m.muro.push(alto, datos[0], largo, datos[1]); m.muro2.push(...datos2); m.real.push(...SIN_REAL);
+      }
+    };
+    let antes = 0;
+    const tramos = tramosRemate(forma, largo);
+    for (const [x0, x1, sube] of [...tramos, [largo, largo, 0]]) {
+      const [y0, y1] = [alto + Math.min(antes, sube), alto + Math.max(antes, sube)];
+      if (y1 - y0 > 0.01) cara([[x0, y0, 0], [x0, y1, 0], [x0, y1, -G], [x0, y0, -G]], [sube > antes ? -1 : 1, 0, 0]);
+      antes = sube;
+      if (x1 - x0 < 0.01) continue;
+      cara([[x0, alto, 0], [x1, alto, 0], [x1, alto + sube, 0], [x0, alto + sube, 0]], [0, 0, 1]);
+      cara([[x0, alto, -G], [x1, alto, -G], [x1, alto + sube, -G], [x0, alto + sube, -G]], [0, 0, -1]);
+      cara([[x0, alto + sube, 0], [x1, alto + sube, 0], [x1, alto + sube, -G], [x0, alto + sube, -G]], [0, 1, 0]);
+    }
+  }
+
   // Pared con receta y volumen (recetas.js): huecos hundidos, balcones y cuerpos volados, barandillas
   muroReceta(a, b, base, perfil, alto, color, datos, datos2, pared) {
     const [x0, z0] = a;
@@ -177,6 +207,7 @@ class Chunk {
       const borde = [[ua, alto], [ub, alto], [ub, yb], [ua, ya]];
       cara(borde.map(([u, y]) => [u, y, 0]), [0, 0, 1], borde);
     }
+    if (pared.remate) this.remate(a, b, base, alto, color, datos, datos2, pared.remate);
     for (const r of pared.barandas) {
       const tinte = new THREE.Color(r.color);
       const h = r.y1 - r.y0;
@@ -307,7 +338,7 @@ class Chunk {
   }
 }
 
-function materialFachada(recetas) {
+export function materialFachada(recetas) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uVentanasEncendidas = LUCES_FACHADA.encendidas;
@@ -347,7 +378,27 @@ totalEmissiveRadiance += colorLuzFachada * luzFachada * uIntensidadVentanas;`)
       .replace('#include <common>', `#include <common>
 uniform float uIntensidadVentanas;`);
   };
-  material.customProgramCacheKey = () => `fachada-v7-${CALIDAD.base}`;
+  material.customProgramCacheKey = () => `fachada-v8-${CALIDAD.base}`;
+  return material;
+}
+
+// Sombra de los muros: igual que la normal, salvo que las barandillas dejan pasar la luz entre barrotes
+export function materialSombra() {
+  const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute vec4 aMuro;
+attribute vec4 aMuro2;
+varying vec3 vBaranda;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vBaranda = vec3(uv, aMuro2.z > 6.5 ? aMuro.x : 0.0);`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vBaranda;`)
+      .replace('void main() {', `void main() {
+if (vBaranda.z > 0.01 && vBaranda.y < vBaranda.z - 0.08 && fract(vBaranda.x / 0.22) > 0.3) discard;`);
+  };
   return material;
 }
 
@@ -475,6 +526,9 @@ function agregaEdificio(chunk, e, tejados) {
           chunk.muroReceta(anillo[i], anillo[(i + 1) % anillo.length], props.base_y, perfil, receta.alto, e.color, datos, datos2, receta.pared);
           continue;
         }
+        if (receta.pared.remate) {
+          chunk.remate(anillo[i], anillo[(i + 1) % anillo.length], props.base_y, perfil ? receta.alto : props.height, e.color, datos, datos2, receta.pared.remate);
+        }
       }
       if (perfil && perfil.length >= 4) {
         chunk.muroPerfil(anillo[i], anillo[(i + 1) % anillo.length], props.base_y, perfil, e.color, datos, datos2);
@@ -529,6 +583,7 @@ export function creaEdificios(geojson, aspecto, atlas, rejilla, opciones) {
   for (const e of conReceta) e.recetas = porCasa.get(e.props.id).map((r, i) => ({ ...r, alto: lados.get(e)[i].alto }));
 
   const fachada = materialFachada(textura);
+  const sombra = conReceta.length && CALIDAD.base !== 'bajo' ? materialSombra() : null;
   const tejado = materialTejado(atlas, tejadosSinLuz);
   const grupo = new THREE.Group();
   grupo.name = 'edificios';
@@ -546,6 +601,7 @@ export function creaEdificios(geojson, aspecto, atlas, rejilla, opciones) {
     const malla = new THREE.Mesh(geometria, [fachada, tejado]);
     malla.name = `edificios_${celda.clave}_${conLidar ? 'detalle' : 'simple'}`;
     malla.castShadow = proyectaSombras;
+    if (sombra && conLidar) malla.customDepthMaterial = sombra;
     malla.receiveShadow = true;
     malla.userData.sombrasPropias = true;      // render.configuraSombras no las toca
     grupo.add(malla);

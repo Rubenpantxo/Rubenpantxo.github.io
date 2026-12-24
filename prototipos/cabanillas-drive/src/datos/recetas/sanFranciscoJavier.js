@@ -9,8 +9,8 @@ export const SAN_FRANCISCO_JAVIER = {
   1207: {
     plantas: 2, muro: 'ladrillo #a4553c', resto: 'enfoscado #ded6c6',
     lados: {
-      7: { muro: 'enfoscado #f1efe8', baja: 'garaje:blanca+2.5+paneles', alta: 'balcon:blanca+1.5+baranda=barrotes-blanca' },
-      3: { baja: 'ventana:blanca+1.3', alta: 'ventana:blanca+1.3' },
+      7: { alero: 'madera 0.5', muro: 'enfoscado #f1efe8', baja: 'garaje:blanca+2.5+paneles', alta: 'balcon:blanca+1.5+baranda=barrotes-blanca' },
+      3: { alero: 'madera 0.5', baja: 'ventana:blanca+1.3', alta: 'ventana:blanca+1.3' },
       4: {},
       8: { muro: 'enfoscado #f1efe8' },
     },
@@ -33,13 +33,13 @@ export const SAN_FRANCISCO_JAVIER = {
     plantas: 2, muro: BLANCO_LARGO, zocalo: BASE_VERTICAL, resto: 'enfoscado #ded8ca',
     lados: {
       3: {
-        corte: 3.2,
+        corte: 3.2, alero: 'madera 0.6',
         baja: 'garaje:marron+2.6+vertical | _:0.6 | cortina:beige+1 | ventana:marron+marco=marron+1.3+rejaCurva',
         alta: 'ventana:marron+marco=marron+1.7*1.9+alza=0.15 | ventana:marron+marco=marron+1.7*1.9+alza=0.15',
         cuerpos: [
           { de: 0.36, a: 0.97, y: [0, 2.75], fondo: 1.1 },
-          { de: 0.03, a: 0.97, y: [3.2, 6.7], fondo: 1.4, peto: true },
-          { de: 0.485, a: 0.515, y: [4.15, 6.7], fondo: 0, mat: 'enfoscado #f1efe8' },
+          { de: 0.03, a: 0.97, y: [3.2, 7], fondo: 1.4, peto: true },
+          { de: 0.485, a: 0.515, y: [4.15, 7], fondo: 0, mat: 'enfoscado #f1efe8' },
           { de: 0.33, a: 0.36, y: [0, 2.75], fondo: 0, mat: 'enfoscado #f1efe8' },
         ],
       },
@@ -78,7 +78,7 @@ export const SAN_FRANCISCO_JAVIER = {
           { de: 0.06, a: 0.94, y: [1.6, 4.5], fondo: 1.2, baranda: 'barrotes negra' },
           { de: 0.88, a: 0.96, y: [1.6, 4.5], fondo: 0.05, mat: 'enfoscado #f1efe8' },
         ],
-        // la escalera de piedra que sube al porche
+        escaleras: [{ de: 0, a: 0.6, alto: 1.6, sube: 'derecha', fondo: 0.95 }],
       },
     },
   },
@@ -113,7 +113,7 @@ export const SAN_FRANCISCO_JAVIER = {
       0: {
         alta: 'ventana:marronOscuro+marco=marronOscuro+1.4 x2',
         baja: '_:1.6 | garaje:marronOscuro+2.8+vertical',
-        panos: [{ de: 0, a: 0.34, y: [0, 1.7], mat: PIEDRA_BLANCA }],
+        escaleras: [{ de: 0, a: 0.34, alto: 1.7, sube: 'izquierda', fondo: 0.95, mat: PIEDRA_BLANCA }],
       },
     },
   },
