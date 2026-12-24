@@ -858,6 +858,26 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **Prueba nueva:** `tools/prueba_trafico_peatones.mjs`, también en los PR. Simula cuatro sitios, uno con el coche encima de un paso de cebra.
 - **Queda:** en unos 500 m de los 19 km de acera la losa es tan estrecha o está tan pegada a la pared que andan por el borde de la calzada. Y en (-86, 246), en la salida a Ramón y Cajal, los coches rozan uno aparcado en la boca de la calle.
 
+## Coches más realistas, fase 1: lunas, interior y acabados (2026-12-24, a petición de Rubén)
+
+Rubén vio lunas blancas o de un gris plano y coches sin acabar. Plan: https://claude.ai/artifact/Er2Vf15JbUDqgNgVoAFdNP. Rubén eligió que los modelos nuevos sean descargados, con licencia clara.
+
+- **Causa de las lunas blancas:** `build_coches.py` reconoce el cristal por su nombre y no conocía «Cam», «VD» ni «Paint Gloss Grey». En los demás, el cristal era opaco.
+- **`src/escena/acabados.js`**, con los datos de cada modelo en `src/config/coches.js`: al cargar (los `.glb` no cambian), lunas transparentes que reflejan más de refilón, un interior sencillo a la medida de cada coche (~300 triángulos) y colores corregidos. El `civil05` venía de un solo material claro: se reparte en neumático, llanta, marcos, retrovisores, matrícula y plástico. El BMW ya no es de dos colores.
+- El Land Cruiser enseña su propio interior en escritorio; en móvil, el sencillo.
+- **Medido** (`prueba_presupuesto.mjs`): dentro de los límites en las cinco calidades. Máximo de llamadas: 86 en baja horizontal, 67 en vertical y 176 en alta. Los triángulos por coche no suben en calidad baja, porque el interior entra en su mismo tope.
+- **Sin arreglar:** el Tesla y el Clase G son una sola pieza con una foto; las grietas del Kuga, el BYD y el Maxus y las ruedas del Challenger vienen del modelo reducido. Se resuelven al cambiar esos modelos.
+- **Falta:** medir en el Xiaomi.
+
+## Coches más realistas, fase 3: un coche descargado de prueba (2026-12-24, a petición de Rubén)
+
+Rubén descargó el «Generic passenger car pack» de Comrade1280 (CC BY 4.0): 10 coches sin marca de 5 000 a 8 000 triángulos, con lunas y ruedas sueltas, interior propio y el color y las sombras pintados en la textura. De prueba, uno: el **compacto** (3,66 m).
+
+- **`tools/coches_paquete.mjs`** saca un `.glb` por coche del `.zip` de Sketchfab en glTF, descomprimido en `data/raw/coches/paquete/`. Quita el color a la carrocería y conserva sus sombras, para teñirla con el color de cada coche real; reúne ruedas, faros y matrícula española (inventada, 0000 BBB) en otra textura, y apunta las ruedas exactas en `coches.json` (`ruedas_coches.mjs` no las toca). Se pasa después de `npm run coches`. Para añadir otro del paquete basta una línea en `COCHES` y otra en `src/config/coches.js`.
+- **Aparcados:** se admiten largos desde 3,6 m (antes, 4,1) y solo se sortean modelos a menos de 50 cm del largo medido, para que un coche de 3,6 m no salga de 4,6.
+- **Medido:** dentro de los límites de `presupuesto.json`. Ojo: `memoria_gpu.mjs` no cuenta las capas de texturas de los coches (`capas.js`, con `texImage3D`): cada textura son unos 0,35 MB en baja y 1,4 MB en media y alta. Tenerlo en cuenta al añadir los demás.
+- **Queda:** el resto del paquete en lugar de los modelos con peor acabado, si a Rubén le gusta este.
+
 ## Fachadas, Fase 1: arreglos de bulto (2026-12-24, a petición de Rubén, `PLAN_FACHADAS.md`)
 - **Plantas:** 23 casas tenían una fila de ventanas de menos y 13 de las 15 señaladas, de más desde la calle. La altura (LiDAR) no cambia; cambian los huecos. Va en `src/datos/correccionesFachada.js`, por edificio o por lado, así que una casa que da a dos calles puede llevar una planta por una y dos por la otra (647, 642).
 - **Sin tocar:** 1266 (Bardenas Reales, en obras en la imagen) y 297 (Canal; el ventanuco de arriba es la tercera planta).
