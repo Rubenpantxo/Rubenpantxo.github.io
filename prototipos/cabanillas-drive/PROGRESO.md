@@ -857,3 +857,10 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **Andares** (`src/juego/andares.js`): manos medio cerradas, y cada uno con su braceo, zancada y postura; algunos con las manos en los bolsillos o a la espalda.
 - **Prueba nueva:** `tools/prueba_trafico_peatones.mjs`, también en los PR. Simula cuatro sitios, uno con el coche encima de un paso de cebra.
 - **Queda:** en unos 500 m de los 19 km de acera la losa es tan estrecha o está tan pegada a la pared que andan por el borde de la calzada. Y en (-86, 246), en la salida a Ramón y Cajal, los coches rozan uno aparcado en la boca de la calle.
+
+## Fachadas, Fase 1: arreglos de bulto (2026-12-24, a petición de Rubén, `PLAN_FACHADAS.md`)
+- **Plantas:** 23 casas tenían una fila de ventanas de menos y 13 de las 15 señaladas, de más desde la calle. La altura (LiDAR) no cambia; cambian los huecos. Va en `src/datos/correccionesFachada.js`, por edificio o por lado, así que una casa que da a dos calles puede llevar una planta por una y dos por la otra (647, 642).
+- **Sin tocar:** 1266 (Bardenas Reales, en obras en la imagen) y 297 (Canal; el ventanuco de arriba es la tercera planta).
+- **Ramón y Cajal, entre la 24 y la 26:** la casa blanca existía (huella 290), pero dentro tiene otra huella (320) y el cálculo de medianeras daba su frente por pared ciega. Ahora tiene fachada.
+- **De paso:** 1205 deja de ser un cobertizo, el chalé de la esquina con Bécquer (1586, 1287, 1655) es de ladrillo rojo y 1293 vuelve a ser parte de su nave.
+- **Pendiente:** otras 7 fachadas a la calle podrían tener el mismo fallo de medianera: 353, 478, 488, 503, 1247, 1249 y 1252. Se miran al llegar a su calle. Garajes, puertas y materiales reales llegan con las recetas (fase 2).
