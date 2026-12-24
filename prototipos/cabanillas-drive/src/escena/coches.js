@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { registraEstatico } from '../fisica/fisica.js';
 import { CALIDAD } from '../config/calidad.js';
+import { daAcabado } from './acabados.js';
 import { sinTransmision } from './cristales.js';
 import { capasDeTexturas } from './capas.js';
 import { creaLote, parteSombra, parteVista } from './lotes.js';
@@ -26,16 +27,18 @@ export async function cargaModelosCoches(ruta) {
   await preparaLigero(true);
   const cargador = conKtx2(new GLTFLoader());
   cargador.setMeshoptDecoder(MeshoptDecoder);
-  const carga = async (archivo, bajo, desvio) => {
-    const gltf = await cargaModelo(cargador, `${ruta}${archivo}`, bajo && `${ruta}${bajo}`);
-    gltf.scene.rotation.y = -desvio;          // modelos que vienen torcidos respecto a su eje
+  const carga = async (id, info) => {
+    const bajo = CALIDAD.ligero ? info.archivo_bajo : null;
+    const gltf = await cargaModelo(cargador, `${ruta}${info.archivo}`, bajo && `${ruta}${bajo}`);
+    gltf.scene.rotation.y = -(info.desvio ?? 0);          // modelos que vienen torcidos respecto a su eje
     gltf.scene.updateMatrixWorld(true);
     sinTransmision(gltf.scene);
+    daAcabado(id, info, gltf.scene);
     limitaTexturas(gltf.scene, CALIDAD.texturaMax);
     return gltf.scene;
   };
   const entradas = await Promise.all(Object.entries(manifiesto).map(async ([id, info]) => {
-    return [id, { id, info, escena: await carga(info.archivo, CALIDAD.ligero ? info.archivo_bajo : null, info.desvio ?? 0) }];
+    return [id, { id, info, escena: await carga(id, info) }];
   }));
   return Object.fromEntries(entradas);
 }

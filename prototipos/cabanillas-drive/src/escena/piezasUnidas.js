@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { geometriaFlotante } from './geometria.js';
+import { REFLEJO_CRISTAL } from './reflejoCristal.js';
 import { mueveRuedas } from './ruedas.js';
 
 const EMISION_MAX = 8;         // la emisión se guarda en raíz cuadrada, de 0 a este valor
@@ -66,6 +67,8 @@ export function materialUnido(pintura = 0xffffff, { capas = null, ruedas = null 
         vec4 detalle = texture( uCapas, vec3( vUvDetalle, floor( vCapa.x + 0.5 ) ) );
         diffuseColor.rgb *= detalle.rgb;
         diffuseColor.a = vCapa.y / 255.0 * mix( 1.0, detalle.a, vCapa.z );`);
+    // Lo transparente sin textura es cristal: refleja más de refilón
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `if ( vCapa.z > 0.5 && vCapa.x < 0.5 ) {${REFLEJO_CRISTAL}\n}\n#include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => `${capas ? 'piezas_detalle' : 'piezas_unidas'}|${ruedas?.length ?? 0}`;
   return material;

@@ -1,5 +1,5 @@
-// Versión para móvil del coche del jugador (landcruiser_bajo.glb): sin el interior, que no se ve
-// tras los cristales tintados, y con frenos, bajos y neumáticos más simples. La carrocería y los
+// Versión para móvil del coche del jugador (landcruiser_bajo.glb): sin el interior (el juego
+// pone uno sencillo, src/escena/acabados.js), y con frenos, bajos y neumáticos más simples. La carrocería y los
 // emblemas quedan igual: se ven de cerca todo el rato. Apunta «archivo_bajo» en coches.json.
 // Se puede repetir. Uso: node tools/coches_movil.mjs (lo llama también optimiza_coches.mjs)
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
