@@ -2,6 +2,8 @@
 // - tejado con su forma real del LiDAR (tools/09_tejados.py: faldones, aleros y altura de
 //   cada muro siguiendo el borde del tejado) y su trozo real de ortofoto (atlas tejados.jpg)
 // - fachadas procedurales individuales (fachadas.glsl.js) según plantas, estilo y calle
+// - sobre el tejado, las placas solares, claraboyas y chimeneas que se ven en la ortofoto y las
+//   tejas de cumbrera (tools/18_detalles_tejado.py), en la misma malla: ni una llamada más
 // Se agrupan en los mismos chunks que el terreno (orto.json) para la carga por distancia.
 import * as THREE from 'three';
 import { CALIDAD } from '../config/calidad.js';
@@ -35,6 +37,11 @@ function datosReal(r) {
   const marcas = 1 + (r.balcones ? 2 : 0) + (r.rejas ? 4 : 0);
   return [z.r, z.g, z.b, (r.zocalo ? r.altoZocalo ?? 0.9 : 0) + 10 * marcas];
 }
+
+// Qué es cada pieza del tejado (aReal.w; 0 = la cubierta). El material del tejado las pinta
+const PIEZA = { placa: 1, clara: 2, vidrio: 3, cumbrera: 4 };
+const CUMBRERA = { medio: 0.14, sube: 0.07, baja: 0.03 };        // m, sobre la arista
+const CHIMENEA = { hundida: 0.4, vuelo: 0.07, sombrerete: 0.09, separa: 0.12 };
 
 // Generador pseudoaleatorio repetible por edificio
 function azar(semilla) {
@@ -74,7 +81,7 @@ export class Chunk {
   constructor() {
     this.muros = { pos: [], nor: [], col: [], uvMuro: [], muro: [], muro2: [], real: [] };
     this.real = SIN_REAL;              // datos de fachada real del edificio que se está añadiendo
-    this.tejados = { pos: [], nor: [], uv: [], teja: [] };   // teja: eje de caída (x, z) y pendiente
+    this.tejados = { pos: [], nor: [], uv: [], teja: [], det: [] };   // teja: eje de caída (x, z), pendiente y pieza
   }
 
   muro(a, b, base, alto, color, datos, datos2) {
@@ -263,12 +270,13 @@ export class Chunk {
       pend += (1 - ab.y) * a; area += a;
     }
     const angulo = 0.5 * Math.atan2(2 * sxz, sxx - szz);   // vector propio principal
-    const teja = [Math.cos(angulo), Math.sin(angulo), area > 0 ? pend / area : 0];
+    const teja = [Math.cos(angulo), Math.sin(angulo), area > 0 ? pend / area : 0, 0];
     for (const [p, n] of tris) {
       for (const [x, y, z] of p) {
         t.pos.push(x, y, z);
         t.nor.push(n.x, n.y, n.z);
         t.teja.push(...teja);
+        t.det.push(0, 0, 0, 0);
         t.uv.push(u0 + ((x - xmin) / (xmax - xmin || 1)) * (u1 - u0),
           v0 + ((z - zmin) / (zmax - zmin || 1)) * (v1 - v0));
       }
@@ -295,11 +303,99 @@ export class Chunk {
         const p = puntos[i];
         t.pos.push(p.x, y, p.y);
         t.nor.push(0, 1, 0);
-        t.teja.push(1, 0, 0);
+        t.teja.push(1, 0, 0, 0);
+        t.det.push(0, 0, 0, 0);
         t.uv.push(u0 + ((p.x - xmin) / (xmax - xmin || 1)) * (u1 - u0),
           v0 + ((p.y - zmin) / (zmax - zmin || 1)) * (v1 - v0));
       }
     }
+  }
+
+  // Cuadrilátero del grupo de tejados: 4 esquinas [x, y, z], su pieza y sus datos por esquina.
+  // «uvDe» da la UV del atlas (las cumbreras toman el color de su tejado)
+  piezaTejado(esquinas, pieza, datos, uvDe) {
+    const [a, b, c] = esquinas.map((p) => new THREE.Vector3(...p));
+    const n = b.sub(a).cross(c.sub(a)).normalize();
+    const t = this.tejados;
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      const p = esquinas[i];
+      t.pos.push(...p);
+      t.nor.push(n.x, n.y, n.z);
+      t.teja.push(1, 0, 0, pieza);
+      t.det.push(...datos[i]);
+      t.uv.push(...uvDe(p[0], p[2]));
+    }
+  }
+
+  // Placa o claraboya: tapa inclinada como el tejado y su canto. [x, y, z, ancho, fondo, giro, dy/dx, dy/dz]
+  placa([x, y, z, w, h, giro, gx, gz], pieza, nu, nv, uvDe) {
+    const c = Math.cos(giro); const s = Math.sin(giro);
+    const e = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([a, b]) => {
+      const dx = (a * w * c - b * h * s) / 2; const dz = (a * w * s + b * h * c) / 2;
+      return [x + dx, y + gx * dx + gz * dz, z + dz];
+    });
+    this.piezaTejado(e, pieza, [[0, 0], [0, nv], [nu, nv], [nu, 0]].map(([u, v]) => [u, v, w / nu, h / nv]), uvDe);
+    const canto = [0, 0, w / nu, h / nv];
+    for (let i = 0; i < 4; i++) {
+      const p = e[i]; const q = e[(i + 1) % 4];
+      this.piezaTejado([p, [p[0], p[1] - 0.2, p[2]], [q[0], q[1] - 0.2, q[2]], q], pieza, [canto, canto, canto, canto], uvDe);
+    }
+  }
+
+  cumbrera([x0, y0, z0, x1, y1, z1], uvDe) {
+    const largo = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+    const plano = Math.hypot(x1 - x0, z1 - z0) || 1;
+    const px = (-(z1 - z0) / plano) * CUMBRERA.medio; const pz = ((x1 - x0) / plano) * CUMBRERA.medio;
+    const arriba = [[x0, y0 + CUMBRERA.sube, z0], [x1, y1 + CUMBRERA.sube, z1]];
+    for (const l of [1, -1]) {
+      const pie = [[x0 + px * l, y0 - CUMBRERA.baja, z0 + pz * l], [x1 + px * l, y1 - CUMBRERA.baja, z1 + pz * l]];
+      const e = [arriba[0], pie[0], pie[1], arriba[1]];
+      const d = [[0, 0, 0, 0], [0, 1, 0, 0], [largo, 1, 0, 0], [largo, 0, 0, 0]];
+      if (l > 0) this.piezaTejado(e, PIEZA.cumbrera, d, uvDe);
+      else this.piezaTejado([e[0], e[3], e[2], e[1]], PIEZA.cumbrera, [d[0], d[3], d[2], d[1]], uvDe);
+    }
+  }
+
+  // Caja del grupo de muros (con su luz y su sombra) y su tapa
+  cajaMuro(x, z, lado, giro, base, alto, color, semilla) {
+    const c = (Math.cos(giro) * lado) / 2; const s = (Math.sin(giro) * lado) / 2;
+    const e = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + a * c - b * s, z + a * s + b * c]);
+    const datos = [1, semilla]; const datos2 = [0, 1, ESTILOS.hormigon, 0];
+    for (let i = 0; i < 4; i++) this.muro(e[i], e[(i + 1) % 4], base, alto, color, datos, datos2);
+    const m = this.muros;
+    for (const i of [0, 2, 1, 0, 3, 2]) {
+      m.pos.push(e[i][0], base + alto, e[i][1]);
+      m.nor.push(0, 1, 0);
+      m.col.push(color.r, color.g, color.b);
+      m.uvMuro.push(0.5, 1);
+      m.muro.push(10, 1, lado, semilla);
+      m.muro2.push(...datos2);
+      m.real.push(...SIN_REAL);
+    }
+  }
+
+  chimenea([x, y, z, lado, alto, giro, hex], semilla) {
+    const color = new THREE.Color(hex);
+    this.real = SIN_REAL;
+    const h = CHIMENEA.hundida + alto;
+    this.cajaMuro(x, z, lado, giro, y - CHIMENEA.hundida, h, color, semilla);
+    // Sombrerete: losa que vuela un poco sobre la boca, separada por cuatro patas que no se ven
+    this.cajaMuro(x, z, lado * 0.7, giro, y + alto, CHIMENEA.separa, new THREE.Color(0x1c1a18), semilla);
+    this.cajaMuro(x, z, lado + CHIMENEA.vuelo * 2, giro, y + alto + CHIMENEA.separa, CHIMENEA.sombrerete,
+      color.clone().multiplyScalar(0.8), semilla);
+  }
+
+  detallesTejado(d, caja, uvRect, semilla) {
+    const [u0, v0, u1, v1] = uvRect;
+    const [xmin, zmin, xmax, zmax] = caja;
+    const uvDe = (x, z) => [u0 + THREE.MathUtils.clamp((x - xmin) / (xmax - xmin || 1), 0, 1) * (u1 - u0),
+      v0 + THREE.MathUtils.clamp((z - zmin) / (zmax - zmin || 1), 0, 1) * (v1 - v0)];
+    for (const p of d.placas ?? []) this.placa(p, PIEZA.placa, p[8], p[9], uvDe);
+    for (const p of d.claraboyas ?? []) {
+      this.placa(p, p[8] === 'clara' ? PIEZA.clara : PIEZA.vidrio, Math.max(1, Math.round(p[3])), Math.max(1, Math.round(p[4] / 2)), uvDe);
+    }
+    for (const c of d.cumbreras ?? []) this.cumbrera(c, uvDe);
+    for (const c of d.chimeneas ?? []) this.chimenea(c, semilla);
   }
 
   geometria() {
@@ -325,7 +421,8 @@ export class Chunk {
     const total = nMuros + nTejados;
     const g = new THREE.BufferGeometry();
     // Muros y tejados comparten atributos (cada material lee los suyos): «uv» es la del atlas en los
-    // tejados y los metros a lo largo y sobre la base en los muros; «aReal», en los tejados, la teja
+    // tejados y los metros a lo largo y sobre la base en los muros; «aReal», en los tejados, la teja, y
+    // «aMuro» las medidas de cada pieza (placas, claraboyas, cumbreras)
     const pon = (nombre, Tipo, componentes, muros, tejados, ancho, relleno, escala = 1) => {
       const datos = new Tipo(total * componentes);
       if (relleno) datos.fill(relleno);
@@ -346,10 +443,9 @@ export class Chunk {
     pon('normal', Int16Array, 4, m.nor, t.nor, 3, 0, 32767);
     pon('color', Uint16Array, 4, m.col, null, 3, 65535, 65535);
     pon('uv', Float32Array, 2, m.uvMuro, t.uv, 2);
-    pon('aMuro', Float32Array, 4, m.muro, null, 4);
+    pon('aMuro', Float32Array, 4, m.muro, t.det, 4);
     pon('aMuro2', Uint16Array, 4, m.muro2, null, 4);
-    const real = pon('aReal', Float32Array, 4, m.real, null, 4);
-    for (let i = 0; i < nTejados; i++) for (let k = 0; k < 3; k++) real[(nMuros + i) * 4 + k] = t.teja[i * 3 + k];
+    pon('aReal', Float32Array, 4, m.real, t.teja, 4);
     for (let i = 0; i < nTejados; i++) indices.push(nMuros + i);
     g.setIndex(new THREE.BufferAttribute(total > 65535 ? Uint32Array.from(indices) : Uint16Array.from(indices), 1));
     g.addGroup(0, nIndices, 0);
@@ -431,6 +527,8 @@ if (vBaranda.z > 0.01 && vBaranda.y < vBaranda.z - 0.08 && fract(vBaranda.x / 0.
 const GLSL_TEJADO = /* glsl */ `
 varying vec3 vPosT;
 varying vec3 vTeja;
+flat varying float vPieza;
+varying vec4 vDet;
 uniform vec3 uSolT;
 float azarT(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 ${GLSL_RELIEVE}
@@ -451,10 +549,56 @@ float alturaTejado(vec3 pos) {
   float onda = 0.5 + 0.5 * cos(6.2831 * u / 0.25);
   float fila = abs(fract(v / 0.38) * 2.0 - 1.0);             // solape de filas (sin signo de caída)
   // La onda es suave: aguanta hasta ~2 px por teja antes de dar moiré
-  float h = teja * (0.035 * onda + 0.012 * fila * (1.0 - smoothstep(0.02, 0.06, da)) + 0.006 * (azarT(id) - 0.5))
+  float h = teja * (0.045 * onda + 0.012 * fila * (1.0 - smoothstep(0.02, 0.06, da)) + 0.006 * (azarT(id) - 0.5))
     * (1.0 - smoothstep(0.05, 0.12, da));
   h += (1.0 - teja) * 0.002 * azarT(floor(pos.xz * 25.0)) * (1.0 - smoothstep(0.01, 0.03, da));
   return h;
+}
+// Color de cada teja: las canales quedan en sombra bajo las cobijas y no hay dos iguales. Media 1,
+// para no cambiar el tono de la ortofoto; se va con la distancia antes que el relieve
+float tonoTeja(vec3 pos) {
+  float teja = smoothstep(0.005, 0.02, vTeja.z);
+  vec2 lado = vec2(-vTeja.y, vTeja.x);
+  float u = dot(pos.xz, lado) / 0.25;
+  float v = dot(pos.xz, vTeja.xy) / max(1.0 - vTeja.z, 0.3) / 0.38;
+  float da = max(fwidth(u), fwidth(v));
+  float onda = 0.5 + 0.5 * cos(6.2831 * u);
+  float junta = smoothstep(0.30, 0.38, abs(fract(v) - 0.5));      // borde de cada fila solapada
+  float t = 0.80 + 0.40 * onda + 0.16 * (azarT(vec2(floor(u + 0.5), floor(v))) - 0.5) - 0.10 * junta * onda;
+  return mix(1.0, t, teja * (1.0 - smoothstep(0.18, 0.5, da)));
+}
+// Placas solares, claraboyas y cumbreras: vDet = (módulo u, módulo v, ancho y fondo del módulo en m)
+vec3 pintaPieza(vec3 foto, vec3 pos, vec3 n) {
+  float sol = max(dot(n, uSolT), 0.0);
+  if (vPieza > 3.5) {                                          // teja de cumbrera
+    float f = fract(vDet.x / 0.4);
+    float lejosC = smoothstep(0.06, 0.2, fwidth(vDet.x));
+    float t = 1.0 + 0.14 * (azarT(vec2(floor(vDet.x / 0.4), 3.0)) - 0.5) - 0.35 * (1.0 - smoothstep(0.0, 0.16, f));
+    return foto * clamp((0.45 + sol) / (0.45 + max(uSolT.y, 0.0)), 0.7, 1.2) * mix(t, 0.95, lejosC);
+  }
+  if (n.y < 0.3) return vec3(0.17, 0.18, 0.19);                // canto y estructura, en sombra
+  vec2 m = fract(vDet.xy);
+  vec2 borde = min(m, 1.0 - m) * vDet.zw;                      // m hasta el marco del módulo
+  vec2 pix = max(fwidth(vDet.xy) * vDet.zw, vec2(0.0005));
+  float marcoT = 1.0 - min(smoothstep(0.02, 0.02 + pix.x, borde.x), smoothstep(0.02, 0.02 + pix.y, borde.y));
+  vec3 mira = normalize(pos - cameraPosition);
+  vec3 r = reflect(mira, n);
+  float fresnel = 0.05 + 0.6 * pow(1.0 - max(dot(-mira, n), 0.0), 5.0);
+  float destello = pow(max(dot(r, uSolT), 0.0), 180.0);
+  vec3 cieloT = vec3(0.45, 0.60, 0.80);
+  if (vPieza > 2.5) return mix(mix(vec3(0.05, 0.07, 0.08), cieloT, fresnel + 0.06), vec3(0.45), marcoT) + destello * 0.8;
+  if (vPieza > 1.5) {                                          // plancha translúcida
+    float onda = cos(6.2831 * m.x * vDet.z / 0.12) * (1.0 - smoothstep(0.02, 0.06, pix.x));
+    return mix(vec3(0.66, 0.68, 0.66) * (0.8 + 0.2 * sol) * (1.0 + 0.07 * onda), vec3(0.42), marcoT * 0.6);
+  }
+  vec2 celda = m * vDet.zw / 0.158;                            // células de 15,8 cm
+  vec2 dc = min(fract(celda), 1.0 - fract(celda)) * 0.158;
+  float hilo = (1.0 - min(smoothstep(0.001, 0.003 + pix.x, dc.x), smoothstep(0.001, 0.003 + pix.y, dc.y)))
+    * (1.0 - smoothstep(0.02, 0.06, max(pix.x, pix.y)));
+  vec3 azul = vec3(0.012, 0.022, 0.055) * (0.9 + 0.25 * azarT(floor(vDet.xy)));
+  vec3 c = mix(azul + 0.02 * sol, vec3(0.16, 0.18, 0.22), hilo * 0.5);
+  c = mix(c, cieloT, fresnel) + destello * 1.2;
+  return mix(c, vec3(0.50, 0.52, 0.54), marcoT);
 }
 `;
 
@@ -467,11 +611,16 @@ function materialTejado(atlas, sinLuz) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aReal;
+attribute vec4 aMuro;
 varying vec3 vPosT;
-varying vec3 vTeja;`)
+varying vec3 vTeja;
+flat varying float vPieza;
+varying vec4 vDet;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vPosT = (modelMatrix * vec4(transformed, 1.0)).xyz;
-vTeja = aReal.xyz;`);
+vTeja = aReal.xyz;
+vPieza = aReal.w;
+vDet = aMuro;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 ${GLSL_TEJADO}`);
@@ -481,14 +630,21 @@ ${GLSL_TEJADO}`);
   vec3 nT = normalFaldon();
   vec3 nP = relievePBR(vPosT, nT, alturaTejado(vPosT), 1.0);
   float liso = 0.45 + max(dot(nT, uSolT), 0.0);
-  diffuseColor.rgb *= clamp((0.45 + max(dot(nP, uSolT), 0.0)) / liso, 0.7, 1.3);
+  float tono = tonoTeja(vPosT);
+  if (vPieza > 0.5) diffuseColor.rgb = vPieza > 3.5 ? pintaPieza(diffuseColor.rgb, vPosT, nT) : diffuse * pintaPieza(vec3(0.0), vPosT, nT);
+  else diffuseColor.rgb *= clamp((0.45 + max(dot(nP, uSolT), 0.0)) / liso, 0.6, 1.35) * tono;
 }`);
     } else {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+{
+  vec3 nT = normalFaldon();
+  float tono = tonoTeja(vPosT);
+  diffuseColor.rgb = vPieza > 0.5 ? pintaPieza(diffuseColor.rgb, vPosT, nT) : diffuseColor.rgb * tono;
+}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 normal = relievePBR(-vViewPosition, normal, alturaTejado(vPosT), faceDirection);`);
     }
   };
-  material.customProgramCacheKey = () => `tejado-v4-${sinLuz ? 'foto' : 'luz'}`;
+  material.customProgramCacheKey = () => `tejado-v5-${sinLuz ? 'foto' : 'luz'}`;
   return material;
 }
 
@@ -563,10 +719,10 @@ function agregaEdificio(chunk, e, tejados) {
   if (lidar) {
     chunk.tejadoMalla(tejados, lidar.t, lidar.ref, e.caja, uvRect);
     chunk.tejadoMalla(tejados, lidar.a, lidar.ref, e.caja, uvRect);
-    return true;
-  }
-  chunk.tejado(anillos, props.base_y + props.height, uvRect);
-  return false;
+  } else chunk.tejado(anillos, props.base_y + props.height, uvRect);
+  const detalles = tejados?.detalles[String(props.id)];
+  if (detalles) chunk.detallesTejado(detalles, e.caja, uvRect, e.semilla);
+  return Boolean(lidar);
 }
 
 // Edificios por celdas de «celdaM» metros con dos niveles de detalle:

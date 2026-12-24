@@ -24,7 +24,7 @@ import sys
 
 from shapely import STRtree
 from shapely.geometry import LineString, MultiLineString, Point, Polygon, shape
-from shapely.ops import nearest_points, unary_union
+from shapely.ops import nearest_points, substring, unary_union
 
 import aceras_malla
 import calzadas as calzadas_var
@@ -36,6 +36,15 @@ CON_EJE = {"primary", "primary_link", "secondary", "tertiary"}
 CON_BORDE = {"primary"}
 CON_BORDILLO = {"residential", "living_street", "unclassified", "tertiary", "secondary", "primary", "primary_link", "service"}
 CRUCES_SIN_MARCA = {"unmarked", "no"}
+# Pasos de OSM que no están pintados en la calle (id de la vía): no se dibujan
+SIN_PINTAR = {
+    1431146114: "calle la Vicera con San Francisco Javier, norte (Rubén, 2026-12-24: no existe)",
+    1431146117: "calle la Vicera con San Isidro, sur (Rubén, 2026-12-24: no existe)",
+}
+# La misma vía cruza dos veces y solo una está pintada: punto (x, z) del cruce sin franjas en la ortofoto
+SIN_PINTAR_AQUI = {1431146180: (402.2, 32.2)}   # delante de la nave del paseo Pamplona
+# Pasos pintados solo en parte: tramo con franjas en la ortofoto, en metros desde el centro del cruce
+PINTADO_EN_PARTE = {1431146184: (2.2, 4.7)}     # paseo Pamplona: solo cruza el carril bici
 CON_BADEN = {"primary", "primary_link"}     # pasos de cebra sobreelevados en la travesía
 TRAVESIA = {"primary"}                      # con arcén de aparcamiento en el casco (11_suelo.py)
 MEDIA_TRAVESIA_M = 6.0
@@ -104,18 +113,28 @@ def main() -> int:
         if c["tipo"] in TRAVESIA:
             z = z.union(c["linea"].buffer(MEDIA_TRAVESIA_M, cap_style="flat").intersection(casco))
         calzadas.append(z)
-    calzada = unary_union(calzadas)
+    # Esquinas redondeadas: a la calzada de una calle cualquiera, que es de la que sale el bordillo
+    redondeo = calzadas_var.esquinas(unary_union([z for z, c in zip(calzadas, calles) if c["tipo"] in CON_BORDILLO]),
+                                     [c["linea"] for c in calles], unary_union(edificios))
+    calzada = unary_union(calzadas + [redondeo])
 
     # --- Pasos de cebra
     pasos = []
     for v in vias:
         t = v["tags"]
-        if t.get("footway") != "crossing" or t.get("crossing") in CRUCES_SIN_MARCA or len(v["refs"]) < 2:
+        if t.get("footway") != "crossing" or t.get("crossing") in CRUCES_SIN_MARCA or len(v["refs"]) < 2 \
+                or int(v["id"]) in SIN_PINTAR:
             continue
         senda = LineString([nodos[r] for r in v["refs"]])
         for tramo in lineas(senda.intersection(calzada)):
             if tramo.length < MIN_PASO_M:
                 continue
+            sin = SIN_PINTAR_AQUI.get(int(v["id"]))
+            if sin and tramo.distance(Point(sin)) < 1.0:
+                continue
+            if int(v["id"]) in PINTADO_EN_PARTE:
+                a, b = (tramo.length / 2 + m for m in PINTADO_EN_PARTE[int(v["id"])])
+                tramo = substring(tramo, a, b)
             (x0, z0), (x1, z1) = tramo.coords[0], tramo.coords[-1]
             c = tramo.interpolate(0.5, normalized=True)
             paso = {"x": r2(c.x), "z": r2(c.y), "dx": r2((x1 - x0) / tramo.length), "dz": r2((z1 - z0) / tramo.length),
@@ -183,7 +202,7 @@ def main() -> int:
                                                       [r2(cx + nx * lado * m), r2(cz + nz * lado * m)]]})
 
     # --- Bordillos: contorno de la calzada del casco
-    urbanas = unary_union([z for z, c in zip(calzadas, calles) if c["tipo"] in CON_BORDILLO])
+    urbanas = unary_union([z for z, c in zip(calzadas, calles) if c["tipo"] in CON_BORDILLO] + [redondeo])
     contorno = urbanas.boundary.intersection(casco).intersection(zona.buffer(-1))
     rebajes = aceras_malla.Rebajes(pasos, LARGO_CEBRA_M)
     bordillos = [aceras_malla.bordillo_con_alto(l.simplify(0.05), rebajes) for l in lineas(contorno) if l.length > 3]
