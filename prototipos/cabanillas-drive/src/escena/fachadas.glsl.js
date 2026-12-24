@@ -373,14 +373,18 @@ float dibujaBaranda(vec2 q, vec2 m, float estilo, vec2 aa) {
   return max(marco, d);
 }
 
+vec4 dato(int t) { return texelFetch(uRecetas, ivec2(t % 256, t / 256), 0); }
+
 vec3 fachadaReceta(int fila, float volumen, out float vidrio) {
   vidrio = 0.0;
   vec2 p = vUvMuro;
   vec2 aa = max(fwidth(p) * 0.8, vec2(0.002));
   float lejos = smoothstep(0.02, 0.08, max(aa.x, aa.y));
-  vec4 h0 = texelFetch(uRecetas, ivec2(0, fila), 0);
-  vec4 h1 = texelFetch(uRecetas, ivec2(1, fila), 0);
-  int n = int(texelFetch(uRecetas, ivec2(2, fila), 0).x);
+  vec4 h0 = dato(fila * 3);
+  vec4 h1 = dato(fila * 3 + 1);
+  vec4 h2 = dato(fila * 3 + 2);
+  int n = int(h2.x + 0.5);
+  int suyo = int(h2.y + 0.5);
   float hundir = 1.0 - volumen;                          // con volumen, el fondo ya es de verdad
   bool alta = p.y > h1.x;
   float mat = alta ? h0.z : h0.x;
@@ -393,10 +397,10 @@ vec3 fachadaReceta(int fila, float volumen, out float vidrio) {
   vec4 tA = vec4(0.0);
   int rejaB = -1;                                        // barandilla por delante
   for (int i = 0; i < n; i++) {
-    vec4 o = texelFetch(uRecetas, ivec2(3 + i * 2, fila), 0);
+    vec4 o = dato(suyo + i * 2);
     vec2 d = vec2(abs(p.x - o.x) - o.z * 0.5, max(o.y - p.y, p.y - o.y - o.w));
     if (max(d.x, d.y) > 0.07) continue;
-    vec4 t = texelFetch(uRecetas, ivec2(4 + i * 2, fila), 0);
+    vec4 t = dato(suyo + i * 2 + 1);
     bool dentro = max(d.x, d.y) < 0.0;
     if (t.x > 3.5 && t.x < 4.5) {                        // trozo de otro material
       if (dentro) { mat = t.w; tinte = t.y; sombra = 1.0; hondo = 0.0; if (t.z > 0.5) toca = -1; }
@@ -457,8 +461,8 @@ vec3 fachadaReceta(int fila, float volumen, out float vidrio) {
   }
 
   if (toca >= 0) {
-    vec4 o = texelFetch(uRecetas, ivec2(3 + toca * 2, fila), 0);
-    vec4 t = texelFetch(uRecetas, ivec2(4 + toca * 2, fila), 0);
+    vec4 o = dato(suyo + toca * 2);
+    vec4 t = dato(suyo + toca * 2 + 1);
     vec3 c1 = colorReceta(t.y);
     vec3 c2 = colorReceta(t.z);
     float reja = mod(floor(t.w / 8.0), 4.0);
@@ -539,8 +543,8 @@ vec3 fachadaReceta(int fila, float volumen, out float vidrio) {
     vidrio = vid;
   }
   if (rejaB >= 0 && volumen < 0.5) {
-    vec4 o = texelFetch(uRecetas, ivec2(3 + rejaB * 2, fila), 0);
-    vec4 t = texelFetch(uRecetas, ivec2(4 + rejaB * 2, fila), 0);
+    vec4 o = dato(suyo + rejaB * 2);
+    vec4 t = dato(suyo + rejaB * 2 + 1);
     float hier = dibujaBaranda(vec2(p.x - o.x + o.z * 0.5, p.y - o.y), o.zw, t.w, aa);
     c = mix(c, colorReceta(t.y), hier);
     vidrio *= 1.0 - hier;

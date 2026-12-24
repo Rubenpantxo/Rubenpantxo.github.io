@@ -131,15 +131,4 @@ export const SAN_FRANCISCO_JAVIER = {
       2: { corte: 3.3, baja: '_:1' },
     },
   },
-  // 15: adosado con ojo de buey (el modelo sirve para otras 11 casas)
-  1152: {
-    plantas: 2, muro: 'enfoscado #f1efe8', zocalo: 'enfoscado #9c3d30 0.7', resto: 'enfoscado #e9e4d8',
-    lados: {
-      3: {
-        corte: 3, baja: 'ventana:blanca+1.7+hojas=2+bajada=0 | puerta:madera+1 | garaje:blanca+2.6+paneles',
-        alta: 'ventana:crema+1.6 | ojo | ventana:crema+1.3',
-        panos: [{ y: [2.75, 3.15], mat: 'teja #a8623f' }],
-      },
-    },
-  },
 };
