@@ -916,3 +916,10 @@ Rubén descargó el «Generic passenger car pack» de Comrade1280 (CC BY 4.0): 1
 - **La 15 de San Francisco Javier** pasa al modelo de los adosados con ojo de buey: arriba es de ladrillo claro, no blanca.
 - **Memoria:** las recetas van seguidas en su textura, las paredes iguales comparten sitio y cada cara de muro guarda 4 vértices en vez de 6. Los límites de rendimiento no se han subido.
 - **Sin hacer:** la nave del fondo de Jai Alai (528), de la que no hay imágenes. Quedan 39 lados a la calle sin describir, que salen lisos con el color de la casa.
+
+## Fachadas, fase 5: fachadas únicas, Fueros de Navarra, primera tanda (2026-12-24)
+- **Hecho:** acera norte del 105 al 47, 22 huellas (21 filas de la hoja), con sus costados a Las Eras y La Vicera: `src/datos/recetas/fuerosDeNavarra.js`, a mano. El 65 y el 67 comparten huella y se parten con un paño.
+- **Pendiente de Fueros:** la 79 (en obras en la referencia de 2025), del 45 al 1 y toda la acera sur. El rótulo en relieve de la 63 pasa a la fase 6.
+- **Sin medir:** el orden de los huecos sale de la hoja; anchos y alturas son aproximados.
+- **Ojo, geometría en calidad alta:** 158,3 MB de 160 (157 antes de esta tanda). A este ritmo no cabe otra tanda igual: antes de seguir hay que aligerar el relieve de las recetas, no subir el límite.
+- **Se ve:** en la 63, el alero del tejado asoma por delante del peto blanco.
