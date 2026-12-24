@@ -864,3 +864,12 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **Ramón y Cajal, entre la 24 y la 26:** la casa blanca existía (huella 290), pero dentro tiene otra huella (320) y el cálculo de medianeras daba su frente por pared ciega. Ahora tiene fachada.
 - **De paso:** 1205 deja de ser un cobertizo, el chalé de la esquina con Bécquer (1586, 1287, 1655) es de ladrillo rojo y 1293 vuelve a ser parte de su nave.
 - **Pendiente:** otras 7 fachadas a la calle podrían tener el mismo fallo de medianera: 353, 478, 488, 503, 1247, 1249 y 1252. Se miran al llegar a su calle. Garajes, puertas y materiales reales llegan con las recetas (fase 2).
+
+## Fachadas, Fase 2: motor de recetas y calle de muestra (2026-12-24, `PLAN_FACHADAS.md`)
+- **Motor:** `src/escena/recetas.js`. Cada fachada se escribe en unas líneas (materiales y huecos de izquierda a derecha desde la calle) en `src/datos/recetas/`, un archivo por calle, y manda sobre el estilo al azar y sobre `correccionesFachada.js`.
+- **Dos versiones de la misma receta:** pintada por el sombreador (textura `uRecetas`, sin triángulos nuevos) de lejos y en el móvil; con volumen de cerca en media y alta (`relieveReceta`): ventanas, garajes y porches hundidos, balcones y cuerpos volados, y barandillas dibujadas en una cara recortada. Unos 145 triángulos por casa, frente a los 2.660 de las hechas a mano.
+- **Materiales nuevos:** enfoscado liso y rugoso, ladrillo, ladrillo largo, ladrillo en vertical, piedra irregular, chapa, placas, teja y azulejo.
+- **Muestra:** 12 casas seguidas de San Francisco Javier, del 1A al 15.
+- **Comprobador:** `npm run recetas` avisa de lo que no cabe, no existe o cae en una medianera, sin abrir el juego.
+- **Tapias supuestas:** delante de un frente con receta se quitan las del Catastro sin confirmar y los bultos del LiDAR (8 en la muestra). Las de OSM se quedan.
+- **Queda para la fase 3:** escaleras exteriores (la 7 y la de al lado de la 11), jardineras y aleros de madera. La posición de los huecos es repartida, no medida.

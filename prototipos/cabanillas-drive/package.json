@@ -5,6 +5,7 @@
   "description": "Prototipo de conducción por Cabanillas (Navarra) con datos geográficos reales",
   "type": "module",
   "scripts": {
+    "recetas": "node tools/comprueba_recetas.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

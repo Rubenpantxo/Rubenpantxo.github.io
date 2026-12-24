@@ -1,0 +1,281 @@
+// Recetas de fachada: de las pocas líneas de src/datos/recetas/ salen los huecos, los materiales y el
+// relieve de cada pared. La misma receta sirve para dos cosas:
+//   - pintada por el sombreador (fachadas.glsl.js), sin un triángulo más: de lejos y en el móvil
+//   - con volumen (relieveReceta): la pared se corta por sus huecos; ventanas, garajes y porches se
+//     hunden, y balcones y cuerpos volados sobresalen. De cerca, en calidad media y alta
+//
+// Una casa: { plantas, muro, resto, lados: { índice del lado: cara } }. Una cara:
+//   muro, muroBaja: 'material #color' · zocalo: 'material #color alto'
+//   corte: metros del suelo a la planta alta (si no, la altura repartida entre las plantas)
+//   baja, alta: huecos de izquierda a derecha, vistos desde la calle, separados por |
+//     hueco:opción+opción x2 — opciones: un color de COLORES (persiana u hoja), marco=color,
+//     1.6 (ancho) o 1.6*1.2 (ancho*alto), alza=0.9 (metros sobre el suelo de su planta),
+//     bajada=0 a 1 (persiana), hojas=1 a 4, reja, rejaCurva, y en los garajes lamas, vertical,
+//     paneles o chapa. «_» es pared lisa (_:2 = dos metros)
+//   panos: [{ de, a, y: [abajo, arriba], mat }] trozos de otro material; de y a, de 0 a 1 desde la izquierda
+//   cuerpos: [{ de, a, y, fondo, mat, peto, baranda }] fondo > 0 hundido (porche, terraza), < 0 volado
+import * as THREE from 'three';
+import { sinCierre } from './ladosEdificio.js';
+
+export const COLORES = {
+  blanca: '#eeede8', crema: '#e4d9bd', beige: '#c9b48c', marron: '#5a3b26', marronOscuro: '#35261d', madera: '#8a5a33',
+  negra: '#22211f', gris: '#8f9294', grisOscuro: '#4c4f52', granate: '#6e2a26', roja: '#a23a2c', verde: '#2b4a35', naranja: '#c8743c',
+};
+export const MATERIALES = {
+  enfoscado: 0, ladrillo: 1, ladrilloLargo: 2, ladrilloVertical: 3, piedraIrregular: 4, chapa: 5, placas: 6, teja: 7, azulejo: 8, rugoso: 9,
+};
+const TIPOS = { ventana: 1, puerta: 2, garaje: 3, pano: 4, sombra: 5, ojo: 6, cortina: 7, baranda: 8 };
+const GARAJES = { lamas: 1, vertical: 2, paneles: 3, chapa: 4 };
+const BARANDAS = { barrotes: 0, tubos: 1 };
+// Medidas por defecto: ancho, alto y altura del alféizar
+const HUECOS = {
+  ventana: { tipo: TIPOS.ventana, w: 1.2, h: 1.2, alza: 0.95, color: 'blanca', marco: 'blanca', hojas: 2, bajada: 0.35, fondo: 0.14 },
+  puerta: { tipo: TIPOS.puerta, w: 1, h: 2.1, alza: 0, color: 'madera', marco: 'madera', hojas: 1, bajada: 0, fondo: 0.2 },
+  cortina: { tipo: TIPOS.cortina, w: 1, h: 2.1, alza: 0, color: 'beige', marco: 'madera', hojas: 1, bajada: 0, fondo: 0.16 },
+  garaje: { tipo: TIPOS.garaje, w: 2.6, h: 2.35, alza: 0, color: 'blanca', marco: 'blanca', hojas: 1, bajada: 0, fondo: 0.18 },
+  galeria: { tipo: TIPOS.ventana, w: 3, h: 1.35, alza: 0.9, color: 'negra', marco: 'negra', hojas: 4, bajada: 0, fondo: 0.08 },
+  balcon: { tipo: TIPOS.ventana, w: 1.1, h: 2.1, alza: 0.08, color: 'blanca', marco: 'blanca', hojas: 2, bajada: 0.35, fondo: 0.14, vuelo: 0.6 },
+  ojo: { tipo: TIPOS.ojo, w: 0.8, h: 0.8, alza: 1.2, color: 'blanca', marco: 'blanca', hojas: 1, bajada: 0, fondo: 0 },
+};
+export const ANCHO_TEXTURA = 64;              // téxeles por receta: 3 de cabecera y 2 por hueco
+export const MAX_HUECOS = (ANCHO_TEXTURA - 4) / 2;
+
+const empaqueta = (hex) => parseInt(hex.slice(1), 16);
+
+export function leeColor(nombre) {
+  if (/^#[0-9a-f]{6}$/i.test(nombre)) return empaqueta(nombre);
+  if (!COLORES[nombre]) throw new Error(`color desconocido «${nombre}»`);
+  return empaqueta(COLORES[nombre]);
+}
+
+export function leeMaterial(texto) {
+  const [tipo, color, alto] = texto.split(' ');
+  if (!(tipo in MATERIALES)) throw new Error(`material desconocido «${tipo}»`);
+  return { tipo: MATERIALES[tipo], color: leeColor(color), alto: alto ? Number(alto) : 0.8 };
+}
+
+function leeHueco(texto) {
+  const m = /^\s*([a-zA-Z_]+)(?::(\S+))?\s*(?:x(\d+))?\s*$/.exec(texto);
+  if (!m) throw new Error(`no entiendo «${texto}»`);
+  const [, nombre, opciones = '', veces = '1'] = m;
+  if (nombre === '_') return [{ liso: true, w: Number(opciones || 1) }];
+  if (!HUECOS[nombre]) throw new Error(`hueco desconocido «${nombre}»`);
+  const h = { ...HUECOS[nombre], nombre, reja: 0 };
+  for (const o of opciones.split('+').filter(Boolean)) {
+    const medida = /^(\d+(?:\.\d+)?)(?:\*(\d+(?:\.\d+)?))?$/.exec(o);
+    const [clave, valor] = o.split('=');
+    if (medida) { h.w = Number(medida[1]); if (medida[2]) h.h = Number(medida[2]); }
+    else if (valor !== undefined) {
+      if (clave === 'marco') h.marco = valor;
+      else if (['alza', 'bajada', 'hojas', 'vuelo'].includes(clave)) h[clave] = Number(valor);
+      else if (clave === 'baranda') h.baranda = valor;
+      else throw new Error(`opción desconocida «${o}»`);
+    } else if (o === 'reja') h.reja = 1;
+    else if (o === 'rejaCurva') h.reja = 2;
+    else if (o in GARAJES && h.tipo === TIPOS.garaje) h.hojas = GARAJES[o];
+    else h.color = o;
+  }
+  return Array.from({ length: Number(veces) }, () => ({ ...h }));
+}
+
+function leeBaranda(texto) {                  // 'barrotes negra' o 'tubos marron'
+  const [tipo, color = 'negra'] = texto.split(' ');
+  if (!(tipo in BARANDAS)) throw new Error(`baranda desconocida «${tipo}»`);
+  return { estilo: BARANDAS[tipo], color: leeColor(color) };
+}
+
+// Coloca una cara en una pared de «largo» × «alto» metros. x va como en el muro (de derecha a
+// izquierda visto desde la calle), por eso se da la vuelta. avisos: lo que no cabe o no cuadra
+export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) {
+  const plantas = cara.plantas ?? casa.plantas ?? 1;
+  const corte = cara.corte ?? (plantas > 1 ? Math.min(3.1, alto / plantas) : alto + 1);
+  const espejo = (de, a) => [largo - a, largo - de];
+  const lista = [];                           // lo que pinta el sombreador, por orden
+  const relieve = [];                         // { x0, x1, y0, y1, d, suma }: metros hundidos
+  const barandas = [];                        // rejas y barandillas con volumen
+  const petos = [];                           // van al final: tapan la parte baja de las ventanas de atrás
+  const cabe = Math.max(fondo - 0.25, 0);     // lo que se puede hundir sin salir por la pared de atrás
+  const pon = (tipo, x0, x1, y0, y1, color, marco, extra) => lista.push([(x0 + x1) / 2, y0, x1 - x0, y1 - y0, tipo, color, marco, extra]);
+
+  const ponBaranda = (b, x0, x1, y0, y1, vuelo) => {
+    pon(TIPOS.baranda, x0, x1, y0, y1, b.color, b.color, b.estilo);
+    barandas.push({ ...b, x0, x1, y0, y1, vuelo });
+  };
+  for (const p of cara.panos ?? []) {
+    const [x0, x1] = espejo((p.de ?? 0) * largo, (p.a ?? 1) * largo);
+    const m = leeMaterial(p.mat);
+    pon(TIPOS.pano, x0, x1, p.y?.[0] ?? 0, p.y?.[1] ?? alto + 6, m.color, 0, m.tipo);
+  }
+  for (const cuerpo of cara.cuerpos ?? []) {
+    const c = { ...cuerpo, fondo: Math.min(cuerpo.fondo, cabe) };
+    const [x0, x1] = espejo((c.de ?? 0) * largo, (c.a ?? 1) * largo);
+    const y0 = c.y?.[0] ?? 0;
+    const y1 = Math.min(c.y?.[1] ?? alto, alto);
+    if (y1 - y0 < 0.3) avisos.push(`cuerpo sin altura (${y0}–${y1} de ${alto.toFixed(1)} m)`);
+    if (c.mat) { const m = leeMaterial(c.mat); pon(TIPOS.pano, x0, x1, y0, y1, m.color, 0, m.tipo); }
+    if (c.fondo > 0) pon(TIPOS.sombra, x0, x1, y0, y1, 0, 0, Math.round(Math.min(c.fondo, 2) * 10));
+    relieve.push({ x0, x1, y0, y1, d: c.fondo });
+    if (c.peto) {
+      const m = leeMaterial(typeof c.peto === 'string' ? c.peto : cara.muro ?? casa.muro);
+      petos.push(() => {
+        pon(TIPOS.pano, x0, x1, y0, y0 + 0.95, m.color, 1, m.tipo);
+        relieve.push({ x0, x1, y0, y1: y0 + 0.95, d: Math.min(0, c.fondo) });
+      });
+    }
+    if (c.baranda) ponBaranda(leeBaranda(c.baranda), x0, x1, y0, y0 + 0.95, c.fondo < 0 ? -c.fondo : 0.02);
+  }
+
+  const filas = [[cara.baja, 0], [cara.alta, corte], [cara.atico, corte * 2]];
+  for (const [texto, suelo] of filas) {
+    if (!texto) continue;
+    const huecos = texto.split('|').flatMap(leeHueco);
+    let suma = huecos.reduce((s, h) => s + h.w, 0);
+    if (suma > largo - 0.1 * (huecos.length + 1)) {
+      avisos.push(`no cabe «${texto}»: ${suma.toFixed(1)} m de huecos en ${largo.toFixed(1)} m`);
+      const k = (largo - 0.1 * (huecos.length + 1)) / suma;
+      for (const h of huecos) h.w *= k;
+      suma *= k;
+    }
+    const hueco = (largo - suma) / (huecos.length + 1);
+    let x = hueco;
+    for (const h of huecos) {
+      const [x0, x1] = espejo(x, x + h.w);
+      x += h.w + hueco;
+      if (h.liso) continue;
+      const y0 = suelo + h.alza;
+      const y1 = Math.min(y0 + h.h, alto - 0.12);
+      if (y1 - y0 < h.h * 0.7) avisos.push(`«${h.nombre}» no llega: el alero está a ${alto.toFixed(1)} m`);
+      if (y1 - y0 < 0.25) continue;
+      if (h.vuelo) {
+        const b = leeBaranda((h.baranda ?? 'barrotes-negra').replace('-', ' '));
+        pon(TIPOS.pano, x0 - 0.3, x1 + 0.3, suelo - 0.1, suelo + 0.06, leeColor('#bdb8ad'), 0, MATERIALES.enfoscado);
+        relieve.push({ x0: x0 - 0.3, x1: x1 + 0.3, y0: suelo - 0.1, y1: suelo + 0.06, d: -h.vuelo });
+        h.pendiente = () => ponBaranda(b, x0 - 0.28, x1 + 0.28, suelo + 0.06, suelo + 1.02, h.vuelo - 0.04);
+      }
+      const extra = h.reja * 8 + h.hojas * 32 + Math.round(h.bajada * 10) * 256;
+      pon(h.tipo, x0, x1, y0, y1, leeColor(h.color), leeColor(h.marco), extra);
+      if (h.fondo) relieve.push({ x0, x1, y0, y1, d: Math.min(h.fondo, fondo / 2), suma: true });
+      h.pendiente?.();
+    }
+  }
+  for (const peto of petos) peto();
+  if (lista.length > MAX_HUECOS) avisos.push(`${lista.length} elementos: caben ${MAX_HUECOS}`);
+  const abajo = leeMaterial(cara.muroBaja ?? cara.muro ?? casa.muro);
+  const arriba = leeMaterial(cara.muro ?? casa.muro);
+  const zocalo = cara.zocalo ?? casa.zocalo;
+  const z = zocalo ? leeMaterial(zocalo) : { tipo: 0, color: 0, alto: 0 };
+  return { abajo, arriba, corte, zocalo: z, lista: lista.slice(0, MAX_HUECOS), relieve, barandas };
+}
+
+const LISA = (casa) => ({ muro: casa.resto ?? casa.muro });
+
+// Todas las recetas en una textura de datos (una fila por pared) y el número de fila de cada lado
+export function creaRecetas(casas, edificios) {
+  const paredes = [];
+  const porCasa = new Map();
+  for (const e of edificios) {
+    const casa = casas[e.id];
+    if (!casa) continue;
+    const lados = e.lados.map((lado, i) => {
+      const cara = casa.lados?.[i];
+      paredes.push(colocaCara(cara ?? LISA(casa), cara ? casa : { ...casa, zocalo: undefined }, lado));
+      return { fila: paredes.length, pared: paredes.at(-1) };      // la fila 0 queda para «sin receta»
+    });
+    porCasa.set(e.id, lados);
+  }
+  const datos = new Float32Array(ANCHO_TEXTURA * (paredes.length + 1) * 4);
+  paredes.forEach((p, k) => {
+    let i = (k + 1) * ANCHO_TEXTURA * 4;
+    const mete = (...v) => { datos.set(v, i); i += 4; };
+    mete(p.abajo.tipo, p.abajo.color, p.arriba.tipo, p.arriba.color);
+    mete(p.corte, p.zocalo.tipo, p.zocalo.color, p.zocalo.alto);
+    mete(p.lista.length, 0, 0, 0);
+    for (const h of p.lista) { mete(h[0], h[1], h[2], h[3]); mete(h[4], h[5], h[6], h[7]); }
+  });
+  const textura = new THREE.DataTexture(datos, ANCHO_TEXTURA, paredes.length + 1, THREE.RGBAFormat, THREE.FloatType);
+  textura.needsUpdate = true;
+  return { textura, porCasa };
+}
+
+// Pared con volumen: rejilla con los bordes de cada hueco; cada celda tiene su hondura y entre dos
+// celdas de distinta hondura va la mocheta. «cara(puntos, normal, uvs)» recibe cada cuadrilátero en
+// coordenadas de la pared: [a lo largo, sobre la base, hacia fuera]
+export function relieveReceta(pared, largo, alto, cara) {
+  const dentro = (v, max) => Math.min(Math.max(v, 0), max);
+  const xs = new Set([0, largo]);
+  const ys = new Set([0, alto]);
+  for (const r of pared.relieve) {
+    xs.add(dentro(r.x0, largo)); xs.add(dentro(r.x1, largo));
+    ys.add(dentro(r.y0, alto)); ys.add(dentro(r.y1, alto));
+  }
+  const orden = (s) => [...s].sort((a, b) => a - b).filter((v, i, l) => !i || v - l[i - 1] > 0.004);
+  const X = orden(xs);
+  const Y = orden(ys);
+  const hondo = Y.slice(1).map((y1, j) => X.slice(1).map((x1, i) => {
+    const x = (X[i] + x1) / 2;
+    const y = (Y[j] + y1) / 2;
+    let d = 0;
+    for (const r of pared.relieve) if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) d = r.suma ? d + r.d : r.d;
+    return d;
+  }));
+  const ver = (j, i) => hondo[j]?.[i];
+  // Caras de frente, uniendo las celdas seguidas con la misma hondura
+  for (let j = 0; j < hondo.length; j++) {
+    for (let i = 0; i < X.length - 1;) {
+      let k = i + 1;
+      while (k < X.length - 1 && hondo[j][k] === hondo[j][i]) k++;
+      const [x0, x1, y0, y1, d] = [X[i], X[k], Y[j], Y[j + 1], -hondo[j][i]];
+      cara([[x0, y0, d], [x1, y0, d], [x1, y1, d], [x0, y1, d]], [0, 0, 1], [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+      i = k;
+    }
+  }
+  // Mochetas: llevan el material de la celda que más sobresale
+  const E = 0.015;
+  for (let j = 0; j < hondo.length; j++) {
+    for (let i = 0; i <= X.length - 1; i++) {
+      const a = ver(j, i - 1) ?? 0;
+      const b = ver(j, i) ?? 0;
+      if (a === b) continue;
+      const s = a < b ? -1 : 1;               // hacia qué lado queda la celda que sobresale
+      const x = X[i]; const [y0, y1] = [Y[j], Y[j + 1]];
+      const u = (d) => x + s * (E + Math.min(Math.abs(d), 0.1));
+      const [f, g] = [Math.min(a, b), Math.max(a, b)];
+      cara([[x, y0, -f], [x, y1, -f], [x, y1, -g], [x, y0, -g]], [-s, 0, 0], [[u(0), y0], [u(0), y1], [u(g - f), y1], [u(g - f), y0]]);
+    }
+  }
+  for (let i = 0; i < X.length - 1; i++) {
+    for (let j = 1; j <= Y.length - 1; j++) {
+      const a = ver(j - 1, i) ?? 0;
+      const b = ver(j, i) ?? 0;
+      if (a === b) continue;
+      const s = a < b ? -1 : 1;
+      const y = Y[j]; const [x0, x1] = [X[i], X[i + 1]];
+      const v = (d) => y + s * (E + Math.min(Math.abs(d), 0.1));
+      const [f, g] = [Math.min(a, b), Math.max(a, b)];
+      cara([[x0, y, -f], [x1, y, -f], [x1, y, -g], [x0, y, -g]], [0, -s, 0], [[x0, v(0)], [x1, v(0)], [x1, v(g - f)], [x0, v(g - f)]]);
+    }
+  }
+}
+
+// Quita las tapias supuestas (linderos del Catastro sin confirmar) y los bultos del LiDAR pegados a un
+// frente con receta: la receta ya dice todo lo que se ve ahí. Las vallas y tapias de OSM se quedan
+export function sinTapiasSupuestas(datos, geoEdificios, casas) {
+  if (!datos?.muros) return datos;
+  const frentes = geoEdificios.features.filter((f) => casas[f.properties.id]).flatMap((f) => {
+    const anillo = sinCierre(f.geometry.coordinates[0]);
+    return Object.keys(casas[f.properties.id].lados ?? {}).map((i) => [anillo[i], anillo[(Number(i) + 1) % anillo.length]]);
+  });
+  const delante = ([x, z], margen) => frentes.some(([[x0, z0], [x1, z1]]) => {
+    const largo = Math.hypot(x1 - x0, z1 - z0);
+    const t = ((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / largo;
+    const d = ((x - x0) * (z1 - z0) - (z - z0) * (x1 - x0)) / largo;
+    return t > -1 && t < largo + 1 && d > -0.3 && d < margen;
+  });
+  const sobra = (w) => {
+    const margen = { catastro: 3.2, lidar: 1.3 }[w.f];
+    if (w.t !== 'muro' || !margen) return false;
+    const [a, b] = [w.p[0], w.p.at(-1)];
+    return delante([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], margen) && w.p.every((q) => delante(q, margen + 0.5));
+  };
+  return { ...datos, muros: datos.muros.filter((w) => !sobra(w)) };
+}
