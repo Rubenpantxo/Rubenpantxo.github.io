@@ -873,3 +873,18 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **Picos en los tejados:** `09_tejados.py` descarta como tejado las franjas estrechas y muy empinadas (eran el salto entre dos casas) y corta los faldones que se prolongaban por encima de lo medido.
 - **Orden si se repite:** 09 → 18 y 16 → 17 → 11.
 - **Queda:** una placa en (-387, 36) no tiene tejado fiable debajo y no se pone. Puede haber farolas reales que la foto no enseña (en sombra o bajo árboles).
+
+## Fachadas, Fase 2: motor de recetas y calle de muestra (2026-12-24, `PLAN_FACHADAS.md`)
+- **Motor:** `src/escena/recetas.js`. Cada fachada se escribe en unas líneas (materiales y huecos de izquierda a derecha desde la calle) en `src/datos/recetas/`, un archivo por calle, y manda sobre el estilo al azar y sobre `correccionesFachada.js`.
+- **Dos versiones de la misma receta:** pintada por el sombreador (textura `uRecetas`, sin triángulos nuevos) de lejos y en el móvil; con volumen de cerca en media y alta (`relieveReceta`): ventanas, garajes y porches hundidos, balcones y cuerpos volados, y barandillas dibujadas en una cara recortada. Unos 145 triángulos por casa, frente a los 2.660 de las hechas a mano.
+- **Materiales nuevos:** enfoscado liso y rugoso, ladrillo, ladrillo largo, ladrillo en vertical, piedra irregular, chapa, placas, teja y azulejo.
+- **Muestra:** 12 casas seguidas de San Francisco Javier, del 1A al 15.
+- **Comprobador:** `npm run recetas` avisa de lo que no cabe, no existe o cae en una medianera, sin abrir el juego.
+- **Tapias supuestas:** delante de un frente con receta se quitan las del Catastro sin confirmar y los bultos del LiDAR (8 en la muestra). Las de OSM se quedan.
+- **Queda para la fase 3:** escaleras exteriores (la 7 y la de al lado de la 11), jardineras y aleros de madera. La posición de los huecos es repartida, no medida.
+
+## Fachadas, Fase 3: materiales y piezas (2026-12-24, `PLAN_FACHADAS.md`)
+- **40 de las 42 piezas**, en `src/escena/recetas.js` y `fachadas.glsl.js`: 13 materiales nuevos (laja, encalada, bloque visto y encalado, sillar y sillar rugoso, hiladas, ladrillo viejo, adobe, óxido, pizarra con óxido y piedras de junta blanca), adornos (medallón, cornisa dentada, celosía, hiedra), arcos, recercados liso y moldurado, contraventanas, ménsula, esquinas de sillar, franja vertical, aleros, petos (escalonado, almenas y recto), escaleras exteriores y cuatro barandillas más (balaustrada, cuadrícula, lamas y celosía).
+- **Muestrario:** `npm run dev` y abrir `/muestrario.html?pagina=0` a `3` (`&calidad=medio`; `&movil=1` para verlas solo pintadas). Una pared por pieza, sin cargar el pueblo. No va en la versión publicada.
+- **En la calle de muestra** ya están las escaleras de piedra (la 7 y la de entre la 11 y la 13) y los aleros de madera (1A y 3).
+- **Las otras dos** son de un solo edificio y pasan a la fase 6: el muro curvo (Fueros 10 y el costado de San Isidro 44) y el ábside románico.
