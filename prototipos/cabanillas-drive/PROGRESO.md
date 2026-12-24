@@ -885,4 +885,5 @@ Rubén avisó, con capturas, de calles por las que el coche no cabía. Medido el
 - **Motor:** cornisas, ventanas voladas, portales y balcones retranqueados (`nicho`), barandilla de terraza y `murete` (tapia real pero baja, en chalés y adosados). El peto escalonado sube lo justo para tapar el hastial.
 - **Otras caras:** también van las 15 fachadas de estas casas que dan a otra calle (el supermercado de Bécquer, el local de San Isidro…).
 - **La 15 de San Francisco Javier** pasa al modelo de los adosados con ojo de buey: arriba es de ladrillo claro, no blanca.
+- **Memoria:** las recetas van seguidas en su textura, las paredes iguales comparten sitio y cada cara de muro guarda 4 vértices en vez de 6. Los límites de rendimiento no se han subido.
 - **Sin hacer:** la nave del fondo de Jai Alai (528), de la que no hay imágenes. Quedan 39 lados a la calle sin describir, que salen lisos con el color de la casa.

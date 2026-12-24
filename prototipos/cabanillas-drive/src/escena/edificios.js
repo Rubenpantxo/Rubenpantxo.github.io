@@ -305,7 +305,22 @@ export class Chunk {
   geometria() {
     const m = this.muros;
     const t = this.tejados;
-    const nMuros = m.pos.length / 3;
+    // Cada cara de muro llega con 6 vértices, dos repetidos: se guardan 4 y un índice
+    const unicos = [];
+    const indices = [];
+    for (let i = 0; i < m.pos.length / 3; i += 6) {
+      const base = unicos.length;
+      const cara = [];
+      for (let k = 0; k < 6; k++) {
+        const v = i + k;
+        let j = cara.findIndex((w) => m.pos[w * 3] === m.pos[v * 3] && m.pos[w * 3 + 1] === m.pos[v * 3 + 1]
+          && m.pos[w * 3 + 2] === m.pos[v * 3 + 2] && m.uvMuro[w * 2] === m.uvMuro[v * 2] && m.uvMuro[w * 2 + 1] === m.uvMuro[v * 2 + 1]);
+        if (j < 0) { j = cara.length; cara.push(v); unicos.push(v); }
+        indices.push(base + j);
+      }
+    }
+    const nIndices = indices.length;
+    const nMuros = unicos.length;
     const nTejados = t.pos.length / 3;
     const total = nMuros + nTejados;
     const g = new THREE.BufferGeometry();
@@ -314,15 +329,15 @@ export class Chunk {
     const pon = (nombre, Tipo, componentes, muros, tejados, ancho, relleno, escala = 1) => {
       const datos = new Tipo(total * componentes);
       if (relleno) datos.fill(relleno);
-      const mete = (lista, n, desde) => {
+      const mete = (lista, n, desde, orden) => {
         for (let i = 0; i < n; i++) {
           for (let k = 0; k < ancho; k++) {
-            const v = lista[i * ancho + k] * escala;
+            const v = lista[(orden ? orden[i] : i) * ancho + k] * escala;
             datos[(desde + i) * componentes + k] = escala === 1 ? v : Math.round(v);
           }
         }
       };
-      if (muros) mete(muros, nMuros, 0);
+      if (muros) mete(muros, nMuros, 0, unicos);
       if (tejados) mete(tejados, nTejados, nMuros);
       g.setAttribute(nombre, new THREE.BufferAttribute(datos, componentes, escala !== 1));
       return datos;
@@ -335,11 +350,13 @@ export class Chunk {
     pon('aMuro2', Uint16Array, 4, m.muro2, null, 4);
     const real = pon('aReal', Float32Array, 4, m.real, null, 4);
     for (let i = 0; i < nTejados; i++) for (let k = 0; k < 3; k++) real[(nMuros + i) * 4 + k] = t.teja[i * 3 + k];
-    g.addGroup(0, nMuros, 0);
-    g.addGroup(nMuros, nTejados, 1);
+    for (let i = 0; i < nTejados; i++) indices.push(nMuros + i);
+    g.setIndex(new THREE.BufferAttribute(total > 65535 ? Uint32Array.from(indices) : Uint16Array.from(indices), 1));
+    g.addGroup(0, nIndices, 0);
+    g.addGroup(nIndices, nTejados, 1);
     g.computeBoundingBox();
     g.computeBoundingSphere();
-    return { geometria: g, triangulos: total / 3 };
+    return { geometria: g, triangulos: indices.length / 3 };
   }
 }
 
@@ -383,7 +400,7 @@ totalEmissiveRadiance += colorLuzFachada * luzFachada * uIntensidadVentanas;`)
       .replace('#include <common>', `#include <common>
 uniform float uIntensidadVentanas;`);
   };
-  material.customProgramCacheKey = () => `fachada-v8-${CALIDAD.base}`;
+  material.customProgramCacheKey = () => `fachada-v9-${CALIDAD.base}`;
   return material;
 }
 

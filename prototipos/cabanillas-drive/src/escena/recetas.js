@@ -53,8 +53,8 @@ const HUECOS = {
   balcon: { tipo: TIPOS.ventana, w: 1.1, h: 2.1, alza: 0.08, color: 'blanca', marco: 'blanca', hojas: 2, bajada: 0.35, fondo: 0.14, vuelo: 0.6 },
   ojo: { tipo: TIPOS.ojo, w: 0.8, h: 0.8, alza: 1.2, color: 'blanca', marco: 'blanca', hojas: 1, bajada: 0, fondo: 0 },
 };
-export const ANCHO_TEXTURA = 128;             // téxeles por receta: 3 de cabecera y 2 por hueco
-export const MAX_HUECOS = (ANCHO_TEXTURA - 4) / 2;
+export const ANCHO_TEXTURA = 256;             // téxeles por línea de la textura de recetas
+export const MAX_HUECOS = 62;                 // por pared: cada píxel de la pared los recorre
 
 const empaqueta = (hex) => parseInt(hex.slice(1), 16);
 
@@ -280,30 +280,36 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
 
 const LISA = (casa) => ({ muro: casa.resto ?? casa.muro });
 
-// Todas las recetas en una textura de datos (una fila por pared) y el número de fila de cada lado
+// Todas las recetas en una textura de datos, seguidas y sin huecos: primero 3 téxeles de cabecera por
+// pared y después sus huecos, de 2 en 2. Las paredes iguales comparten sitio. La número 0 es «sin receta»
 export function creaRecetas(casas, edificios) {
-  const paredes = [];
+  const paredes = [null];
+  const vistas = new Map();
   const porCasa = new Map();
   for (const e of edificios) {
     const casa = casas[e.id];
     if (!casa) continue;
     const lados = e.lados.map((lado, i) => {
       const cara = casa.lados?.[i];
-      paredes.push(colocaCara(cara ?? LISA(casa), cara ? casa : { ...casa, zocalo: undefined }, lado));
-      return { fila: paredes.length, pared: paredes.at(-1) };      // la fila 0 queda para «sin receta»
+      const pared = colocaCara(cara ?? LISA(casa), cara ? casa : { ...casa, zocalo: undefined }, lado);
+      const clave = JSON.stringify([pared.abajo, pared.arriba, pared.lista.length || pared.arriba.tipo !== pared.abajo.tipo ? pared.corte : 0, pared.zocalo, pared.lista]);
+      if (!vistas.has(clave)) { vistas.set(clave, paredes.length); paredes.push(pared); }
+      return { fila: vistas.get(clave), pared };
     });
     porCasa.set(e.id, lados);
   }
-  const datos = new Float32Array(ANCHO_TEXTURA * (paredes.length + 1) * 4);
+  const huecos = paredes.reduce((s, p) => s + (p?.lista.length ?? 0), 0);
+  const alto = Math.ceil((paredes.length * 3 + huecos * 2) / ANCHO_TEXTURA);
+  const datos = new Float32Array(ANCHO_TEXTURA * alto * 4);
+  let libre = paredes.length * 3;
   paredes.forEach((p, k) => {
-    let i = (k + 1) * ANCHO_TEXTURA * 4;
-    const mete = (...v) => { datos.set(v, i); i += 4; };
-    mete(p.abajo.tipo, p.abajo.color, p.arriba.tipo, p.arriba.color);
-    mete(p.corte, p.zocalo.tipo, p.zocalo.color, p.zocalo.alto);
-    mete(p.lista.length, 0, 0, 0);
-    for (const h of p.lista) { mete(h[0], h[1], h[2], h[3]); mete(h[4], h[5], h[6], h[7]); }
+    if (!p) return;
+    datos.set([p.abajo.tipo, p.abajo.color, p.arriba.tipo, p.arriba.color,
+      p.corte, p.zocalo.tipo, p.zocalo.color, p.zocalo.alto,
+      p.lista.length, libre, 0, 0], k * 12);
+    for (const h of p.lista) { datos.set(h, libre * 4); libre += 2; }
   });
-  const textura = new THREE.DataTexture(datos, ANCHO_TEXTURA, paredes.length + 1, THREE.RGBAFormat, THREE.FloatType);
+  const textura = new THREE.DataTexture(datos, ANCHO_TEXTURA, alto, THREE.RGBAFormat, THREE.FloatType);
   textura.needsUpdate = true;
   return { textura, porCasa };
 }
