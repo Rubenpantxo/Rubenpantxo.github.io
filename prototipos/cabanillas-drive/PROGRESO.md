@@ -899,3 +899,13 @@ Rubén descargó el «Generic passenger car pack» de Comrade1280 (CC BY 4.0): 1
 - **Muestrario:** `npm run dev` y abrir `/muestrario.html?pagina=0` a `3` (`&calidad=medio`; `&movil=1` para verlas solo pintadas). Una pared por pieza, sin cargar el pueblo. No va en la versión publicada.
 - **En la calle de muestra** ya están las escaleras de piedra (la 7 y la de entre la 11 y la 13) y los aleros de madera (1A y 3).
 - **Las otras dos** son de un solo edificio y pasan a la fase 6: el muro curvo (Fueros 10 y el costado de San Isidro 44) y el ábside románico.
+
+## Coches más realistas, fase 4: más modelos en los mismos sitios (2026-12-24, a petición de Rubén)
+
+Rubén pidió añadir los coches nuevos **sin quitar los anteriores** y sin que haya más coches en las calles: más variedad, no más cantidad.
+
+- **Ocho modelos más** del paquete de Comrade1280, además del compacto: utilitario, cupé, berlina, familiar, monovolumen, SUV, todoterreno y pick-up. Se queda fuera el deportivo de competición. Total: 21 modelos por la calle, más el Land Cruiser del jugador.
+- **Mismos coches:** siguen siendo los 265 aparcados de la ortofoto y el mismo máximo de tráfico. Ahora cada aparcado se sortea entre los 7 modelos de largo más parecido (antes, 3), a menos de 50 cm del medido. El modelo más repetido pasa de 65 coches a 33.
+- **Texturas comunes** (`tools/coches_paquete.mjs`, `creaTexturasComunes` en `coches.js`): las carrocerías van en gris, tres por imagen, una en cada canal (`userData.canal`), y las ruedas, faros y matrículas de todos en dos imágenes. Son 5 capas para los 9 coches en vez de 18.
+- **Memoria de geometrías:** con los nuevos, alta se pasaba del límite (160,6 de 160 MB). La flota guarda ahora las normales en 16 bits y suelda los vértices repetidos de las sombras (`lotes.js`), sin cambio a la vista: 157,7 MB. Queda poco margen para más modelos.
+- **Falta:** medir en el Xiaomi.

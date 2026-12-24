@@ -9,7 +9,7 @@ import { CALIDAD } from '../config/calidad.js';
 import { daAcabado } from './acabados.js';
 import { sinTransmision } from './cristales.js';
 import { capasDeTexturas } from './capas.js';
-import { creaLote, parteSombra, parteVista } from './lotes.js';
+import { creaLote, normalesCortas, parteSombra, parteVista, sueldaPosiciones } from './lotes.js';
 import { liberaArbol, materialUnido, uneArbol, unePiezas } from './piezasUnidas.js';
 import { limitaTexturas } from './texturas.js';
 import { enVista, vigila } from './celdas.js';
@@ -18,8 +18,37 @@ import { conRuedas, estadoRuedas, marcaRuedas, tablaRuedas } from './ruedas.js';
 import { compactaMateriales } from './compacta.js';
 import { ligera, preparaLigero, reducida, sombraLigera, triangulosDe } from './ligero.js';
 
-const CANDIDATOS_POR_LARGO = 3; // modelos de largo más parecido entre los que se sortea
+const CANDIDATOS_POR_LARGO = 7; // modelos de largo más parecido entre los que se sortea
 const DIFERENCIA_MAX_M = 0.5;   // y que no se aparten más de esto del largo medido, si hay alguno así
+
+// Texturas comunes a varios modelos (tools/coches_paquete.mjs), cada archivo una sola vez. En las de las
+// carrocerías hay una por canal: userData.canal dice cuál (piezasUnidas.js)
+function creaTexturasComunes(ruta) {
+  const cargador = new THREE.TextureLoader();
+  const hechas = new Map();
+  const pide = (archivo) => {
+    if (!hechas.has(archivo)) {
+      hechas.set(archivo, cargador.loadAsync(`${ruta}${archivo}`).then((t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.flipY = false;
+        return t;
+      }));
+    }
+    return hechas.get(archivo);
+  };
+  return async (escena, { cuerpo, canal, detalles }) => {
+    const materiales = new Set();
+    escena.traverse((o) => { if (o.isMesh) materiales.add(o.material); });
+    await Promise.all([...materiales].map(async (m) => {
+      const hoja = /^detalles_(\d+)/.exec(m.name);
+      if (hoja) m.map = await pide(detalles[hoja[1]]);
+      else if (m.name === 'pintura' || m.name === 'Interior') {
+        m.map = await pide(cuerpo);
+        m.userData.canal = canal;
+      }
+    }));
+  };
+}
 
 export async function cargaModelosCoches(ruta) {
   const respuesta = await fetch(`${ruta}coches.json`);
@@ -28,11 +57,13 @@ export async function cargaModelosCoches(ruta) {
   await preparaLigero(true);
   const cargador = conKtx2(new GLTFLoader());
   cargador.setMeshoptDecoder(MeshoptDecoder);
+  const ponTexturas = creaTexturasComunes(ruta);
   const carga = async (id, info) => {
     const bajo = CALIDAD.ligero ? info.archivo_bajo : null;
     const gltf = await cargaModelo(cargador, `${ruta}${info.archivo}`, bajo && `${ruta}${bajo}`);
     gltf.scene.rotation.y = -(info.desvio ?? 0);          // modelos que vienen torcidos respecto a su eje
     gltf.scene.updateMatrixWorld(true);
+    if (info.texturas) await ponTexturas(gltf.scene, info.texturas);
     sinTransmision(gltf.scene);
     daAcabado(id, info, gltf.scene);
     limitaTexturas(gltf.scene, CALIDAD.texturaMax);
@@ -100,11 +131,11 @@ export function creaFlota(renderer, modelos) {
       if (!partes) continue;
       const clave = `${modelo.id}|${nivel}`;
       for (const { geometria, material, unida, detalle } of partes) {
-        if (unida) unidas.set(clave, parteVista(geometria));
-        else if (detalle) detalles.set(clave, parteVista(geometria));
+        if (unida) unidas.set(clave, normalesCortas(parteVista(geometria)));
+        else if (detalle) detalles.set(clave, normalesCortas(parteVista(geometria)));
         else propios.push({ clave, geometria: parteVista(geometria), material: conRuedas(material, ruedas.tabla) });
       }
-      sombras.set(clave, mergeGeometries(partes.map((p) => parteSombra(p.geometria, ['position']))));
+      sombras.set(clave, sueldaPosiciones(mergeGeometries(partes.map((p) => parteSombra(p.geometria, ['position'])))));
       triangulos.set(clave, partes.reduce((s, p) => s + triangulosDe(p.geometria), 0));
     }
   }
@@ -181,7 +212,7 @@ export function creaCochesAparcados(modelos, datos, terreno, { excluir = [], flo
 
   datos.coches.forEach((c, i) => {
     const r = azar(i * 7919 + 13);
-    // El modelo, entre los 3 de largo más parecido al coche medido en la ortofoto
+    // El modelo, entre los de largo más parecido al coche medido en la ortofoto
     // (la medida aérea es aproximada: se acota a turismos normales)
     const largo = Math.min(Math.max(c.largo, 3.6), 5.4);
     const parecidos = disponibles.slice().sort((a, b) => Math.abs(a.info.largo - largo) - Math.abs(b.info.largo - largo))

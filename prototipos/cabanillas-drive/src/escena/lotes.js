@@ -36,6 +36,43 @@ export function recorta(geometria, { inicio = 0, cuenta = Infinity, atributos = 
 export const parteVista = (g, atributos) => recorta(g, { cuenta: g.userData.sombraLigera?.inicio, atributos });
 export const parteSombra = (g, atributos) => recorta(g, { ...(g.userData.sombraLigera ?? {}), atributos });
 
+// Normales en enteros de 16 bits: la tercera parte menos de memoria, sin que se note
+export function normalesCortas(g) {
+  const { normal } = g.attributes;
+  const datos = new Int16Array(normal.count * 4);
+  for (let i = 0; i < normal.count; i++) for (let k = 0; k < 3; k++) datos[i * 4 + k] = Math.round(normal.getComponent(i, k) * 32767);
+  return g.setAttribute('normal', new THREE.BufferAttribute(datos, 4, true));
+}
+
+// Para las sombras, solo con posiciones: junta los vértices que están en el mismo punto (los modelos los
+// repiten donde cambia la normal, el color o el material)
+export function sueldaPosiciones(g) {
+  const p = g.attributes.position.array;
+  const bits = new Int32Array(p.buffer, p.byteOffset, p.length);
+  const n = p.length / 3;
+  let hueco = 1;
+  while (hueco < n * 2) hueco *= 2;
+  const tabla = new Int32Array(hueco).fill(-1);
+  const nuevo = new Uint32Array(n);
+  const datos = new Float32Array(p.length);
+  let hechos = 0;
+  for (let i = 0; i < n; i++) {
+    const [a, b, c] = [bits[i * 3], bits[i * 3 + 1], bits[i * 3 + 2]];
+    let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791);
+    h = (h ^ (h >>> 15)) & (hueco - 1);
+    while (tabla[h] >= 0 && (p[tabla[h] * 3] !== p[i * 3] || p[tabla[h] * 3 + 1] !== p[i * 3 + 1] || p[tabla[h] * 3 + 2] !== p[i * 3 + 2])) h = (h + 1) & (hueco - 1);
+    if (tabla[h] < 0) {
+      tabla[h] = i;
+      datos.set([p[i * 3], p[i * 3 + 1], p[i * 3 + 2]], hechos * 3);
+      nuevo[i] = hechos++;
+    } else nuevo[i] = nuevo[tabla[h]];
+  }
+  const s = new THREE.BufferGeometry();
+  s.setAttribute('position', new THREE.BufferAttribute(datos.slice(0, hechos * 3), 3));
+  s.setIndex(new THREE.BufferAttribute(Uint32Array.from(g.index.array, (i) => nuevo[i]), 1));
+  return s;
+}
+
 function creaMalla(geometrias, material, maximo) {
   const lista = [...geometrias.values()];
   const suma = (de) => lista.reduce((s, g) => s + de(g), 0);
