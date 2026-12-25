@@ -515,7 +515,7 @@ totalEmissiveRadiance += colorLuzFachada * luzFachada * uIntensidadVentanas;`)
       .replace('#include <common>', `#include <common>
 uniform float uIntensidadVentanas;`);
   };
-  material.customProgramCacheKey = () => `fachada-v9-${CALIDAD.base}`;
+  material.customProgramCacheKey = () => `fachada-v10-${CALIDAD.base}`;
   return material;
 }
 

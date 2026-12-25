@@ -8,6 +8,7 @@ import { SINGULARES, ZONAS_SIN_MUROS } from '../datos/singulares.js';
 import { enZonaCasas } from '../datos/casas.js';
 import { registraEstatico } from '../fisica/fisica.js';
 import { CALIDAD } from '../config/calidad.js';
+import { creaIglesiaRomanica } from './iglesiaRomanica.js';
 import { texturaDeLienzo, texturaRelieve } from './lienzos.js';
 
 // ---------- Texturas de canvas
@@ -901,6 +902,23 @@ function creaIslote(datos, terreno, fisica) {
   return raiz;
 }
 
+// Letras del color del muro, un poco en sombra, pegadas al peto
+function creaRotuloNovedades(d) {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 72;
+  const g = c.getContext('2d');
+  g.font = "700 60px 'Century Gothic', 'Futura', 'Segoe UI', sans-serif";
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#77736a'; g.fillText(d.texto, 515, 41, 1000);
+  g.fillStyle = '#d5d1c6'; g.fillText(d.texto, 512, 38, 1000);
+  const malla = new THREE.Mesh(new THREE.PlaneGeometry(d.ancho, d.alto),
+    new THREE.MeshStandardMaterial({ map: texturaDeLienzo(c, { anisotropia: 8 }), alphaTest: 0.4, roughness: 0.9 }));
+  malla.name = 'rotulo_novedades';
+  malla.position.set(d.x + d.normal[0] * 0.05, d.y, d.z + d.normal[1] * 0.05);
+  malla.rotation.y = Math.atan2(d.normal[0], d.normal[1]);
+  return malla;
+}
+
 export function creaSingulares(terreno, fisica) {
   const raiz = new THREE.Group();
   raiz.name = 'singulares';
@@ -908,6 +926,8 @@ export function creaSingulares(terreno, fisica) {
   raiz.add(creaPlazaCampanario(SINGULARES.campanario, terreno, fisica));
   raiz.add(creaPino(SINGULARES.pino, terreno, fisica));
   raiz.add(creaSalaCultura(SINGULARES.salaCultura, terreno));
+  raiz.add(creaIglesiaRomanica(SINGULARES.romanica, fisica));
+  raiz.add(creaRotuloNovedades(SINGULARES.rotuloNovedades));
   raiz.add(creaIslote(SINGULARES.islote, terreno, fisica));
   return raiz;
 }

@@ -17,6 +17,24 @@ export const SINGULARES = {
     escalinata: { x: 108.6, z: 208.0, ancho: 5.0, peldanos: 5, huella: 0.42 },
     farola: [105.2, 209.4],
   },
+  // Iglesia románica de San Juan de Jerusalén (Catastro 21, la nave, y 254, el ábside): los muros salen
+  // de su receta (recetas/edificiosConNombre.js); esto sitúa las piezas de src/escena/iglesiaRomanica.js.
+  // Alturas sobre «base»
+  romanica: {
+    base: 15.62,
+    portada: { x: [414.1, 421.6], z: [444.02, 445.1], alto: 6.4, centro: 419.2, arranque: 3.1, radios: [2.2, 1.85, 1.5, 1.15] },
+    contrafuerte: { x: [421.55, 423.65], z: [443.3, 445.45], alto: 8.6 },
+    ventanaSur: { x: 427.2, z: 443.3, y: 5.6, ancho: 0.5, alto: 2.1 },
+    oculo: { x: 414.1, z: 438.4, y: 6.9, radio: 1.25 },
+    espadana: { x: 414.1, z: 438.4, y: 11.6, ancho: 4.2, alto: 4.2, fondo: 0.95 },
+    // Esquinas del ábside donde van las ventanas, con su normal
+    ventanasAbside: [[437.7, 435.9, 0.57, -0.82], [438.4, 438.4, 1, 0], [436.6, 441.9, 0.61, 0.79]],
+    // Alero del ábside, a trozos: [x, z, x, z, alto a, alto b] (borde del tejado en el LiDAR)
+    canecillos: [[434.9, 433.8, 436.4, 434.4, 7.4, 7.8], [436.4, 434.4, 437.7, 435.9, 7.8, 7.8], [438, 436.4, 438.4, 438.4, 7.5, 7.0],
+      [438.4, 438.4, 438.1, 440, 7.0, 6.7], [437.8, 440.6, 436.6, 441.9, 6.4, 6.8], [436.6, 441.9, 434.9, 442.8, 6.8, 6.7], [434.9, 443.6, 431.4, 443.3, 6.4, 6.5]],
+  },
+  // Rótulo en relieve del peto de Fueros de Navarra, 63 (huella 842)
+  rotuloNovedades: { texto: 'FRONTÓN CINE NOVEDADES', x: 129.7, y: 14.16 + 10.62, z: 183.37, normal: [0.038, 0.999], ancho: 9, alto: 0.62 },
   // Pino piñonero centenario de la entrada (Carretera del Ebro, junto al Canal de Tauste):
   // el LiDAR lo da en (−479,8, 111,5), 16,2 m de alto y 11,4 m de radio de copa. Sustituye al
   // árbol genérico de arboles.json.

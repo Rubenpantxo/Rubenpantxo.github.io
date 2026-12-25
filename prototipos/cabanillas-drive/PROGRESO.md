@@ -921,5 +921,11 @@ Rubén descargó el «Generic passenger car pack» de Comrade1280 (CC BY 4.0): 1
 - **Hecho:** acera norte del 105 al 47, 22 huellas (21 filas de la hoja), con sus costados a Las Eras y La Vicera: `src/datos/recetas/fuerosDeNavarra.js`, a mano. El 65 y el 67 comparten huella y se parten con un paño.
 - **Pendiente de Fueros:** la 79 (en obras en la referencia de 2025), del 45 al 1 y toda la acera sur. El rótulo en relieve de la 63 pasa a la fase 6.
 - **Sin medir:** el orden de los huecos sale de la hoja; anchos y alturas son aproximados.
-- **Ojo, geometría en calidad alta:** 158,3 MB de 160 (157 antes de esta tanda). A este ritmo no cabe otra tanda igual: antes de seguir hay que aligerar el relieve de las recetas, no subir el límite.
 - **Se ve:** en la 63, el alero del tejado asoma por delante del peto blanco.
+
+## Fachadas: resto de Fueros, fase 6 y fase 7 (2026-12-25)
+- **Memoria de geometría:** los edificios guardan dos atributos en coma flotante de 16 bits y los tejados reutilizan vértices. En alta, la mediana bajó de 158,3 a 137,7 MB sin cambiar el aspecto ni los límites.
+- **Fase 5, Fueros completa** salvo la 79 (sin imagen de la obra terminada): las dos aceras, con sus otras caras en Ramón y Cajal, La Vicera, Las Eras, Bardenas Reales y Bécquer. La mampostería encalada enseña menos piedra.
+- **Fase 6:** iglesia románica de San Juan de Jerusalén (huellas 21 y 254): muros con receta (`recetas/edificiosConNombre.js`) y modelo propio (`src/escena/iglesiaRomanica.js`, datos en `singulares.js`). Rótulo en relieve de Fueros 63. Descrita a la vista, sin fotos de Rubén: proporciones aproximadas. Pendiente: pared curva de Fueros 10 y esquina de pavés de Bécquer (979).
+- **Fase 7, primera pasada:** desgaste por casa en las recetas (churretes, humedad al pie, manchas), escaparates que se encienden antes y en blanco, y apliques en algunas puertas. En el móvil, solo la humedad y los escaparates. Falta medir en el Xiaomi y repetir el repaso cuando acaben las demás calles.
+- **Pendiente de la fase 5:** el resto de calles.
