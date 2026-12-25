@@ -57,14 +57,16 @@ export function materialUnido(pintura = 0xffffff, { capas = null, ruedas = null 
     if (!capas) return;
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec2 aUvDetalle; attribute vec4 aCapa; varying vec2 vUvDetalle; varying vec3 vCapa;`)
+        attribute vec2 aUvDetalle; attribute vec4 aCapa; varying vec2 vUvDetalle; varying vec4 vCapa;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vUvDetalle = aUvDetalle; vCapa = aCapa.xyz;`);
+        vUvDetalle = aUvDetalle; vCapa = aCapa;`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform mediump sampler2DArray uCapas; varying vec2 vUvDetalle; varying vec3 vCapa;`)
+        uniform mediump sampler2DArray uCapas; varying vec2 vUvDetalle; varying vec4 vCapa;`)
       .replace('diffuseColor.rgb *= vColorPieza;', `diffuseColor.rgb *= vColorPieza;
         vec4 detalle = texture( uCapas, vec3( vUvDetalle, floor( vCapa.x + 0.5 ) ) );
+        int canal = int( vCapa.w + 0.5 );                                  // textura en gris metida en un canal
+        if ( canal > 0 ) detalle = vec4( vec3( canal == 1 ? detalle.r : canal == 2 ? detalle.g : detalle.b ), 1.0 );
         diffuseColor.rgb *= detalle.rgb;
         diffuseColor.a = vCapa.y / 255.0 * mix( 1.0, detalle.a, vCapa.z );`);
     // Lo transparente sin textura es cristal: refleja más de refilón
@@ -139,7 +141,7 @@ export function unePiezas(piezas, { pintura = 'tinte', texturas = null } = {}) {
         if (m.map && !texturas.includes(m.map)) texturas.push(m.map);
         g.setAttribute('aUvDetalle', g.attributes.uv ?? new THREE.BufferAttribute(new Float32Array(n * 2), 2));
         g.deleteAttribute('uv');
-        const capa = [m.map ? texturas.indexOf(m.map) + 1 : 0, Math.round(m.transparent ? m.opacity * 255 : 255), m.transparent ? 1 : 0, 0];
+        const capa = [m.map ? texturas.indexOf(m.map) + 1 : 0, Math.round(m.transparent ? m.opacity * 255 : 255), m.transparent ? 1 : 0, m.userData.canal ?? 0];
         g.setAttribute('aCapa', new THREE.BufferAttribute(Uint8Array.from({ length: n * 4 }, (_, i) => capa[i % 4]), 4));
         if (m.transparent) detalles.push(g); else detalles.unshift(g);       // lo opaco, primero
       }

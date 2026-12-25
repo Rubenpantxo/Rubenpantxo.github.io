@@ -56,5 +56,14 @@ export const ACABADOS = {
   } },
   cls: { cristal: /^Mercedes CLS500-017$/, cambios: { 'Mercedes CLS500-002': PINTURA } },
   gris: { cristal: /^ash$/, farosBajo: 0.92 },
+  // Los del paquete de Comrade1280 (tools/coches_paquete.mjs) ya traen su interior
   compacto: { cristal: /^cristal/, farosBajo: 0.85 },
+  utilitario: { cristal: /^cristal/, farosBajo: 0.85 },
+  cupe: { cristal: /^cristal/, farosBajo: 0.85 },
+  berlina: { cristal: /^cristal/, farosBajo: 0.85 },
+  familiar: { cristal: /^cristal/, farosBajo: 0.85 },
+  monovolumen: { cristal: /^cristal/, farosBajo: 0.95 },
+  suv: { cristal: /^cristal/, farosBajo: 1.05 },
+  todoterreno: { cristal: /^cristal/, farosBajo: 1.1 },
+  pickup: { cristal: /^cristal/, farosBajo: 1.1 },
 };
