@@ -777,6 +777,14 @@
   "triangulos": 7261,
   "fuente": "«Generic passenger car pack» de Comrade1280 (Sketchfab), CC-BY-4.0",
   "ruedas": [],
+  "texturas": {
+   "cuerpo": "paquete_cuerpos_0.webp",
+   "canal": 1,
+   "detalles": [
+    "paquete_detalles_0.webp",
+    "paquete_detalles_1.webp"
+   ]
+  },
   "ruedas_flota": [
    {
     "centro": [
@@ -816,6 +824,518 @@
     ],
     "radio": 0.2732,
     "ancho": 0.2087,
+    "giro": 0
+   }
+  ]
+ },
+ "utilitario": {
+  "archivo": "utilitario.glb",
+  "archivo_lejos": null,
+  "jugador": false,
+  "paquete": true,
+  "largo": 4.4515,
+  "ancho": 1.9595,
+  "alto": 1.5216,
+  "pintura": true,
+  "color_original": null,
+  "triangulos": 6812,
+  "fuente": "«Generic passenger car pack» de Comrade1280 (Sketchfab), CC-BY-4.0",
+  "ruedas": [],
+  "texturas": {
+   "cuerpo": "paquete_cuerpos_0.webp",
+   "canal": 2,
+   "detalles": [
+    "paquete_detalles_0.webp",
+    "paquete_detalles_1.webp"
+   ]
+  },
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.7829,
+     0.3375,
+     1.3086
+    ],
+    "radio": 0.3375,
+    "ancho": 0.2358,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7829,
+     0.3375,
+     1.3086
+    ],
+    "radio": 0.3375,
+    "ancho": 0.2358,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.7829,
+     0.3375,
+     -1.3961
+    ],
+    "radio": 0.3375,
+    "ancho": 0.2358,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7829,
+     0.3375,
+     -1.3961
+    ],
+    "radio": 0.3375,
+    "ancho": 0.2358,
+    "giro": 0
+   }
+  ]
+ },
+ "cupe": {
+  "archivo": "cupe.glb",
+  "archivo_lejos": null,
+  "jugador": false,
+  "paquete": true,
+  "largo": 4.7702,
+  "ancho": 2.1203,
+  "alto": 1.4378,
+  "pintura": true,
+  "color_original": null,
+  "triangulos": 6026,
+  "fuente": "«Generic passenger car pack» de Comrade1280 (Sketchfab), CC-BY-4.0",
+  "ruedas": [],
+  "texturas": {
+   "cuerpo": "paquete_cuerpos_0.webp",
+   "canal": 3,
+   "detalles": [
+    "paquete_detalles_0.webp",
+    "paquete_detalles_1.webp"
+   ]
+  },
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.7459,
+     0.338,
+     1.3394
+    ],
+    "radio": 0.338,
+    "ancho": 0.3137,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7459,
+     0.338,
+     1.3394
+    ],
+    "radio": 0.338,
+    "ancho": 0.3137,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.7459,
+     0.338,
+     -1.3756
+    ],
+    "radio": 0.338,
+    "ancho": 0.3137,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7459,
+     0.338,
+     -1.3756
+    ],
+    "radio": 0.338,
+    "ancho": 0.3137,
+    "giro": 0
+   }
+  ]
+ },
+ "berlina": {
+  "archivo": "berlina.glb",
+  "archivo_lejos": null,
+  "jugador": false,
+  "paquete": true,
+  "largo": 4.9051,
+  "ancho": 2.1847,
+  "alto": 1.5103,
+  "pintura": true,
+  "color_original": null,
+  "triangulos": 7126,
+  "fuente": "«Generic passenger car pack» de Comrade1280 (Sketchfab), CC-BY-4.0",
+  "ruedas": [],
+  "texturas": {
+   "cuerpo": "paquete_cuerpos_1.webp",
+   "canal": 1,
+   "detalles": [
+    "paquete_detalles_0.webp",
+    "paquete_detalles_1.webp"
+   ]
+  },
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.7872,
+     0.3441,
+     1.4779
+    ],
+    "radio": 0.3426,
+    "ancho": 0.2558,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7853,
+     0.3426,
+     1.4938
+    ],
+    "radio": 0.3426,
+    "ancho": 0.2558,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.7833,
+     0.3426,
+     -1.4568
+    ],
+    "radio": 0.3426,
+    "ancho": 0.2558,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7853,
+     0.3426,
+     -1.4568
+    ],
+    "radio": 0.3426,
+    "ancho": 0.2558,
+    "giro": 0
+   }
+  ]
+ },
+ "familiar": {
+  "archivo": "familiar.glb",
+  "archivo_lejos": null,
+  "jugador": false,
+  "paquete": true,
+  "largo": 4.9317,
+  "ancho": 2.1942,
+  "alto": 1.5529,
+  "pintura": true,
+  "color_original": null,
+  "triangulos": 6986,
+  "fuente": "«Generic passenger car pack» de Comrade1280 (Sketchfab), CC-BY-4.0",
+  "ruedas": [],
+  "texturas": {
+   "cuerpo": "paquete_cuerpos_1.webp",
+   "canal": 2,
+   "detalles": [
+    "paquete_detalles_0.webp",
+    "paquete_detalles_1.webp"
+   ]
+  },
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.7882,
+     0.3426,
+     1.5029
+    ],
+    "radio": 0.3426,
+    "ancho": 0.2644,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7882,
+     0.3426,
+     1.5029
+    ],
+    "radio": 0.3426,
+    "ancho": 0.2644,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.7882,
+     0.3426,
+     -1.4606
+    ],
+    "radio": 0.3426,
+    "ancho": 0.2644,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7882,
+     0.3426,
+     -1.4606
+    ],
+    "radio": 0.3426,
+    "ancho": 0.2644,
+    "giro": 0
+   }
+  ]
+ },
+ "monovolumen": {
+  "archivo": "monovolumen.glb",
+  "archivo_lejos": null,
+  "jugador": false,
+  "paquete": true,
+  "largo": 5.1865,
+  "ancho": 2.1024,
+  "alto": 1.9837,
+  "pintura": true,
+  "color_original": null,
+  "triangulos": 7454,
+  "fuente": "«Generic passenger car pack» de Comrade1280 (Sketchfab), CC-BY-4.0",
+  "ruedas": [],
+  "texturas": {
+   "cuerpo": "paquete_cuerpos_1.webp",
+   "canal": 3,
+   "detalles": [
+    "paquete_detalles_0.webp",
+    "paquete_detalles_1.webp"
+   ]
+  },
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.7975,
+     0.3578,
+     1.6726
+    ],
+    "radio": 0.3578,
+    "ancho": 0.3152,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7975,
+     0.3578,
+     1.6726
+    ],
+    "radio": 0.3578,
+    "ancho": 0.3152,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.7975,
+     0.3578,
+     -1.5234
+    ],
+    "radio": 0.3578,
+    "ancho": 0.3152,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.7975,
+     0.3578,
+     -1.5234
+    ],
+    "radio": 0.3578,
+    "ancho": 0.3152,
+    "giro": 0
+   }
+  ]
+ },
+ "suv": {
+  "archivo": "suv.glb",
+  "archivo_lejos": null,
+  "jugador": false,
+  "paquete": true,
+  "largo": 5.1889,
+  "ancho": 2.3266,
+  "alto": 1.9504,
+  "pintura": true,
+  "color_original": null,
+  "triangulos": 7955,
+  "fuente": "«Generic passenger car pack» de Comrade1280 (Sketchfab), CC-BY-4.0",
+  "ruedas": [],
+  "texturas": {
+   "cuerpo": "paquete_cuerpos_2.webp",
+   "canal": 1,
+   "detalles": [
+    "paquete_detalles_0.webp",
+    "paquete_detalles_1.webp"
+   ]
+  },
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.8207,
+     0.423,
+     1.6115
+    ],
+    "radio": 0.423,
+    "ancho": 0.3566,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8207,
+     0.423,
+     1.6115
+    ],
+    "radio": 0.423,
+    "ancho": 0.3566,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.8207,
+     0.423,
+     -1.4611
+    ],
+    "radio": 0.423,
+    "ancho": 0.3566,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8207,
+     0.423,
+     -1.4611
+    ],
+    "radio": 0.423,
+    "ancho": 0.3566,
+    "giro": 0
+   }
+  ]
+ },
+ "todoterreno": {
+  "archivo": "todoterreno.glb",
+  "archivo_lejos": null,
+  "jugador": false,
+  "paquete": true,
+  "largo": 4.4329,
+  "ancho": 2.2056,
+  "alto": 1.7662,
+  "pintura": true,
+  "color_original": null,
+  "triangulos": 6506,
+  "fuente": "«Generic passenger car pack» de Comrade1280 (Sketchfab), CC-BY-4.0",
+  "ruedas": [],
+  "texturas": {
+   "cuerpo": "paquete_cuerpos_2.webp",
+   "canal": 2,
+   "detalles": [
+    "paquete_detalles_0.webp",
+    "paquete_detalles_1.webp"
+   ]
+  },
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.8271,
+     0.4024,
+     1.375
+    ],
+    "radio": 0.4024,
+    "ancho": 0.3392,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8271,
+     0.4024,
+     1.375
+    ],
+    "radio": 0.4024,
+    "ancho": 0.3392,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.8271,
+     0.4024,
+     -1.2365
+    ],
+    "radio": 0.4024,
+    "ancho": 0.3392,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8271,
+     0.4024,
+     -1.2365
+    ],
+    "radio": 0.4024,
+    "ancho": 0.3392,
+    "giro": 0
+   }
+  ]
+ },
+ "pickup": {
+  "archivo": "pickup.glb",
+  "archivo_lejos": null,
+  "jugador": false,
+  "paquete": true,
+  "largo": 5.829,
+  "ancho": 2.3266,
+  "alto": 1.9102,
+  "pintura": true,
+  "color_original": null,
+  "triangulos": 6922,
+  "fuente": "«Generic passenger car pack» de Comrade1280 (Sketchfab), CC-BY-4.0",
+  "ruedas": [],
+  "texturas": {
+   "cuerpo": "paquete_cuerpos_2.webp",
+   "canal": 3,
+   "detalles": [
+    "paquete_detalles_0.webp",
+    "paquete_detalles_1.webp"
+   ]
+  },
+  "ruedas_flota": [
+   {
+    "centro": [
+     0.8207,
+     0.423,
+     1.9309
+    ],
+    "radio": 0.423,
+    "ancho": 0.3566,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8207,
+     0.423,
+     1.9309
+    ],
+    "radio": 0.423,
+    "ancho": 0.3566,
+    "giro": 0
+   },
+   {
+    "centro": [
+     0.8207,
+     0.423,
+     -1.6635
+    ],
+    "radio": 0.423,
+    "ancho": 0.3566,
+    "giro": 0
+   },
+   {
+    "centro": [
+     -0.8207,
+     0.423,
+     -1.6635
+    ],
+    "radio": 0.423,
+    "ancho": 0.3566,
     "giro": 0
    }
   ]

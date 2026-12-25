@@ -909,6 +909,17 @@ Rubén descargó el «Generic passenger car pack» de Comrade1280 (CC BY 4.0): 1
 - **En la calle de muestra** ya están las escaleras de piedra (la 7 y la de entre la 11 y la 13) y los aleros de madera (1A y 3).
 - **Las otras dos** son de un solo edificio y pasan a la fase 6: el muro curvo (Fueros 10 y el costado de San Isidro 44) y el ábside románico.
 
+## Coches más realistas, fase 4: más modelos en los mismos sitios (2026-12-24, a petición de Rubén)
+
+Rubén pidió añadir los coches nuevos **sin quitar los anteriores** y sin que haya más coches en las calles: más variedad, no más cantidad.
+
+- **Ocho modelos más** del paquete de Comrade1280, además del compacto: utilitario, cupé, berlina, familiar, monovolumen, SUV, todoterreno y pick-up. Se queda fuera el deportivo de competición. Total: 21 modelos por la calle, más el Land Cruiser del jugador.
+- **Mismos coches:** siguen siendo los 265 aparcados de la ortofoto y el mismo máximo de tráfico. Ahora cada aparcado se sortea entre los 7 modelos de largo más parecido (antes, 3), a menos de 50 cm del medido. El modelo más repetido pasa de 65 coches a 33.
+- **Texturas comunes** (`tools/coches_paquete.mjs`, `creaTexturasComunes` en `coches.js`): las carrocerías van en gris, tres por imagen, una en cada canal (`userData.canal`), y las ruedas, faros y matrículas de todos en dos imágenes. Son 5 capas para los 9 coches en vez de 18.
+- **Memoria de geometrías:** con los nuevos, alta se pasaba del límite (160,6 de 160 MB). La flota guarda ahora las normales en 16 bits y suelda los vértices repetidos de las sombras (`lotes.js`), sin cambio a la vista: 157,7 MB. Queda poco margen para más modelos.
+- **Sombras (2026-12-25):** con las fachadas de las fases 4 a 7, una pasada en media se salió del límite de triángulos (mediana 1657 de 1645 miles). En media y alta, la sombra de cada coche sale ahora de una malla más simple (`SOMBRA` en `coches.js`), sin cambio a la vista.
+- **Falta:** medir en el Xiaomi.
+
 ## Fachadas, Fase 4: casas que se repiten (2026-12-24, `PLAN_FACHADAS.md`)
 - **291 edificios** con receta en `src/datos/recetas/modelos.js`: 12 modelos de vivienda, naves y cocheras. Con la calle de muestra son 302, unos 46.800 triángulos en total. Salen de un modelo por hilera y de lo que distingue a cada casa (colores, zócalo, puerta, garaje); se pueden retocar a mano.
 - **Motor:** cornisas, ventanas voladas, portales y balcones retranqueados (`nicho`), barandilla de terraza y `murete` (tapia real pero baja, en chalés y adosados). El peto escalonado sube lo justo para tapar el hastial.
