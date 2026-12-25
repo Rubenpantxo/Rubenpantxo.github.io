@@ -7,6 +7,7 @@ import { cargaTextura } from './ktx2.js';
 import { compactaLuego } from './compacta.js';
 import { creaEdificios } from './edificios.js';
 import { aplicaDetalleSuelo, cargaDetalleSuelo } from './suelo.js';
+import { ponAlturas } from '../datos/correccionesFachada.js';
 import { EDIFICIOS_SUSTITUIDOS } from '../datos/singulares.js';
 import { corrigeTerreno } from '../datos/correccionesTerreno.js';
 import { leeBinario } from '../datos/binarioComprimido.js';
@@ -58,6 +59,7 @@ export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
   aplicaDetalleSuelo(modelo.terreno, detalleSuelo);
   // Fuera los edificios del Catastro que sustituye un modelo singular o que no existen
   geoEdificios.features = geoEdificios.features.filter((f) => !EDIFICIOS_SUSTITUIDOS.has(f.properties.id));
+  ponAlturas(geoEdificios);
   atlas.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
   const rejilla = {

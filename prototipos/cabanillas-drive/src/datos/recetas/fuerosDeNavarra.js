@@ -1,6 +1,5 @@
 // Fueros de Navarra (PLAN_FACHADAS, fase 5), las dos aceras. Escritas a mano a partir de la
 // hoja de fachadas; los huecos, de izquierda a derecha desde la calle, sin medir (nivel B).
-// Falta la 79 (en obras en la referencia de 2025).
 const BLANCO = 'enfoscado #f1efe8';
 const PIEDRA_BLANCA = 'piedraIrregular #dcd6c8';
 const CAL = 'encalada #e6e0d2';
@@ -74,6 +73,17 @@ export const FUEROS_DE_NAVARRA = {
         alta: 'ventana:blanca+1.8 | balcon:blanca+1.1 x3', baja: 'ventana:blanca+1.3 | puerta:blanca | puerta:#7c8f78 | garaje:marron+2.8+paneles',
         cuerpos: [{ de: 0.03, a: 0.26, y: [3.2, 6.9], fondo: -0.5, mat: 'enfoscado #b3b5b3' }, { de: 0, a: 0.62, y: [2.7, 3.1], fondo: -0.6, mat: 'teja #b5603f' }],
         panos: [{ de: 0, a: 0.62, y: [0, 2.75], mat: 'ladrillo #b56a4b' }],
+      },
+    },
+  },
+  // 79: en obras en febrero de 2025; como se veía entonces, sin el andamio y con las ventanas puestas
+  648: {
+    plantas: 2, muro: 'enfoscado #d9d8d2', zocalo: 'enfoscado #c9c6bd 0.8', resto: 'enfoscado #d9d8d2',
+    lados: {
+      4: {
+        corte: 3.5, alero: '#d9c9a8 0.9', alta: 'ventana:grisOscuro+marco=grisOscuro+1.1*1.9+alza=0.3+bajada=0 x5',
+        baja: 'puerta:blanca+1 | ventana:madera+1*1.5+alza=0.9 | puerta:madera+1.3*2.4 | ventana:madera+1*1.5+alza=0.9 | garaje:grisOscuro+2.9*2.9+paneles',
+        panos: [{ de: 0, a: 1, y: [3.2, 3.42], mat: 'enfoscado #b9aea0' }],
       },
     },
   },
@@ -525,14 +535,20 @@ export const FUEROS_DE_NAVARRA = {
   },
   1272: muroBajo('enfoscado #d8c6a2', 2, '_:4', { panos: [{ de: 0.1, a: 0.3, y: [1, 2.6], mat: 'enfoscado #c4b596' }, { de: 0.55, a: 0.8, y: [2, 3.7], mat: 'enfoscado #cbbd9f' }] }),
   1518: muroBajo('enfoscado #d8c6a2', 2, 'garaje:marron+2.7*2.5+chapa'),
-  // 10: sobre semisótano. La pared curva queda para la fase 6
+  // 10: sobre semisótano, con el portal hundido. La pared curva, la escalera y la columna, en src/escena/piezasCurvas.js
   1624: {
-    plantas: 2, muro: BLANCO, zocalo: 'piedraIrregular #c79f5c 1', resto: BLANCO,
-    lados: { 2: { corte: 4, alta: 'ventana:blanca+1.1+contra=blanca x2', baja: 'garaje:blanca+2.5*2.3+paneles | _:0.6', alero: '#efece4 0.7' } },
+    plantas: 2, muro: BLANCO, resto: BLANCO,
+    lados: {
+      2: {
+        hondura: 2, corte: 4, alero: '#efece4 0.7', alta: 'ventana:blanca+1.1+contra=blanca+baranda=barrotes-blanca | _:0.4 | ventana:blanca+1.1+contra=blanca+baranda=barrotes-blanca',
+        baja: '_:0.5 | garaje:blanca+1.5*1.7+vertical | _:2', cuerpos: [{ de: 0.05, a: 1, y: [0, 3.95], fondo: 2 }],
+        panos: [{ de: 0, a: 1, y: [0, 1.95], mat: 'piedraIrregular #c79f5c' }, { de: 0.1, a: 0.42, y: [2.35, 3.45], mat: 'enfoscado #b9c0c4' }],
+      },
+    },
   },
   1145: {
-    plantas: 2, muro: BLANCO, zocalo: 'piedraIrregular #c79f5c 1', resto: BLANCO,
-    lados: { 2: { corte: 1.2, alta: 'puerta:madera+1', alero: '#efece4 0.7', cuerpos: [{ de: 0.05, a: 0.95, y: [1.2, 4], fondo: 1 }], escaleras: [{ de: 0, a: 0.95, alto: 1.2, sube: 'derecha', fondo: 0.9, mat: 'piedraIrregular #c79f5c' }] } },
+    plantas: 2, muro: BLANCO, zocalo: 'piedraIrregular #c79f5c 1.95', resto: BLANCO,
+    lados: { 2: { corte: 4, alero: '#efece4 0.7', baja: 'ventana:blanca+1.2*1.1+alza=2.6', panos: [{ de: 0.2, a: 0.6, y: [0.8, 1.2], mat: 'enfoscado #e4e2da' }] } },
   },
   // 8: franja corrida de ventanas sobre bajo negro
   911: {

@@ -2,6 +2,8 @@
 // del juego con las de verdad, calle a calle (PLAN_FACHADAS, fase 1). No cambian la geometría: la altura
 // sigue siendo la del LiDAR; solo cuántas filas de huecos se pintan y en qué lados.
 //   plantas: filas de huecos de todo el edificio (el Catastro o la altura daban otra cosa)
+//   altura: metros sobre la base; la excepción a lo de arriba, para cobertizos a los que el LiDAR del
+//     Catastro les da la altura de la casa de al lado (lo pone ponAlturas)
 //   sinCiegos: ningún hueco de las paredes a la calle se queda sin ventana por sorteo
 //   lados: { índice del lado del anillo exterior: … }, solo para esa pared:
 //     plantas: lo que se ve desde esa calle (por detrás el edificio puede tener más)
@@ -9,6 +11,10 @@
 //     calle: da a la calle aunque el Catastro la dé por medianera
 // Los colores y estilos van en fachadasReales.js.
 export const CORRECCIONES = {
+  // --- Más bajos de lo que dice el dato
+  391: { altura: 5.9 },                               // casa encalada junto a la 18 de Ramón y Cajal
+  1749: { altura: 4.3 },                              // porche de la 84 de Caballeros
+
   // --- Les faltaba una planta
   // Fueros de Navarra
   739: { plantas: 2, lados: { 2: { plantas: 1 } } },     // esquina con Bardenas (por Bardenas es un muro bajo)
@@ -62,3 +68,7 @@ export const CORRECCIONES = {
   // cálculo de medianeras la toma por un vecino
   290: { lados: { 1: { calle: true } } },             // Ramón y Cajal, entre la 24 y la 26
 };
+
+export function ponAlturas(geoEdificios) {
+  for (const { properties: p } of geoEdificios.features) p.height = CORRECCIONES[p.id]?.altura ?? p.height;
+}

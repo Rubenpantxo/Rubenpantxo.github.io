@@ -949,3 +949,9 @@ Rubén pidió añadir los coches nuevos **sin quitar los anteriores** y sin que 
 - **Revisado en captura:** unas 100 fachadas de las 499. El resto solo ha pasado el comprobador.
 - **Pendiente:** la 79, la pared curva de Fueros 10, la esquina de pavés de Bécquer (979) y medir en el Xiaomi.
 - **Menos triángulos:** el relieve de las recetas une las caras vecinas iguales en rectángulos y los recercados lisos los pinta solo el sombreador: 72.590 triángulos en todo el pueblo (165.010 antes). Ningún límite se ha subido.
+
+## Fachadas: cierre de las fases 5, 6 y 7 (2026-12-25)
+- **Fase 5 cerrada**, con la lámina dada por buena por Rubén. La 79 de Fueros está como se veía en febrero de 2025, sin el andamio y con las ventanas puestas (el acabado final no se conoce).
+- **Fase 6 cerrada** a falta de fotos: `src/escena/piezasCurvas.js` hace el portal curvo de Fueros 10 (pared, columna y escalera) y la columna de pavés de San Isidro 44. La iglesia románica se puede afinar con fotos de frente.
+- **Paredes que estaban inventadas**, ya comprobadas en Street View: 391 (casa encalada con portón), 374 (tapia de piedra de la casa rural) y 1749 (porche de la 84 de Caballeros). `CORRECCIONES` admite `altura` para cobertizos con la altura de la casa vecina.
+- **Fase 7:** solo falta la prueba en el Xiaomi.

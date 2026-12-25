@@ -58,10 +58,12 @@ export const SAN_ISIDRO = {
   1426: tapia('E@blanco', 3, null),
   670: tapia('adobe #b08a60', 6, '_:4 | garaje:gris+3+chapa', { p: [pano(0.1, 0.4, 0, 1.6, 'V@lsalmon'), pano(0.5, 0.65, 1.8, 4, 'V@lsalmon')] }),
   1085: tapia('C@cal', 1, '_:1 | garaje:granate+2.8+chapa | _:1 | vv | _:1', TEJA),
-  // 44: piedra dorada, esquina con Bécquer; la esquina curva de pavés queda para la fase 6
+  // 44: piedra dorada, esquina con Bécquer; la columna de pavés, en src/escena/piezasCurvas.js
   979: casa(2, 'P@ocre', {
     6: ['v+cerco=@lsalmon', 'p+cerco=@lsalmon', { z: 'J@beige 0.8', r: 'recto 0.3' }], 4: ['b+nicho=0.6+margen=0.2+cerco=@lsalmon', 'v+cerco=@lsalmon', { z: 'J@beige 0.8', r: 'recto 0.3' }],
-    2: ['v+cerco=@lsalmon', 'v+cerco=@lsalmon', { z: 'J@beige 0.8', r: 'recto 0.3' }], 1: ['b+rejaCurva+cerco=@lsalmon | v+cerco=@lsalmon', 'gg | v+cerco=@lsalmon', { z: 'J@beige 0.8', r: 'recto 0.3' }],
+    2: ['v+cerco=@lsalmon', 'v+cerco=@lsalmon', { z: 'J@beige 0.8', r: 'recto 0.3' }], 1: ['vg+1.4+cerco=@lsalmon | b+cerco=@lsalmon | _:2', null, {
+      z: 'J@beige 0.8', r: 'recto 0.3', c: [{ de: 0.79, a: 0.98, y: [3.2, 6.75], fondo: 1.5 }], p: [pano(0.7, 1, 0.8, 3.2, 'L@lsalmon'), pano(0.76, 1, 3.2, 7.2, 'L@lsalmon')],
+    }],
   }, 'E@beige'),
   848: casa(1, 'P@parda', { 5: { p: [pano(0.2, 0.35, 0.5, 2.2, 'E@claro'), pano(0.65, 0.8, 1.6, 3.4, 'E@claro')] }, 0: [null, '_:1 | pm', { m: 'E@blanco' }] }),
   1381: casa(1, 'V@lsalmon', { 1: { p: [franja(0, 1.6, 'P@parda')] } }, 'E@beige'),

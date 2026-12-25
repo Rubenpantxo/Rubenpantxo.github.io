@@ -13,7 +13,10 @@ const { colocaCara, relieveReceta } = await import('../src/escena/recetas.js');
 const { EDIFICIOS_SUSTITUIDOS } = await import('../src/datos/singulares.js');
 const { ladosDe } = await import('../src/escena/ladosEdificio.js');
 
-const casas = new Map(lee('buildings.geojson').features.map((f) => [f.properties.id, f]));
+const { ponAlturas } = await import('../src/datos/correccionesFachada.js');
+const geo = lee('buildings.geojson');
+ponAlturas(geo);
+const casas = new Map(geo.features.map((f) => [f.properties.id, f]));
 const tejados = lee('tejados.json');
 const aspecto = lee('edificios_aspecto.json').edificios;
 const pedidas = process.argv.slice(2);

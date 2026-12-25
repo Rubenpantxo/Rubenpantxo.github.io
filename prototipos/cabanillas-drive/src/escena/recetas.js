@@ -5,6 +5,7 @@
 //     hunden, y balcones y cuerpos volados sobresalen. De cerca, en calidad media y alta
 //
 // Una casa: { plantas, muro, resto, lados: { índice del lado: cara } }. Una cara:
+//   hondura: metros que se puede hundir, si la huella tiene un recodo que engaña al cálculo
 //   muro, muroBaja: 'material #color' · zocalo: 'material #color alto'
 //   corte: metros del suelo a la planta alta (si no, la altura repartida entre las plantas)
 //   murete (de la casa): la tapia de delante es real, con esta altura en metros; no se quita
@@ -130,7 +131,7 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = [], 
   const relieve = [];                         // { x0, x1, y0, y1, d, suma }: metros hundidos
   const barandas = [];                        // rejas y barandillas con volumen
   const petos = [];                           // van al final: tapan la parte baja de las ventanas de atrás
-  const cabe = Math.max(fondo - 0.25, 0);     // lo que se puede hundir sin salir por la pared de atrás
+  const cabe = cara.hondura ?? Math.max(fondo - 0.25, 0);     // lo que se puede hundir sin salir por la pared de atrás
   const pon = (tipo, x0, x1, y0, y1, color, marco, extra) => lista.push([(x0 + x1) / 2, y0, x1 - x0, y1 - y0, tipo, color, marco, extra]);
 
   const ponBaranda = (b, x0, x1, y0, y1, vuelo) => {
