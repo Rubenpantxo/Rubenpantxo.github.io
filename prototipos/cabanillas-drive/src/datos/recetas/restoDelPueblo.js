@@ -115,7 +115,10 @@ export const RESTO_DEL_PUEBLO = {
   // ---------------------------------------------------------------- Jai Alai: pabellón de hormigón
   532: casa(1, 'placas #b3b2ac', { 5: { p: Array.from({ length: 5 }, (_, i) => franja(2.7 * (i + 1), 0.08, 'E@gris')) } }, 'placas #b3b2ac'),
   627: casa(1, 'placas #b3b2ac', { 2: [null, 'puerta:#3f6fa0+1.6*2.3 x2', { p: [franja(4.4, 1.6, 'E@antracita')] }] }, 'placas #b3b2ac'),
-  // ---------------------------------------------------------------- cobertizos del Catastro de 8 a 10 m que salían como un hueco negro
-  1749: casa(1, 'E@rosa', { 2: [null, 'pn', { c: [porche(0.08, 0.92, 2.8, 1)] }] }),
-  391: casa(1, 'E@beige', { 0: {} }),
+  // ---------------------------------------------------------------- cobertizos del Catastro que dan a la calle
+  // Porche de la 84 de Caballeros, con tejadillo y cancela
+  1749: casa(1, 'enfoscado #e3c39c', { 2: [null, 'puerta:negra+1.7*2.2+reja', { c: [porche(0.08, 0.92, 3.2, 1.5), volado(0, 1, 3.6, 4.2, 'teja @teja', -0.6)] }] }),
+  // Ramón y Cajal: el portón de la casa encalada junto a la 18, y la tapia de piedra de la casa rural al otro lado
+  391: casa(2, 'E@blanco', { 0: ['v+0.9 | _:1', '_:0.4 | gg | _:0.4', { z: 'E@gris 0.6' }] }),
+  374: casa(2, 'P@roca', { 1: ['v+1.1*0.9+alza=0.9+reja | _:3', 'gb | _:2'] }),
 };

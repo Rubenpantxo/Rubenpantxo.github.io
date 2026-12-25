@@ -33,6 +33,11 @@ export const SINGULARES = {
     canecillos: [[434.9, 433.8, 436.4, 434.4, 7.4, 7.8], [436.4, 434.4, 437.7, 435.9, 7.8, 7.8], [438, 436.4, 438.4, 438.4, 7.5, 7.0],
       [438.4, 438.4, 438.1, 440, 7.0, 6.7], [437.8, 440.6, 436.6, 441.9, 6.4, 6.8], [436.6, 441.9, 434.9, 442.8, 6.8, 6.7], [434.9, 443.6, 431.4, 443.3, 6.4, 6.5]],
   },
+  // Paredes curvas de src/escena/piezasCurvas.js; alturas sobre «base»
+  curvas: {
+    fueros10: { base: 14.96, x: -79.22, z: 203.59, radio: 1.75, alto: 4, zocalo: 1.95, columna: -77.35, escalera: [-79.1, -77.5], peldanos: 8, sube: 1.7 },
+    paves: { base: 16.6, x: -170.2, z: 25.1, radio: 0.72, y: [3.2, 6.75] },
+  },
   // Rótulo en relieve del peto de Fueros de Navarra, 63 (huella 842)
   rotuloNovedades: { texto: 'FRONTÓN CINE NOVEDADES', x: 129.7, y: 14.16 + 10.62, z: 183.37, normal: [0.038, 0.999], ancho: 9, alto: 0.62 },
   // Pino piñonero centenario de la entrada (Carretera del Ebro, junto al Canal de Tauste):

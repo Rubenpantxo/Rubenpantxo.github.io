@@ -27,9 +27,9 @@ export const CABALLEROS = {
   917: casa(2, 'L@lcrema', { 0: ['balcon:blanca+1.1+baranda=barrotes-roja', 'v'], 12: ['v', 'garaje:roja+2.8+chapa'], 10: ['balcon:blanca+1.1+baranda=barrotes-roja', 'pm'], 6: ['v', null] }, 'E@beige'),
   1582: casa(2, 'L@lcrema', { 3: ['v+1.6', 'garaje:roja+2.6+chapa', { co: 3.2, ci: '@blanco 0.3', c: [volado(0.03, 0.97, 3.2, 7.1)] }] }, 'E@beige'),
   // ---------------------------------------------------------------- acera sur
-  713: casa(2, 'L@lrosa', { 9: ['vg | b | vg', 'garaje:madera+2.8*2.8+arco=0.4+vertical | pm | vg'], 0: ['vg', 'vg'] }, 'E@beige'),
-  1349: casa(2, 'E@rosa', { 5: ['vg+1.2*1.6+arco=0.6', 'pn', { al: 'madera 0.7', c: [porche(0.05, 0.95)] }], 0: ['vg+1.2*1.6+arco=0.6', null, { al: 'madera 0.7' }] }),
-  1414: casa(2, 'E@rosa', { 2: ['v', 'garaje:blanca+2.6+lamas'] }),
+  713: casa(2, 'L@tostado', { 9: ['vg | b | vg', 'garaje:madera+2.8*2.8+arco=0.4+vertical | pm | vg'], 0: ['vg', 'vg'] }, 'E@beige'),
+  1349: casa(2, 'enfoscado #e3c39c', { 5: ['vg+1.2*1.6+arco=0.6', 'pn', { al: 'madera 0.7', c: [porche(0.05, 0.95)] }], 0: ['vg+1.2*1.6+arco=0.6', null, { al: 'madera 0.7' }] }),
+  1414: casa(2, 'enfoscado #e3c39c', { 2: ['v', 'garaje:blanca+2.6+lamas'] }),
   700: casa(1, 'V@lsalmon', { 1: [null, 'ventana:gris+0.6*0.6+alza=1.4 | _:2', { p: [franja(0, 0.9, 'E@beige')] }] }),
   710: casa(2, 'L@lcrema', {
     4: ['v+2', 'garaje:blanca+3+paneles', { co: 3.3, c: [volado(0.02, 0.98, 3.3, 7.2)] }], 8: ['vg', 'vg', { m: 'J@oscuro' }], 10: ['vg+0.7*0.7', 'vg+2.8*0.7+alza=1.5+hojas=3'], 5: {},

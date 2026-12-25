@@ -107,13 +107,15 @@ export const RAMON_Y_CAJAL = {
   479: casa(2, 'L@lrosa', {
     1: ['vd+2.2+hojas=3 | puerta:madera+1.2', 'pm+1.4 | pm', { co: 3.2, c: [terraza(0.52, 0.97, 3.2, 6.2, 'barrotes blanca'), { ...porche(0.04, 0.48), baranda: 'barrotes blanca' }, porche(0.52, 0.97)] }],
   }, 'E@beige'),
-  137: casa(2, 'C@cal', { 5: ['vv x2', 'ventana:madera+0.8+reja | gg'], 1: ['v+marco=roja', 'v+reja', { m: 'E@blanco', mb: 'E@amarillo', z: 'E@granate 0.8' }] }),
+  137: casa(2, 'C@cal', { 5: ['ventana:verde+0.9', 'ventana:madera+1.1+reja', { z: 'E@gris 0.6' }], 1: ['v+marco=roja', 'v+reja', { m: 'E@blanco', mb: 'E@amarillo', z: 'E@granate 0.8' }] }),
   // 18: tres plantas, miradores blancos
   149: casa(3, 'L@lsalmon', {
-    0: ['puerta:blanca+1.4', 'pm', { atico: 'puerta:blanca+1.4', co: 3.45, c: [terraza(0.06, 0.94, 3.45, 6.2, 'barrotes blanca'), terraza(0.06, 0.94, 6.9, 9.4, 'barrotes blanca'), porche(0.06, 0.94)] }],
+0: ['v+1.4 | puerta:blanca+1.6', 'v+0.8 x2 | pm', {
+      atico: 'v+1.4 | puerta:blanca+1.6', co: 3.45, c: [terraza(0.5, 0.97, 3.45, 6.2, 'barrotes blanca'), terraza(0.5, 0.97, 6.9, 9.4, 'barrotes blanca'), { ...porche(0.04, 0.97), baranda: 'barrotes blanca' }],
+    }],
     8: ['v+2+hojas=3', 'gb+2.4', { atico: 'v+2+hojas=3', co: 3.45, c: [volado(0.08, 0.92, 3.6, 6.2, 'E@blanco'), volado(0.08, 0.92, 6.9, 9.4, 'E@blanco')] }],
   }, 'E@beige'),
-  85: casa(2, 'P@roca', { 5: ['v+0.8', 'gb'], 3: ['v+moldura', 'v+reja', { m: 'R@claro', z: 'P@roca 0.8', p: [franja(2.8, 0.25, 'E@blanco')] }] }, 'E@beige'),
+  85: casa(2, 'P@roca', { 5: { p: [pano(0.08, 0.5, 3, 3.6, 'E@antracita')] }, 3: ['v+moldura', 'v+reja', { m: 'R@claro', z: 'P@roca 0.8', p: [franja(2.8, 0.25, 'E@blanco')] }] }, 'E@beige'),
   // 14: dos mitades
   511: casa(2, 'L@tostado', { 2: ['v', 'w', { p: [pano(0, 0.1, 0, 3.4, 'A@marron')] }] }, 'E@beige'),
   158: casa(2, 'L@tostado', { 7: ['v+1.9', 'garaje:madera+2.6+paneles', { p: [pano(0.9, 1, 0, 3.4, 'A@marron')] }], 5: ['v+cerco=negra', null, { m: 'LL@tostado' }] }, 'E@beige'),

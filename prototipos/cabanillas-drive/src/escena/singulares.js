@@ -9,6 +9,7 @@ import { enZonaCasas } from '../datos/casas.js';
 import { registraEstatico } from '../fisica/fisica.js';
 import { CALIDAD } from '../config/calidad.js';
 import { creaIglesiaRomanica } from './iglesiaRomanica.js';
+import { creaPiezasCurvas } from './piezasCurvas.js';
 import { texturaDeLienzo, texturaRelieve } from './lienzos.js';
 
 // ---------- Texturas de canvas
@@ -927,6 +928,7 @@ export function creaSingulares(terreno, fisica) {
   raiz.add(creaPino(SINGULARES.pino, terreno, fisica));
   raiz.add(creaSalaCultura(SINGULARES.salaCultura, terreno));
   raiz.add(creaIglesiaRomanica(SINGULARES.romanica, fisica));
+  raiz.add(creaPiezasCurvas(SINGULARES.curvas));
   raiz.add(creaRotuloNovedades(SINGULARES.rotuloNovedades));
   raiz.add(creaIslote(SINGULARES.islote, terreno, fisica));
   return raiz;
