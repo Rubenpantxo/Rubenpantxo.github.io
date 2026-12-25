@@ -37,7 +37,7 @@ const [col, fil] = [4, 2];
 const pag = Number(q.get('pagina') ?? 0);
 const lista = PIEZAS.slice(pag * 8, pag * 8 + 8);
 const casas = Object.fromEntries(lista.map((p, i) => [i, p]));
-const { textura, porCasa } = creaRecetas(casas, lista.map((_, i) => ({ id: i, lados: [{ largo: W, alto: H, fondo: 8 }] })));
+const { textura, porCasa } = creaRecetas(casas, lista.map((_, i) => ({ id: i, lados: [{ largo: W, alto: H, fondo: 8 }] })), {});
 const chunk = new Chunk();
 lista.forEach((p, i) => {
   const x = (i % col) * (W + 0.6); const y = (fil - 1 - Math.floor(i / col)) * (H + 1.3);

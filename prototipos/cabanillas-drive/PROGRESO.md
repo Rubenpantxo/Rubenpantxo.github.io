@@ -940,3 +940,12 @@ Rubén pidió añadir los coches nuevos **sin quitar los anteriores** y sin que 
 - **Fase 6:** iglesia románica de San Juan de Jerusalén (huellas 21 y 254): muros con receta (`recetas/edificiosConNombre.js`) y modelo propio (`src/escena/iglesiaRomanica.js`, datos en `singulares.js`). Rótulo en relieve de Fueros 63. Descrita a la vista, sin fotos de Rubén: proporciones aproximadas. Pendiente: pared curva de Fueros 10 y esquina de pavés de Bécquer (979).
 - **Fase 7, primera pasada:** desgaste por casa en las recetas (churretes, humedad al pie, manchas), escaparates que se encienden antes y en blanco, y apliques en algunas puertas. En el móvil, solo la humedad y los escaparates. Falta medir en el Xiaomi y repetir el repaso cuando acaben las demás calles.
 - **Pendiente de la fase 5:** el resto de calles.
+
+## Fachadas, fase 5 completa: el resto del pueblo (2026-12-25)
+- **Hecho:** las 499 fachadas que quedaban, en 23 calles. Todas las filas de la hoja tienen receta menos la 79 de Fueros (en obras en la referencia) y lo que ya estaba hecho con fotos de Rubén, que no se toca.
+- **Notación corta** (`src/datos/recetas/atajos.js`): `casa(plantas, muro, { lado: [alta, baja, otros] })`, con abreviaturas de materiales, colores y huecos. Un archivo por calle.
+- **Casas en cuesta** (`src/datos/recetas/suelos.js`): altura de la calle sobre la base del edificio en cada fachada, medida en el terreno del juego. Donde pasa de 40 cm, la receta reparte plantas y huecos desde la calle; antes las puertas quedaban enterradas. Si cambia el terreno hay que volver a medirlo.
+- **Cobertizos del Catastro** 391 y 1749 (junto a la 18 de Ramón y Cajal y la 84 de Caballeros): salían como un hueco negro de 8 a 10 m; ahora son pared. Su aspecto real está sin comprobar.
+- **Revisado en captura:** unas 100 fachadas de las 499. El resto solo ha pasado el comprobador.
+- **Pendiente:** la 79, la pared curva de Fueros 10, la esquina de pavés de Bécquer (979) y medir en el Xiaomi.
+- **Menos triángulos:** el relieve de las recetas une las caras vecinas iguales en rectángulos y los recercados lisos los pinta solo el sombreador: 72.590 triángulos en todo el pueblo (165.010 antes). Ningún límite se ha subido.
