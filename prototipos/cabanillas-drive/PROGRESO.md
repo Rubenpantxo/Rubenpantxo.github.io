@@ -917,6 +917,7 @@ Rubén pidió añadir los coches nuevos **sin quitar los anteriores** y sin que 
 - **Mismos coches:** siguen siendo los 265 aparcados de la ortofoto y el mismo máximo de tráfico. Ahora cada aparcado se sortea entre los 7 modelos de largo más parecido (antes, 3), a menos de 50 cm del medido. El modelo más repetido pasa de 65 coches a 33.
 - **Texturas comunes** (`tools/coches_paquete.mjs`, `creaTexturasComunes` en `coches.js`): las carrocerías van en gris, tres por imagen, una en cada canal (`userData.canal`), y las ruedas, faros y matrículas de todos en dos imágenes. Son 5 capas para los 9 coches en vez de 18.
 - **Memoria de geometrías:** con los nuevos, alta se pasaba del límite (160,6 de 160 MB). La flota guarda ahora las normales en 16 bits y suelda los vértices repetidos de las sombras (`lotes.js`), sin cambio a la vista: 157,7 MB. Queda poco margen para más modelos.
+- **Sombras (2026-12-25):** con las fachadas de las fases 4 a 7, una pasada en media se salió del límite de triángulos (mediana 1657 de 1645 miles). En media y alta, la sombra de cada coche sale ahora de una malla más simple (`SOMBRA` en `coches.js`), sin cambio a la vista.
 - **Falta:** medir en el Xiaomi.
 
 ## Fachadas, Fase 4: casas que se repiten (2026-12-24, `PLAN_FACHADAS.md`)

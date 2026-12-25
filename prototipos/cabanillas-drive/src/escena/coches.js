@@ -9,7 +9,7 @@ import { CALIDAD } from '../config/calidad.js';
 import { daAcabado } from './acabados.js';
 import { sinTransmision } from './cristales.js';
 import { capasDeTexturas } from './capas.js';
-import { creaLote, normalesCortas, parteSombra, parteVista, sueldaPosiciones } from './lotes.js';
+import { creaLote, normalesCortas, parteSombra, parteVista, recorta, sueldaPosiciones } from './lotes.js';
 import { liberaArbol, materialUnido, uneArbol, unePiezas } from './piezasUnidas.js';
 import { limitaTexturas } from './texturas.js';
 import { enVista, vigila } from './celdas.js';
@@ -20,6 +20,9 @@ import { ligera, preparaLigero, reducida, sombraLigera, triangulosDe } from './l
 
 const CANDIDATOS_POR_LARGO = 7; // modelos de largo más parecido entre los que se sortea
 const DIFERENCIA_MAX_M = 0.5;   // y que no se aparten más de esto del largo medido, si hay alguno así
+// Sombras de la flota en media y alta: menos triángulos, sin apartarse de la carrocería más de «error» (parte
+// del tamaño del coche: 2 y 5 cm, menos que un punto del mapa de sombras). En calidad baja, CALIDAD.ligero
+const SOMBRA = { cerca: { triangulos: 2500, error: 0.005 }, lejos: { triangulos: 1200, error: 0.01 } };
 
 // Texturas comunes a varios modelos (tools/coches_paquete.mjs), cada archivo una sola vez. En las de las
 // carrocerías hay una por canal: userData.canal dice cuál (piezasUnidas.js)
@@ -135,7 +138,8 @@ export function creaFlota(renderer, modelos) {
         else if (detalle) detalles.set(clave, normalesCortas(parteVista(geometria)));
         else propios.push({ clave, geometria: parteVista(geometria), material: conRuedas(material, ruedas.tabla) });
       }
-      sombras.set(clave, sueldaPosiciones(mergeGeometries(partes.map((p) => parteSombra(p.geometria, ['position'])))));
+      const sombra = sueldaPosiciones(mergeGeometries(partes.map((p) => parteSombra(p.geometria, ['position']))));
+      sombras.set(clave, CALIDAD.ligero ? sombra : recorta(reducida(sombra, { ...SOMBRA[nivel], atributos: [] })));
       triangulos.set(clave, partes.reduce((s, p) => s + triangulosDe(p.geometria), 0));
     }
   }
