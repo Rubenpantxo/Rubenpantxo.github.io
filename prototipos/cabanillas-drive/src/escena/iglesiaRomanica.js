@@ -168,6 +168,7 @@ export function creaIglesiaRomanica(d, fisica) {
   for (const [piezas, material] of lotes) {
     const malla = new THREE.Mesh(mergeGeometries(piezas), material);
     malla.castShadow = malla.receiveShadow = true;
+    malla.userData.detalle = piezas !== ladrillo;         // de lejos, en el móvil, solo queda la espadaña
     raiz.add(malla);
   }
   raiz.position.y = d.base;
