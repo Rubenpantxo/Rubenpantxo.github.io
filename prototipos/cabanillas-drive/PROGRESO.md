@@ -918,3 +918,24 @@ Rubén pidió añadir los coches nuevos **sin quitar los anteriores** y sin que 
 - **Texturas comunes** (`tools/coches_paquete.mjs`, `creaTexturasComunes` en `coches.js`): las carrocerías van en gris, tres por imagen, una en cada canal (`userData.canal`), y las ruedas, faros y matrículas de todos en dos imágenes. Son 5 capas para los 9 coches en vez de 18.
 - **Memoria de geometrías:** con los nuevos, alta se pasaba del límite (160,6 de 160 MB). La flota guarda ahora las normales en 16 bits y suelda los vértices repetidos de las sombras (`lotes.js`), sin cambio a la vista: 157,7 MB. Queda poco margen para más modelos.
 - **Falta:** medir en el Xiaomi.
+
+## Fachadas, Fase 4: casas que se repiten (2026-12-24, `PLAN_FACHADAS.md`)
+- **291 edificios** con receta en `src/datos/recetas/modelos.js`: 12 modelos de vivienda, naves y cocheras. Con la calle de muestra son 302, unos 46.800 triángulos en total. Salen de un modelo por hilera y de lo que distingue a cada casa (colores, zócalo, puerta, garaje); se pueden retocar a mano.
+- **Motor:** cornisas, ventanas voladas, portales y balcones retranqueados (`nicho`), barandilla de terraza y `murete` (tapia real pero baja, en chalés y adosados). El peto escalonado sube lo justo para tapar el hastial.
+- **Otras caras:** también van las 15 fachadas de estas casas que dan a otra calle (el supermercado de Bécquer, el local de San Isidro…).
+- **La 15 de San Francisco Javier** pasa al modelo de los adosados con ojo de buey: arriba es de ladrillo claro, no blanca.
+- **Memoria:** las recetas van seguidas en su textura, las paredes iguales comparten sitio y cada cara de muro guarda 4 vértices en vez de 6. Los límites de rendimiento no se han subido.
+- **Sin hacer:** la nave del fondo de Jai Alai (528), de la que no hay imágenes. Quedan 39 lados a la calle sin describir, que salen lisos con el color de la casa.
+
+## Fachadas, fase 5: fachadas únicas, Fueros de Navarra, primera tanda (2026-12-24)
+- **Hecho:** acera norte del 105 al 47, 22 huellas (21 filas de la hoja), con sus costados a Las Eras y La Vicera: `src/datos/recetas/fuerosDeNavarra.js`, a mano. El 65 y el 67 comparten huella y se parten con un paño.
+- **Pendiente de Fueros:** la 79 (en obras en la referencia de 2025), del 45 al 1 y toda la acera sur. El rótulo en relieve de la 63 pasa a la fase 6.
+- **Sin medir:** el orden de los huecos sale de la hoja; anchos y alturas son aproximados.
+- **Se ve:** en la 63, el alero del tejado asoma por delante del peto blanco.
+
+## Fachadas: resto de Fueros, fase 6 y fase 7 (2026-12-25)
+- **Memoria de geometría:** los edificios guardan dos atributos en coma flotante de 16 bits y los tejados reutilizan vértices. En alta, la mediana bajó de 158,3 a 137,7 MB sin cambiar el aspecto ni los límites.
+- **Fase 5, Fueros completa** salvo la 79 (sin imagen de la obra terminada): las dos aceras, con sus otras caras en Ramón y Cajal, La Vicera, Las Eras, Bardenas Reales y Bécquer. La mampostería encalada enseña menos piedra.
+- **Fase 6:** iglesia románica de San Juan de Jerusalén (huellas 21 y 254): muros con receta (`recetas/edificiosConNombre.js`) y modelo propio (`src/escena/iglesiaRomanica.js`, datos en `singulares.js`). Rótulo en relieve de Fueros 63. Descrita a la vista, sin fotos de Rubén: proporciones aproximadas. Pendiente: pared curva de Fueros 10 y esquina de pavés de Bécquer (979).
+- **Fase 7, primera pasada:** desgaste por casa en las recetas (churretes, humedad al pie, manchas), escaparates que se encienden antes y en blanco, y apliques en algunas puertas. En el móvil, solo la humedad y los escaparates. Falta medir en el Xiaomi y repetir el repaso cuando acaben las demás calles.
+- **Pendiente de la fase 5:** el resto de calles.

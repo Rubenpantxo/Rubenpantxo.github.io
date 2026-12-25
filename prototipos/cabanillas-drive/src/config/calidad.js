@@ -35,7 +35,7 @@ export const NIVELES = {
       movimientoM: 8, giroGrados: 20, msPorFotograma: 1,
       tipos: {
         bordillos: { lado: 60 }, aceras: { lado: 60 }, pintura: { lado: 60 }, muros: { lado: 60 }, vallas: { lado: 60 }, postes: { lado: 60 },
-        farolas: { lado: 60 }, mobiliario: { lado: 60 }, singulares: { lado: 60 },
+        farolas: { lado: 60 }, mobiliario: { lado: 60 }, singulares: { lado: 60 }, detalleSingulares: { lado: 60 },
         casas: { lado: 60 }, detalleCasas: { lado: 60 }, rejas: { lado: 60 },
       },
     },
@@ -62,7 +62,7 @@ export const NIVELES = {
       movimientoM: 8, giroGrados: 20, msPorFotograma: 1,
       tipos: {
         bordillos: { lado: 60 }, aceras: { lado: 60 }, pintura: { lado: 60 }, muros: { lado: 60 }, vallas: { lado: 60 }, postes: { lado: 60 },
-        farolas: { lado: 60 }, mobiliario: { lado: 60 }, singulares: { lado: 60 },
+        farolas: { lado: 60 }, mobiliario: { lado: 60 }, singulares: { lado: 60 }, detalleSingulares: { lado: 60 },
         casas: { lado: 60 }, detalleCasas: { lado: 60 }, rejas: { lado: 60 },
       },
     },
@@ -102,7 +102,7 @@ export const NIVELES = {
         terreno: { lado: 60, lejos: 60 }, horizonte: { lado: 400, max: 1400 }, edificios: { lado: 60 },
         bordillos: { lado: 50, max: 120, sombraMax: 0 }, aceras: { lado: 50, max: 150 }, pintura: { lado: 50, max: 200 },
         muros: { lado: 50, max: 220 }, vallas: { lado: 50, max: 250 }, postes: { lado: 50, max: 100 },
-        farolas: { lado: 50, max: 200 }, mobiliario: { lado: 50, max: 180 }, singulares: { lado: 50, sombraMax: 40 },
+        farolas: { lado: 50, max: 200 }, mobiliario: { lado: 50, max: 180 }, singulares: { lado: 50, sombraMax: 40 }, detalleSingulares: { lado: 50, max: 150, sombraMax: 25 },
         casas: { lado: 50, sombraMax: 40 }, detalleCasas: { lado: 30, max: 110, sombraMax: 25 }, rejas: { lado: 20, max: 46, sombraMax: 12 },
       },
     },

@@ -43,6 +43,8 @@ const PIEZA = { placa: 1, clara: 2, vidrio: 3, cumbrera: 4 };
 const CUMBRERA = { medio: 0.14, sube: 0.07, baja: 0.03 };        // m, sobre la arista
 const CHIMENEA = { hundida: 0.4, vuelo: 0.07, sombrerete: 0.09, separa: 0.12 };
 
+const ANCHO_TEJADO = { pos: 3, nor: 3, uv: 2, teja: 4, det: 4 };
+
 // Generador pseudoaleatorio repetible por edificio
 function azar(semilla) {
   let a = semilla >>> 0;
@@ -214,7 +216,12 @@ export class Chunk {
       const borde = [[ua, alto], [ub, alto], [ub, yb], [ua, ya]];
       cara(borde.map(([u, y]) => [u, y, 0]), [0, 0, 1], borde);
     }
-    if (pared.remate) this.remate(a, b, base, alto, color, datos, datos2, pared.remate);
+    if (pared.remate) {
+      // El peto escalonado tapa el hastial: sube al menos hasta la cumbre del tejado
+      const cumbre = Math.max(0, ...(perfil ?? []).filter((_, k) => k % 2).map((y) => y - base - alto));
+      const sube = pared.remate.forma === 'escalonado' ? Math.max(pared.remate.sube, Math.min(cumbre + 0.25, 3)) : pared.remate.sube;
+      this.remate(a, b, base, alto, color, datos, datos2, { ...pared.remate, sube });
+    }
     for (const r of pared.barandas) {
       const tinte = new THREE.Color(r.color);
       const h = r.y1 - r.y0;
@@ -396,41 +403,75 @@ export class Chunk {
   geometria() {
     const m = this.muros;
     const t = this.tejados;
-    const nMuros = m.pos.length / 3;
-    const nTejados = t.pos.length / 3;
+    // Cada cara de muro llega con 6 vértices, dos repetidos: se guardan 4 y un índice
+    const unicos = [];
+    const indices = [];
+    for (let i = 0; i < m.pos.length / 3; i += 6) {
+      const base = unicos.length;
+      const cara = [];
+      for (let k = 0; k < 6; k++) {
+        const v = i + k;
+        let j = cara.findIndex((w) => m.pos[w * 3] === m.pos[v * 3] && m.pos[w * 3 + 1] === m.pos[v * 3 + 1]
+          && m.pos[w * 3 + 2] === m.pos[v * 3 + 2] && m.uvMuro[w * 2] === m.uvMuro[v * 2] && m.uvMuro[w * 2 + 1] === m.uvMuro[v * 2 + 1]);
+        if (j < 0) { j = cara.length; cara.push(v); unicos.push(v); }
+        indices.push(base + j);
+      }
+    }
+    const nIndices = indices.length;
+    const nMuros = unicos.length;
+    // Los tejados llegan en triángulos sueltos: cada vértice que coincide en todo con uno reciente se reutiliza
+    const unicosT = [];
+    const indicesT = [];
+    const igualT = (a, b) => ['pos', 'nor', 'uv', 'teja', 'det'].every((c) => {
+      const n = ANCHO_TEJADO[c];
+      for (let k = 0; k < n; k++) if (t[c][a * n + k] !== t[c][b * n + k]) return false;
+      return true;
+    });
+    for (let v = 0; v < t.pos.length / 3; v++) {
+      let j = unicosT.length - 1;
+      const tope = Math.max(0, j - 7);
+      while (j >= tope && !igualT(unicosT[j], v)) j--;
+      if (j < tope) { j = unicosT.length; unicosT.push(v); }
+      indicesT.push(j);
+    }
+    const nTejados = unicosT.length;
     const total = nMuros + nTejados;
     const g = new THREE.BufferGeometry();
     // Muros y tejados comparten atributos (cada material lee los suyos): «uv» es la del atlas en los
     // tejados y los metros a lo largo y sobre la base en los muros; «aReal», en los tejados, la teja, y
     // «aMuro» las medidas de cada pieza (placas, claraboyas, cumbreras)
-    const pon = (nombre, Tipo, componentes, muros, tejados, ancho, relleno, escala = 1) => {
+    const pon = (nombre, Tipo, componentes, muros, tejados, ancho, relleno, escala = 1, medio = false) => {
       const datos = new Tipo(total * componentes);
       if (relleno) datos.fill(relleno);
-      const mete = (lista, n, desde) => {
+      const mete = (lista, n, desde, orden) => {
         for (let i = 0; i < n; i++) {
           for (let k = 0; k < ancho; k++) {
-            const v = lista[i * ancho + k] * escala;
-            datos[(desde + i) * componentes + k] = escala === 1 ? v : Math.round(v);
+            const v = lista[(orden ? orden[i] : i) * ancho + k] * escala;
+            datos[(desde + i) * componentes + k] = medio ? THREE.DataUtils.toHalfFloat(v) : escala === 1 ? v : Math.round(v);
           }
         }
       };
-      if (muros) mete(muros, nMuros, 0);
-      if (tejados) mete(tejados, nTejados, nMuros);
-      g.setAttribute(nombre, new THREE.BufferAttribute(datos, componentes, escala !== 1));
+      if (muros) mete(muros, nMuros, 0, unicos);
+      if (tejados) mete(tejados, nTejados, nMuros, unicosT);
+      if (Tipo === Uint16Array && medio) g.setAttribute(nombre, new THREE.Float16BufferAttribute(datos, componentes));
+      else g.setAttribute(nombre, new THREE.BufferAttribute(datos, componentes, escala !== 1));
       return datos;
     };
     pon('position', Float32Array, 3, m.pos, t.pos, 3);
     pon('normal', Int16Array, 4, m.nor, t.nor, 3, 0, 32767);
     pon('color', Uint16Array, 4, m.col, null, 3, 65535, 65535);
     pon('uv', Float32Array, 2, m.uvMuro, t.uv, 2);
-    pon('aMuro', Float32Array, 4, m.muro, t.det, 4);
+    // Coma flotante de 16 bits: 1 cm de error como mucho en alturas, y semilla y marcas exactas
+    pon('aMuro', Uint16Array, 4, m.muro, t.det, 4, 0, 1, true);
     pon('aMuro2', Uint16Array, 4, m.muro2, null, 4);
-    pon('aReal', Float32Array, 4, m.real, t.teja, 4);
-    g.addGroup(0, nMuros, 0);
-    g.addGroup(nMuros, nTejados, 1);
+    pon('aReal', Uint16Array, 4, m.real, t.teja, 4, 0, 1, true);
+    for (const i of indicesT) indices.push(nMuros + i);
+    g.setIndex(new THREE.BufferAttribute(total > 65535 ? Uint32Array.from(indices) : Uint16Array.from(indices), 1));
+    g.addGroup(0, nIndices, 0);
+    g.addGroup(nIndices, indicesT.length, 1);
     g.computeBoundingBox();
     g.computeBoundingSphere();
-    return { geometria: g, triangulos: total / 3 };
+    return { geometria: g, triangulos: indices.length / 3 };
   }
 }
 
@@ -474,7 +515,7 @@ totalEmissiveRadiance += colorLuzFachada * luzFachada * uIntensidadVentanas;`)
       .replace('#include <common>', `#include <common>
 uniform float uIntensidadVentanas;`);
   };
-  material.customProgramCacheKey = () => `fachada-v8-${CALIDAD.base}`;
+  material.customProgramCacheKey = () => `fachada-v10-${CALIDAD.base}`;
   return material;
 }
 

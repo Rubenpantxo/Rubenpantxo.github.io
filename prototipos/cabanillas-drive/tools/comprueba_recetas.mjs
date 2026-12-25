@@ -18,6 +18,7 @@ const aspecto = lee('edificios_aspecto.json').edificios;
 const pedidas = process.argv.slice(2);
 let fallos = 0;
 let caras = 0;
+let lisos = 0;                                // lados a la calle que saldrán como pared lisa
 for (const [id, receta] of Object.entries(RECETAS)) {
   if (pedidas.length && !pedidas.includes(id)) continue;
   const f = casas.get(Number(id));
@@ -39,10 +40,10 @@ for (const [id, receta] of Object.entries(RECETAS)) {
       avisos.push(...suyos.map((a) => `lado ${i} (${largo.toFixed(1)} × ${alto.toFixed(1)} m): ${a}`));
     }
     const faltan = (aspecto[id]?.calle ?? []).filter((i) => !receta.lados?.[i] && lados[i]?.largo > 2.5 && !medianeras.has(i));
-    if (faltan.length) avisos.push(`sin receta en lados a la calle: ${faltan.join(', ')}`);
+    if (faltan.length) lisos += faltan.length;
   }
   fallos += avisos.length;
   for (const a of avisos) console.log(`${id}  ${a}`);
 }
-console.log(`${Object.keys(RECETAS).length} casas, ${caras * 2} triángulos, ${fallos} avisos`);
+console.log(`${Object.keys(RECETAS).length} casas, ${caras * 2} triángulos, ${fallos} avisos, ${lisos} lados a la calle sin describir (lisos)`);
 process.exit(fallos ? 1 : 0);

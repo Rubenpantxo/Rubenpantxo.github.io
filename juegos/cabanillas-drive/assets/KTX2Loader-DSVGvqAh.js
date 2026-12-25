@@ -1,0 +1,1 @@
+export{n as KTX2Loader}from"./librerias-DYyGc70r.js";
