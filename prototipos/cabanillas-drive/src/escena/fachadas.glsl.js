@@ -264,10 +264,10 @@ vec3 irregular(vec2 p, vec3 base, vec2 celda, float junta, float bulto, float va
 // Muros viejos y piezas menos corrientes (materiales 10 a 22 de recetas.js)
 vec3 materialViejo(float tipo, vec2 p, vec3 base, vec2 aa, float lejos, float semilla) {
   if (tipo < 10.5) return irregular(p, base, vec2(0.62, 0.17), 0.10, 0.012, 0.42, base * 0.5, aa);          // laja
-  if (tipo < 11.5) {                                     // mampostería encalada: cal medio perdida
+  if (tipo < 11.5) {                                     // mampostería encalada: cal con desconchones
     vec3 piedra = irregular(p, vec3(0.42, 0.31, 0.19), vec2(0.26, 0.17), 0.12, 0.02, 0.5, vec3(0.5, 0.42, 0.31), aa);
     float hP = hTex;
-    float falta = smoothstep(0.50, 0.62, fbmF(p * vec2(0.9, 1.3) + semilla) + 0.10 * (1.0 - smoothstep(0.0, 1.2, p.y)));
+    float falta = smoothstep(0.60, 0.70, fbmF(p * vec2(0.9, 1.3) + semilla) + 0.10 * (1.0 - smoothstep(0.0, 1.2, p.y)));
     hTex = mix(hP * 0.45 + 0.004, hP, falta);
     return mix(base * (0.88 + 0.14 * ruidoF(p * 5.0 + semilla)), piedra, falta);
   }
@@ -396,9 +396,21 @@ vec3 fachadaReceta(int fila, float volumen, out float vidrio) {
   vec4 oA = vec4(0.0);                                   // adorno pintado encima del muro
   vec4 tA = vec4(0.0);
   int rejaB = -1;                                        // barandilla por delante
+  float semillaP = vMuro.w;
+  float portal = 0.0;
   for (int i = 0; i < n; i++) {
     vec4 o = dato(suyo + i * 2);
     vec2 d = vec2(abs(p.x - o.x) - o.z * 0.5, max(o.y - p.y, p.y - o.y - o.w));
+#ifndef FACHADA_SIMPLE
+    // Luz de portal: un aplique sobre algunas puertas, de noche
+    if (uVentanasEncendidas > 0.01 && o.w > 1.9 && o.z < 1.7 && max(d.x, d.y) < 1.4 && azar2(vec2(o.x, semillaP)) < 0.3) {
+      float tp = dato(suyo + i * 2 + 1).x;
+      if ((tp > 1.5 && tp < 2.5) || (tp > 6.5 && tp < 7.5)) {
+        vec2 qa = p - vec2(o.x, o.y + o.w + 0.22);
+        portal = max(portal, exp(-dot(qa, qa) * 1.6) * 0.22 + (1.0 - smoothstep(0.07, 0.1, length(qa))));
+      }
+    }
+#endif
     if (max(d.x, d.y) > 0.07) continue;
     vec4 t = dato(suyo + i * 2 + 1);
     bool dentro = max(d.x, d.y) < 0.0;
@@ -417,6 +429,16 @@ vec3 fachadaReceta(int fila, float volumen, out float vidrio) {
   float semilla = vMuro.w;
   metalF = 0.0;
   vec3 c = materialReceta(mat, p, colorReceta(tinte), aa, lejos, semilla);
+  // Desgaste según la casa: churretes bajo el alero, humedad al pie y, en lo liso, manchas de pintura
+  float edad = azar1(semilla * 12.7);
+  float liso = mat < 0.5 || (mat > 8.5 && mat < 9.5) ? 1.0 : 0.4;
+  float moja = 0.35 + 0.6 * edad + 0.3 * (ruidoF(vec2(p.x * 1.2, semilla)) - 0.5);
+  c *= 1.0 - 0.2 * edad * liso * (1.0 - smoothstep(moja - 0.2, moja + 0.2, p.y));
+#ifndef FACHADA_SIMPLE
+  float chorro = smoothstep(0.52, 0.85, ruidoF(vec2(p.x * 3.5 + semilla, p.y * 0.22)));
+  c *= 1.0 - 0.2 * edad * liso * chorro * smoothstep(vMuro.x * 0.35, vMuro.x, p.y);
+  c *= 1.0 + 0.12 * edad * liso * (fbmF(p * 0.7 + semilla * 2.3) - 0.5);
+#endif
   alturaF = hTex - hondo * hundir;
   rugosidadF = rTex;
   c *= mix(0.82, 1.0, smoothstep(0.0, 0.6, p.y)) * sombra;
@@ -498,8 +520,10 @@ vec3 fachadaReceta(int fila, float volumen, out float vidrio) {
       hh += 0.02 * marco + 0.012 * tapa;
       rug = mix(0.45, 0.6, tapa);
       float suerte = azar2(vec2(float(toca) * 3.7 + semilla, float(fila)));
-      luzFachada = step(suerte, uVentanasEncendidas) * (vid + 0.12 * tapa * hueco);
-      colorLuzFachada = fract(suerte * 91.7) < 0.75 ? vec3(1.0, 0.66, 0.34) : vec3(1.0, 0.84, 0.6);
+      // Escaparates (ancho, sin persiana y a pie de calle): se encienden antes y en blanco
+      float escaparate = step(1.95, w) * step(bajada, 0.05) * step(o.y, 0.9);
+      luzFachada = step(suerte, mix(uVentanasEncendidas, min(uVentanasEncendidas * 3.0, 0.85), escaparate)) * (vid + 0.12 * tapa * hueco) * mix(1.0, 0.45, escaparate);
+      colorLuzFachada = escaparate > 0.5 ? vec3(1.0, 0.93, 0.82) : fract(suerte * 91.7) < 0.75 ? vec3(1.0, 0.66, 0.34) : vec3(1.0, 0.84, 0.6);
     } else if (t.x < 2.5) {                              // puerta con cuarterones
       vec2 cu = vec2(abs(q.x) - w * 0.25, mod(q.y, h * 0.5) - h * 0.25);
       float borde = max(abs(cu.x) - w * 0.17, abs(cu.y) - h * 0.18);
@@ -551,6 +575,7 @@ vec3 fachadaReceta(int fila, float volumen, out float vidrio) {
     luzFachada *= 1.0 - hier;
     alturaF = mix(alturaF, 0.04, hier);
   }
+  if (portal > luzFachada) { luzFachada = portal; colorLuzFachada = vec3(1.0, 0.74, 0.44); }
   return c;
 }
 

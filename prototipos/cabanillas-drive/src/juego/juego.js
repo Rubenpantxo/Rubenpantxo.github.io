@@ -123,7 +123,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   escena.add(farolas.raiz);
   const opaca = (tipo) => (m) => (m.material.transparent ? null : tipo);
   const fijos = juntaFijos(renderer, [
-    { raiz: casas, tipo: tipoCasas }, { raiz: singulares, tipo: opaca('singulares') },
+    { raiz: casas, tipo: tipoCasas }, { raiz: singulares, tipo: (m) => opaca(m.userData.detalle ? 'detalleSingulares' : 'singulares')(m) },
     { raiz: elementos.raiz, tipo: opaca('mobiliario') }, { raiz: farolas.raiz, tipo: opaca('farolas') },
     { raiz: marcas.raiz, tipo: (m) => (m.name === 'bordillos' ? 'bordillos' : null) },
     { raiz: aceras.raiz, tipo: () => 'aceras' },
