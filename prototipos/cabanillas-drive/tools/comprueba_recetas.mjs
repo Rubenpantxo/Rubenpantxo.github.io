@@ -8,6 +8,7 @@ const proyecto = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const assets = [join(proyecto, 'public/assets'), resolve(proyecto, '../../juegos/cabanillas-drive/assets')].find((d) => existsSync(join(d, 'buildings.geojson')));
 const lee = (f) => JSON.parse(readFileSync(join(assets, f), 'utf8'));
 const { RECETAS } = await import('../src/datos/recetas/index.js');
+const { SUELOS } = await import('../src/datos/recetas/suelos.js');
 const { colocaCara, relieveReceta } = await import('../src/escena/recetas.js');
 const { EDIFICIOS_SUSTITUIDOS } = await import('../src/datos/singulares.js');
 const { ladosDe } = await import('../src/escena/ladosEdificio.js');
@@ -34,7 +35,7 @@ for (const [id, receta] of Object.entries(RECETAS)) {
       const suyos = [];
       if (medianeras.has(Number(i))) suyos.push('es medianera');
       try {
-        const pared = colocaCara(cara, receta, lados[i], suyos);
+        const pared = colocaCara(cara, receta, lados[i], suyos, SUELOS[id]?.[i]);
         relieveReceta(pared, largo, alto, () => { caras++; });
       } catch (e) { suyos.push(e.message); }
       avisos.push(...suyos.map((a) => `lado ${i} (${largo.toFixed(1)} × ${alto.toFixed(1)} m): ${a}`));

@@ -29,6 +29,7 @@
 //   panos: [{ de, a, y: [abajo, arriba], mat }] trozos de otro material; de y a, de 0 a 1 desde la izquierda
 //   cuerpos: [{ de, a, y, fondo, mat, peto, baranda }] fondo > 0 hundido (porche, terraza), < 0 volado
 import * as THREE from 'three';
+import { SUELOS } from '../datos/recetas/suelos.js';
 import { sinCierre } from './ladosEdificio.js';
 
 export const COLORES = {
@@ -105,9 +106,25 @@ function leeBaranda(texto) {                  // 'barrotes negra' o 'tubos marro
 
 // Coloca una cara en una pared de «largo» × «alto» metros. x va como en el muro (de derecha a
 // izquierda visto desde la calle), por eso se da la vuelta. avisos: lo que no cabe o no cuadra
-export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) {
+export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = [], cuesta = null) {
   const plantas = cara.plantas ?? casa.plantas ?? 1;
-  const corte = cara.corte ?? (plantas > 1 ? Math.min(3.1, alto / plantas) : alto + 1);
+  const corteCalle = cara.corte ?? (plantas > 1 ? Math.min(3.1, alto / plantas) : alto + 1);
+  // La calle puede quedar por encima de la base del edificio (suelos.js). Lo escrito de 0 al corte va de la calle
+  // al corte nuevo, y lo de arriba se reparte hasta el alero; los huecos de la planta baja siguen la cuesta
+  const calle = (v) => Math.min(v, Math.max(alto - 2.5, 0));
+  const base = cuesta ? calle(cuesta[1]) : 0;
+  const corte = base ? base + Math.min(corteCalle, (alto - base) / plantas) : corteCalle;
+  const sueloEn = (x) => {
+    if (!cuesta) return 0;
+    const t = Math.min(Math.max(x / largo, 0.1), 0.9);
+    const [a, b, k] = t < 0.5 ? [cuesta[0], cuesta[1], (t - 0.1) / 0.4] : [cuesta[1], cuesta[2], (t - 0.5) / 0.4];
+    return calle(a + (b - a) * k);
+  };
+  const sube = (y) => {
+    if (!base || y <= 0) return y;
+    if (plantas < 2 && cara.corte === undefined) return y > alto * 0.8 ? y : base + (y * (alto - base)) / alto;
+    return y < corteCalle ? base + (y * (corte - base)) / corteCalle : corte + ((y - corteCalle) * (alto - corte)) / Math.max(alto - corteCalle, 0.1);
+  };
   const espejo = (de, a) => [largo - a, largo - de];
   const lista = [];                           // lo que pinta el sombreador, por orden
   const relieve = [];                         // { x0, x1, y0, y1, d, suma }: metros hundidos
@@ -123,13 +140,13 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
   for (const p of cara.panos ?? []) {
     const [x0, x1] = espejo((p.de ?? 0) * largo, (p.a ?? 1) * largo);
     const m = leeMaterial(p.mat);
-    pon(TIPOS.pano, x0, x1, p.y?.[0] ?? 0, p.y?.[1] ?? alto + 6, m.color, 0, m.tipo);
+    pon(TIPOS.pano, x0, x1, sube(p.y?.[0] ?? 0), sube(p.y?.[1] ?? alto + 6), m.color, 0, m.tipo);
   }
   for (const cuerpo of cara.cuerpos ?? []) {
     const c = { ...cuerpo, fondo: Math.min(cuerpo.fondo, cabe) };
     const [x0, x1] = espejo((c.de ?? 0) * largo, (c.a ?? 1) * largo);
-    const y0 = c.y?.[0] ?? 0;
-    const y1 = Math.min(c.y?.[1] ?? alto, alto);
+    const y0 = sube(c.y?.[0] ?? 0);
+    const y1 = Math.min(sube(c.y?.[1] ?? alto), alto);
     if (y1 - y0 < 0.3) avisos.push(`cuerpo sin altura (${y0}–${y1} de ${alto.toFixed(1)} m)`);
     if (c.mat) { const m = leeMaterial(c.mat); pon(TIPOS.pano, x0, x1, y0, y1, m.color, 0, m.tipo); }
     if (c.fondo > 0) pon(TIPOS.sombra, x0, x1, y0, y1, 0, 0, Math.round(Math.min(c.fondo, 2) * 10));
@@ -149,10 +166,10 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
     const n = Math.max(2, Math.round(e.alto / 0.18));
     const m = leeMaterial(e.mat ?? cara.muroBaja ?? cara.muro ?? casa.muro);
     const paso = (x1 - x0) / n;
-    pon(TIPOS.pano, x0, x1, 0, e.alto, m.color, 0, m.tipo);
+    pon(TIPOS.pano, x0, x1, 0, base + e.alto, m.color, 0, m.tipo);
     for (let i = 0; i < n; i++) {
       const k = e.sube === 'izquierda' ? i : n - 1 - i;            // x crece hacia la izquierda de quien mira
-      relieve.push({ x0: x0 + k * paso, x1: x0 + (k + 1) * paso, y0: 0, y1: ((i + 1) * e.alto) / n, d: -(e.fondo ?? 0.9) });
+      relieve.push({ x0: x0 + k * paso, x1: x0 + (k + 1) * paso, y0: 0, y1: base + ((i + 1) * e.alto) / n, d: -(e.fondo ?? 0.9) });
     }
   }
   if (cara.alero) {
@@ -171,8 +188,8 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
   }
   const franja = cara.franja ? leeMaterial(cara.franja) : null;
 
-  const filas = [[cara.baja, 0], [cara.alta, corte], [cara.atico, corte * 2]];
-  for (const [texto, suelo] of filas) {
+  const filas = [[cara.baja, 0], [cara.alta, corte], [cara.atico, corte * 2 - base]];
+  for (const [texto, forjado] of filas) {
     if (!texto) continue;
     const huecos = texto.split('|').flatMap(leeHueco);
     const lados = (h) => (h.nicho ? h.margen ?? 0.5 : 0);
@@ -191,11 +208,13 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
       const [x0, x1] = espejo(x + m, x + m + h.w);
       x += h.w + 2 * m + hueco;
       if (h.liso) continue;
-      const y0 = suelo + h.alza;
+      const suelo = forjado || sueloEn((x0 + x1) / 2);
+      // Lo muy alto (ventanas de nave, bajo el alero) no sube más que lo que le deja el alero
+      const y0 = h.alza > 2.2 ? Math.max(h.alza, Math.min(suelo + h.alza, alto - 0.2 - h.h)) : suelo + h.alza;
       const y1 = Math.min(y0 + h.h, alto - 0.12);
       if (y1 - y0 < h.h * 0.7) avisos.push(`«${h.nombre}» no llega: el alero está a ${alto.toFixed(1)} m`);
       if (y1 - y0 < 0.25) continue;
-      if (franja && suelo > 0) pon(TIPOS.pano, x0 - 0.06, x1 + 0.06, 0.9, alto - 0.2, franja.color, 0, franja.tipo);
+      if (franja && forjado > 0) pon(TIPOS.pano, x0 - 0.06, x1 + 0.06, 0.9, alto - 0.2, franja.color, 0, franja.tipo);
       const nicho = Math.min(h.nicho ?? 0, cabe);
       if (nicho > 0.15) {
         const techo = Math.min(y1 + 0.25, alto - 0.3);
@@ -211,7 +230,8 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
         const c = leeColor(h.cerco);
         const bajo = h.alza > 0.1 ? 0.14 : 0;
         pon(TIPOS.pano, x0 - 0.14, x1 + 0.14, y0 - bajo, y1 + 0.14, c, 0, MATERIALES.enfoscado);
-        relieve.push({ x0: x0 - 0.14, x1: x1 + 0.14, y0: y0 - bajo, y1: y1 + 0.14, d: h.moldura ? -0.05 : -0.02 });
+        // El liso (2 cm) lo pinta el sombreador; con volumen, solo el moldurado
+        if (h.moldura) relieve.push({ x0: x0 - 0.14, x1: x1 + 0.14, y0: y0 - bajo, y1: y1 + 0.14, d: -0.05 });
         if (h.moldura) {                       // cornisilla y clave
           pon(TIPOS.pano, x0 - 0.24, x1 + 0.24, y1 + 0.14, y1 + 0.24, c, 0, MATERIALES.enfoscado);
           relieve.push({ x0: x0 - 0.24, x1: x1 + 0.24, y0: y1 + 0.14, y1: y1 + 0.24, d: -0.12 });
@@ -260,7 +280,7 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
     const w = a.ancho ?? (a.tipo === 'medallon' ? 0.95 : a.tipo === 'dentada' ? largo : 1.5);
     const h = a.alto ?? (a.tipo === 'medallon' ? w : a.tipo === 'dentada' ? 0.28 : 1.5);
     const x = largo * (1 - (a.x ?? 0.5));
-    const y = a.y ?? (a.tipo === 'dentada' ? alto - 0.3 : a.tipo === 'medallon' ? alto - 1.5 : 0);
+    const y = a.y !== undefined ? sube(a.y) : (a.tipo === 'dentada' ? alto - 0.3 : a.tipo === 'medallon' ? alto - 1.5 : 0);
     if (y + h > alto + 1.2) avisos.push(`el adorno «${a.tipo}» se sale por arriba`);
     pon(TIPOS[a.tipo], x - w / 2, x + w / 2, y, y + h, leeColor(a.color ?? (a.tipo === 'hiedra' ? '#3c5a2a' : 'blanca')), 0, 0);
   }
@@ -275,6 +295,7 @@ export function colocaCara(cara, casa, { largo, alto, fondo = 9 }, avisos = []) 
   const arriba = leeMaterial(cara.muro ?? casa.muro);
   const zocalo = cara.zocalo ?? casa.zocalo;
   const z = zocalo ? leeMaterial(zocalo) : { tipo: 0, color: 0, alto: 0 };
+  if (z.alto) z.alto += base;
   return { abajo, arriba, corte, zocalo: z, lista: lista.slice(0, MAX_HUECOS), relieve, barandas, remate };
 }
 
@@ -282,7 +303,7 @@ const LISA = (casa) => ({ muro: casa.resto ?? casa.muro });
 
 // Todas las recetas en una textura de datos, seguidas y sin huecos: primero 3 téxeles de cabecera por
 // pared y después sus huecos, de 2 en 2. Las paredes iguales comparten sitio. La número 0 es «sin receta»
-export function creaRecetas(casas, edificios) {
+export function creaRecetas(casas, edificios, suelos = SUELOS) {
   const paredes = [null];
   const vistas = new Map();
   const porCasa = new Map();
@@ -291,7 +312,7 @@ export function creaRecetas(casas, edificios) {
     if (!casa) continue;
     const lados = e.lados.map((lado, i) => {
       const cara = casa.lados?.[i];
-      const pared = colocaCara(cara ?? LISA(casa), cara ? casa : { ...casa, zocalo: undefined }, lado);
+      const pared = colocaCara(cara ?? LISA(casa), cara ? casa : { ...casa, zocalo: undefined }, lado, [], suelos[e.id]?.[i]);
       const clave = JSON.stringify([pared.abajo, pared.arriba, pared.lista.length || pared.arriba.tipo !== pared.abajo.tipo ? pared.corte : 0, pared.zocalo, pared.lista]);
       if (!vistas.has(clave)) { vistas.set(clave, paredes.length); paredes.push(pared); }
       return { fila: vistas.get(clave), pared };
@@ -352,37 +373,47 @@ export function relieveReceta(pared, largo, alto, cara) {
     return d;
   }));
   const ver = (j, i) => hondo[j]?.[i];
-  // Caras de frente, uniendo las celdas seguidas con la misma hondura
+  // Caras de frente, uniendo en rectángulos las celdas vecinas con la misma hondura
+  const hecha = hondo.map((fila) => fila.map(() => false));
   for (let j = 0; j < hondo.length; j++) {
-    for (let i = 0; i < X.length - 1;) {
+    for (let i = 0; i < X.length - 1; i++) {
+      if (hecha[j][i]) continue;
+      const libre = (f, c) => !hecha[f][c] && hondo[f][c] === hondo[j][i];
       let k = i + 1;
-      while (k < X.length - 1 && hondo[j][k] === hondo[j][i]) k++;
-      const [x0, x1, y0, y1, d] = [X[i], X[k], Y[j], Y[j + 1], -hondo[j][i]];
+      while (k < X.length - 1 && libre(j, k)) k++;
+      let m = j + 1;
+      const filaLibre = (f) => { for (let c = i; c < k; c++) if (!libre(f, c)) return false; return true; };
+      while (m < hondo.length && filaLibre(m)) m++;
+      for (let f = j; f < m; f++) hecha[f].fill(true, i, k);
+      const [x0, x1, y0, y1, d] = [X[i], X[k], Y[j], Y[m], -hondo[j][i]];
       cara([[x0, y0, d], [x1, y0, d], [x1, y1, d], [x0, y1, d]], [0, 0, 1], [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
-      i = k;
     }
   }
   // Mochetas: llevan el material de la celda que más sobresale
   const E = 0.015;
-  for (let j = 0; j < hondo.length; j++) {
-    for (let i = 0; i <= X.length - 1; i++) {
+  for (let i = 0; i <= X.length - 1; i++) {
+    for (let j = 0, m; j < hondo.length; j = m) {
       const a = ver(j, i - 1) ?? 0;
       const b = ver(j, i) ?? 0;
+      m = j + 1;
+      while (m < hondo.length && (ver(m, i - 1) ?? 0) === a && (ver(m, i) ?? 0) === b) m++;
       if (a === b) continue;
       const s = a < b ? -1 : 1;               // hacia qué lado queda la celda que sobresale
-      const x = X[i]; const [y0, y1] = [Y[j], Y[j + 1]];
+      const x = X[i]; const [y0, y1] = [Y[j], Y[m]];
       const u = (d) => x + s * (E + Math.min(Math.abs(d), 0.1));
       const [f, g] = [Math.min(a, b), Math.max(a, b)];
       cara([[x, y0, -f], [x, y1, -f], [x, y1, -g], [x, y0, -g]], [-s, 0, 0], [[u(0), y0], [u(0), y1], [u(g - f), y1], [u(g - f), y0]]);
     }
   }
-  for (let i = 0; i < X.length - 1; i++) {
-    for (let j = 1; j <= Y.length - 1; j++) {
+  for (let j = 1; j <= Y.length - 1; j++) {
+    for (let i = 0, k; i < X.length - 1; i = k) {
       const a = ver(j - 1, i) ?? 0;
       const b = ver(j, i) ?? 0;
+      k = i + 1;
+      while (k < X.length - 1 && (ver(j - 1, k) ?? 0) === a && (ver(j, k) ?? 0) === b) k++;
       if (a === b) continue;
       const s = a < b ? -1 : 1;
-      const y = Y[j]; const [x0, x1] = [X[i], X[i + 1]];
+      const y = Y[j]; const [x0, x1] = [X[i], X[k]];
       const v = (d) => y + s * (E + Math.min(Math.abs(d), 0.1));
       const [f, g] = [Math.min(a, b), Math.max(a, b)];
       cara([[x0, y, -f], [x1, y, -f], [x1, y, -g], [x0, y, -g]], [0, -s, 0], [[x0, v(0)], [x1, v(0)], [x1, v(g - f)], [x0, v(g - f)]]);
