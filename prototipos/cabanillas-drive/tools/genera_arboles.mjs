@@ -13,6 +13,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { creaPodado, VARIANTES_PODADAS } from './arboles_podados.mjs';
 import { texturasKtx2 } from './texturas_ktx2.mjs';
 
 // EZ-Tree carga sus propias texturas con el ImageLoader de three al importarse. En Node basta
@@ -72,6 +73,8 @@ const VARIANTES = [
   // Palmeras (tipo Phoenix): construidas por creaPalmera()
   { id: 'palmera_a', tipo: 'palmera', palmera: { semilla: 11, hojas: 22, troncoAlto: 0.7, largoHoja: 0.5, curva: 0.05 } },
   { id: 'palmera_b', tipo: 'palmera', palmera: { semilla: 23, hojas: 18, troncoAlto: 0.62, largoHoja: 0.55, curva: -0.03 } },
+  // Árboles de calle podados: «bola» y «trasmocho»
+  ...VARIANTES_PODADAS,
 ];
 
 function azar(semilla) {
@@ -182,6 +185,9 @@ function creaPalmera({ semilla, hojas: nHojas, troncoAlto, largoHoja, curva }) {
   return { tronco, hojas: geometria(hp, hn, hu, hi) };
 }
 
+const arbolPodado = (v) => Object.fromEntries(Object.entries(creaPodado(v.podado))
+  .map(([parte, g]) => [parte, geometria(g.pos, g.nor, g.uv, g.ind)]));
+
 function geometria(pos, nor, uvs, ind) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -268,7 +274,7 @@ const materialHojas = (v, archivo, tinte) => {
 const manifiesto = { variantes: {}, porTipo: {} };
 for (const v of VARIANTES) {
   const esPalmera = Boolean(v.palmera);
-  const geo = esPalmera ? creaPalmera(v.palmera) : arbolEzTree(v);
+  const geo = esPalmera ? creaPalmera(v.palmera) : v.podado ? arbolPodado(v) : arbolEzTree(v);
   const medidas = normaliza(geo, esPalmera);
   const tris = { tronco: triangulos(geo.tronco), hojas: triangulos(geo.hojas) };
   const nodo = doc.createNode(v.id);

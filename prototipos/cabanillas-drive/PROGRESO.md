@@ -965,3 +965,13 @@ Rubén pidió añadir los coches nuevos **sin quitar los anteriores** y sin que 
 - **Terraza**: rehecha con la ortofoto, 14 m de fondo en vez de 6: franja de árboles junto a la fachada, toldo oscuro en el borde del canal y suelo rojo. Cinco «árboles» del LiDAR eran el toldo y se quitan; de ellos sale su altura. Se puede entrar andando desde la placita.
 - **Medidas exactas en una receta:** `enSitio` (`recetas/atajos.js`) coloca cada hueco a sus metros desde la izquierda.
 - **Pendiente de fotos:** la esquina de Príncipe de Viana con Juan XXIII (huella 78), que sigue como dice la hoja; la terraza a pie de calle y la cara de la Sala que da a ella.
+
+## Árboles del pueblo: formas reales, falsos fuera y los que faltaban (2026-12-30, a petición de Rubén)
+
+- **Fuentes.** Google Maps no se puede abrir desde la nube (la red lo bloquea). Formas: capturas de calle de Rubén (pizarra «Calles»). Sitio: ortofoto PNOA de 0,25 m y LiDAR 2024. Las imágenes de calle no se usan como textura ni para medir.
+- **Formas nuevas** (`tools/arboles_podados.mjs`): `bola` (tronco limpio y copa redonda; vista en Las Planas, Caballeros de Jerusalén y el colegio) y `trasmocho` (tronco grueso, brazos con nudos y brotes; visto en La Vicera, junto al colegio). Dos variantes de cada una, de 430 a 510 triángulos (las frondosas tienen entre 2 286 y 3 192). Reutilizan la corteza y el racimo que ya había. Ejecutado solo, el script las pone en los `.glb` ya hechos sin necesitar KTX-Software; `npm run arboles` también las incluye.
+- **Correcciones a mano** (`tools/arboles_calle.json` → `tools/19_arboles_calle.py`, repetible): 227 quitados (tejados, toldos, farolas y vehículos que el LiDAR dio por palmeras, cipreses o frondosas), 332 cambiados de tipo y 85 puestos donde la ortofoto enseña un árbol que el LiDAR no recogió. De 4 640 a 4 498. Casi ninguna de las 269 «palmeras» lo era; quedan 14, las del jardín junto al colegio y alguna suelta.
+- **Aproximado:** la altura y el ancho de los 85 puestos (mediana de su calle) y su distancia al bordillo. En `arboles.json`, «puestos» dice cuáles son. **Deducido, sin foto de calle:** que La Vicera norte, la diagonal, Jai Alai, Bardenas Reales y Bécquer son trasmochos.
+- En las casas modeladas a mano, los árboles podados de la acera se quedan si la fila no trae los suyos (`enAceraSinArboles`): así salen los de Las Planas. San Isidro sigue con los suyos.
+- Si se rehacen los árboles: `08_arboles` → `11_suelo` → `19_arboles_calle` → `npm run publica`.
+- Presupuesto de móvil, con los puentes ya dentro: 390 mil triángulos como máximo en horizontal (límite 415) y 246 mil en vertical (350); 86 y 66 llamadas (100). Falta verlo en el móvil de Rubén.

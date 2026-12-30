@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SINGULARES, ZONAS_SIN_MUROS } from '../datos/singulares.js';
-import { enZonaCasas } from '../datos/casas.js';
+import { enAceraSinArboles, enZonaCasas } from '../datos/casas.js';
 import { registraEstatico } from '../fisica/fisica.js';
 import { CALIDAD } from '../config/calidad.js';
 import { creaIglesiaRomanica } from './iglesiaRomanica.js';
@@ -988,10 +988,14 @@ export function sinMurosSustituidos(datos) {
 }
 
 // Quita del LiDAR el árbol genérico que sustituye el pino modelado y los de delante de las casas
-// modeladas a mano (en San Isidro, casas.js pone los árboles de bola de las fotos)
+// modeladas a mano (en San Isidro, casas.js pone los árboles de bola de las fotos). Los podados de la
+// acera se quedan si esa fila no trae los suyos.
 export function sinArbolesSustituidos(datos) {
   const { x, z } = SINGULARES.pino;
   const toldo = SINGULARES.salaCultura.arbolesDeToldo;
-  return { ...datos, arboles: datos.arboles.filter(([ax, az]) => Math.hypot(ax - x, az - z) > 3 && !enZonaCasas(ax, az)
-    && !toldo.some(([tx, tz]) => Math.hypot(ax - tx, az - tz) < 0.1)) };
+  const podados = new Set(['bola', 'trasmocho'].map((t) => datos.tipos.indexOf(t)));
+  const sobra = ([ax, az, , , tipo]) => Math.hypot(ax - x, az - z) <= 3
+    || (enZonaCasas(ax, az) && !(podados.has(tipo) && enAceraSinArboles(ax, az)))
+    || toldo.some(([tx, tz]) => Math.hypot(ax - tx, az - tz) < 0.1);
+  return { ...datos, arboles: datos.arboles.filter((a) => !sobra(a)) };
 }

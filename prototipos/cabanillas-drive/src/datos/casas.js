@@ -34,3 +34,13 @@ export function enZonaCasas(x, z) {
     return u >= f.zona.u[0] && u <= f.zona.u[1] && w >= f.zona.w[0] && w <= f.zona.w[1];
   });
 }
+
+// ¿(x, z) cae en la acera (delante de la valla o la fachada) de una fila modelada sin árboles propios?
+// Ahí sí van los árboles podados de la calle, como en las fotos de Las Planas
+export function enAceraSinArboles(x, z) {
+  return FILAS_CASAS.some((f) => {
+    if (f.arboles || f.casas?.some((c) => c.arboles)) return false;
+    const [u, w] = enFila(f, x, z);
+    return u >= f.zona.u[0] && u <= f.zona.u[1] && w >= f.zona.w[0] && w < -0.3;
+  });
+}

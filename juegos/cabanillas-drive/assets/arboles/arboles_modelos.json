@@ -62,6 +62,34 @@
    "radioTronco": 0.0471,
    "copaBase": 0.2452,
    "triangulos": 792
+  },
+  "bola_a": {
+   "tipo": "bola",
+   "radio": 0.3919,
+   "radioTronco": 0.0315,
+   "copaBase": 0.4079,
+   "triangulos": 432
+  },
+  "bola_b": {
+   "tipo": "bola",
+   "radio": 0.3752,
+   "radioTronco": 0.0315,
+   "copaBase": 0.4137,
+   "triangulos": 432
+  },
+  "trasmocho_a": {
+   "tipo": "trasmocho",
+   "radio": 0.4942,
+   "radioTronco": 0.0501,
+   "copaBase": 0.4232,
+   "triangulos": 466
+  },
+  "trasmocho_b": {
+   "tipo": "trasmocho",
+   "radio": 0.4726,
+   "radioTronco": 0.0485,
+   "copaBase": 0.4306,
+   "triangulos": 510
   }
  },
  "porTipo": {
@@ -83,6 +111,14 @@
   "palmera": [
    "palmera_a",
    "palmera_b"
+  ],
+  "bola": [
+   "bola_a",
+   "bola_b"
+  ],
+  "trasmocho": [
+   "trasmocho_a",
+   "trasmocho_b"
   ]
  }
 }
