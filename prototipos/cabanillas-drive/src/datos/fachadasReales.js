@@ -96,7 +96,7 @@ export const FACHADAS_REALES = {
   271: { estilo: 'enfoscado', color: '#e2a58e', balcones: true, rejas: false, fuente: F('754870889334348') },
 
   // Sala de Cultura y biblioteca (Calle San Roque 26): bloque de hormigón blanco. La fachada del
-  // arco la modela singulares.js; fuente: fotos de calle aportadas por Rubén
+  // arco la modela singulares.js, y la de la biblioteca (7) es una receta de recetas/sanRoque.js; fuente: fotos de calle aportadas por Rubén
   7: { estilo: 'hormigon', color: '#ebe8e0', balcones: false, rejas: false, fuente: 'fotos de Rubén (2025)' },
   8: { estilo: 'hormigon', color: '#ebe8e0', balcones: false, rejas: false, fuente: 'fotos de Rubén (2025)' },
   // Parroquia de la Asunción: blanca con zócalo de ladrillo (salía como nave de chapa)

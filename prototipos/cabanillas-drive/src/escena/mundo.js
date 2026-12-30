@@ -8,6 +8,7 @@ import { compactaLuego } from './compacta.js';
 import { creaEdificios } from './edificios.js';
 import { aplicaDetalleSuelo, cargaDetalleSuelo } from './suelo.js';
 import { ponAlturas } from '../datos/correccionesFachada.js';
+import { ponCaderas } from './caderas.js';
 import { EDIFICIOS_SUSTITUIDOS } from '../datos/singulares.js';
 import { corrigeTerreno } from '../datos/correccionesTerreno.js';
 import { corrigeCauce } from '../datos/cauce.js';
@@ -38,7 +39,7 @@ async function json(ruta) {
 }
 
 export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
-  const [terreno, modelo, orto, geoEdificios, aspecto, atlas, tejados, detalleSuelo] = await Promise.all([
+  const [terreno, modelo, orto, geoEdificios, aspecto, atlas, tejadosLidar, detalleSuelo] = await Promise.all([
     cargaTerreno(ajustes.rutaTerreno),
     // Terreno y atlas según la calidad (móvil: versiones ligeras); si faltan, las normales
     cargaEscena(renderer, CALIDAD.terreno ?? ajustes.rutaGlb,
@@ -55,6 +56,7 @@ export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
     cargaTejados(ajustes.rutaTejados),
     CALIDAD.detalleSuelo ? cargaDetalleSuelo(ajustes.rutaSuelo, renderer) : null,
   ]);
+  const tejados = ponCaderas(tejadosLidar, geoEdificios);
   // Bultos del MDT que no existen: se aplanan antes de que nada se apoye en el terreno
   modelo.raiz.updateMatrixWorld(true);
   corrigeTerreno(terreno, modelo.terreno);

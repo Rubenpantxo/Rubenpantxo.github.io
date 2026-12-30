@@ -36,23 +36,35 @@ export const SINGULARES = {
   // Paredes curvas de src/escena/piezasCurvas.js; alturas sobre «base»
   curvas: {
     fueros10: { base: 14.96, x: -79.22, z: 203.59, radio: 1.75, alto: 4, zocalo: 1.95, columna: -77.35, escalera: [-79.1, -77.5], peldanos: 8, sube: 1.7 },
-    paves: { base: 16.6, x: -170.2, z: 25.1, radio: 0.72, y: [3.2, 6.75] },
+    // Columnas de bloques de vidrio: la de San Isidro, 44, y la del portal de la Biblioteca Pública (dos plantas)
+    paves: [{ base: 16.6, x: -170.2, z: 25.1, radio: 0.72, y: [3.2, 6.75] }, { base: 15.28, x: -8.6, z: 282.7, radio: 0.95, y: [-0.4, 7.45] }],
   },
   // Rótulo en relieve del peto de Fueros de Navarra, 63 (huella 842)
   rotuloNovedades: { texto: 'FRONTÓN CINE NOVEDADES', x: 129.7, y: 14.16 + 10.62, z: 183.37, normal: [0.038, 0.999], ancho: 9, alto: 0.62 },
+  // Rótulos pegados a una fachada: centro, normal hacia la calle y ancho en metros
+  rotulosFachada: [
+    { texto: 'PELUQUERÍA', x: -83.485, y: 15.47 + 2.2, z: 251.48, normal: [-0.9946, -0.1034], ancho: 1.05, color: '#f1efe8' },
+    { texto: 'Bar Club de Jubilados', x: -2.96, y: 15.28 + 3.05, z: 284.67, normal: [0.3375, -0.9413], ancho: 4.4, color: '#2c2e30' },
+    { texto: 'Biblioteca Pública', x: -11.58, y: 15.28 + 3.05, z: 281.67, normal: [0.3375, -0.9413], ancho: 3.6, color: '#2c2e30' },
+  ],
   // Pino piñonero centenario de la entrada (Carretera del Ebro, junto al Canal de Tauste):
   // el LiDAR lo da en (−479,8, 111,5), 16,2 m de alto y 11,4 m de radio de copa. Sustituye al
   // árbol genérico de arboles.json.
   pino: { x: -479.78, z: 111.5, alto: 16.2, radioCopa: 11.4 },
   // Sala de Cultura (Calle San Roque 26; OSM «Casa Cultural Cabanillas»): fachada de bloque
   // blanco al este, a la placita del final de San Roque, con el gran arco de entrada, el rótulo
-  // y óculos; terraza con pérgola al sur, sobre el talud del canal.
+  // y óculos. Terraza al sur, sobre el talud del canal, con lo que se ve en la ortofoto (PNOA): junto a la
+  // fachada, una franja de árboles; en el borde de fuera, el toldo oscuro, y al oeste, suelo rojo al
+  // aire. La altura del toldo es la que da el LiDAR, que lo tomaba por copas de árbol.
   salaCultura: {
     fachada: [[3.4, 297.1], [-0.3, 308.0]],     // cara exterior del pórtico (Catastro 451)
     fondoPortico: 1.65,                         // hasta la fachada del edificio 7
     alto: 7.0,
     terraza: [[-0.3, 308.0], [-26.3, 298.8]],   // fachada sur (Catastro 7 y 8)
-    fondoTerraza: 6.0,
+    largoTerraza: 32.4,                         // hacia el oeste, desde la placita
+    fondoTerraza: 13.9,
+    toldo: { u: [0.4, 28.3], w: [7.2, 13.7], alto: [4.0, 3.4] },   // u a lo largo, w hacia el canal; alto junto a los árboles y fuera
+    arbolesDeToldo: [[-23.59, 309.31], [-19.78, 310.94], [-14.17, 313.55], [-18.66, 314.52], [-8.37, 317.42]],
     // El pórtico del Catastro (451) se sustituye por el modelo
     sustituye: [451],
   },
