@@ -47,3 +47,21 @@ export const porche = (de, a, y1 = 2.7, fondo = 1.2) => ({ de, a, y: [0, y1], fo
 export const pano = (de, a, y0, y1, mat) => ({ de, a, y: [y0, y1], mat });
 export const franja = (y, alto, mat) => pano(0, 1, y, y + alto, mat);
 export const dentada = (y, ancho, color = '@teja') => ({ tipo: 'dentada', x: 0.5, y, ancho, alto: 0.3, color });
+// Huecos en su sitio exacto, para lo medido en una foto: [metros desde la izquierda, ancho, hueco sin ancho]
+// (con «margen», desde donde empieza el nicho). Rellena con pared lisa («_») y deja los 10 cm que el
+// motor pone entre dos piezas
+export function enSitio(largo, piezas) {
+  const G = 0.1;
+  const salida = [];
+  let x = 0;
+  const liso = (hasta) => { const w = hasta - x - 2 * G - 0.002; if (w > 0.005) salida.push(`_:${w.toFixed(3)}`); };
+  for (const [de, ancho, hueco] of piezas) {
+    liso(de);
+    const [base, ...resto] = hueco.split('+');
+    const alto = resto.find((o) => o[0] === '*') ?? '';
+    salida.push([base, ancho + alto, ...resto.filter((o) => o !== alto)].join('+'));
+    x = de + ancho + 2 * (/margen=([\d.]+)/.exec(hueco)?.[1] ?? 0);
+  }
+  liso(largo);
+  return salida.join(' | ');
+}

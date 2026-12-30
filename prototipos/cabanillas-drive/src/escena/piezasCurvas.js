@@ -1,5 +1,5 @@
 // Paredes curvas que una receta de fachada no puede hacer (PLAN_FACHADAS, fase 6): el portal de Fueros de
-// Navarra, 10, con su escalera, y la esquina de pavés de San Isidro, 44. Datos en src/datos/singulares.js («curvas»).
+// Navarra, 10, con su escalera, y las columnas de pavés. Datos en src/datos/singulares.js («curvas»).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { texturaDeLienzo } from './lienzos.js';
@@ -47,8 +47,7 @@ export function creaPiezasCurvas(d) {
   pon([deCurva(f.zocalo, f.alto), new THREE.CylinderGeometry(0.13, 0.13, f.alto + 0.5, 14).translate(f.columna, (f.alto - 0.5) / 2, f.z + 0.16).toNonIndexed()], blanco, f.base);
   const escalera = Array.from({ length: f.peldanos }, (_, k) => caja(f.escalera[0], f.escalera[1], -0.5, ((k + 1) * f.sube) / f.peldanos, f.z + 0.15 + k * 0.24, f.z + 2));
   pon([deCurva(-0.5, f.zocalo), ...escalera], new THREE.MeshStandardMaterial({ map: piedra, roughness: 0.9 }), f.base);
-  // San Isidro 44: columna de bloques de vidrio
-  const p = d.paves;
+  // Columnas de bloques de vidrio (San Isidro 44 y la biblioteca)
   const vidrio = lienzo(128, (g, n) => {
     g.fillStyle = '#d9e2de'; g.fillRect(0, 0, n, n);
     const m = g.createLinearGradient(0, 0, n, n);
@@ -57,6 +56,10 @@ export function creaPiezasCurvas(d) {
     g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(22, 22, n * 0.3, n - 44);
   });
   vidrio.repeat.set(1 / 0.2, 1 / 0.2);
-  pon([curva(p.x, p.z, p.radio, -Math.PI, Math.PI, p.y[0], p.y[1])], new THREE.MeshStandardMaterial({ map: vidrio, roughness: 0.18, metalness: 0.1 }), p.base);
+  const pavés = new THREE.MeshStandardMaterial({ map: vidrio, roughness: 0.18, metalness: 0.1 });
+  for (const p of d.paves) {
+    const tapa = new THREE.CylinderGeometry(p.radio, p.radio, 0.06, 28).translate(p.x, p.y[1], p.z).toNonIndexed();
+    pon([curva(p.x, p.z, p.radio, -Math.PI, Math.PI, p.y[0], p.y[1]), tapa], pavés, p.base);
+  }
   return raiz;
 }

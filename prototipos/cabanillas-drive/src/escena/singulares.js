@@ -508,7 +508,7 @@ function creaPino(datos, terreno, fisica) {
 }
 
 // ---------- Sala de Cultura
-function creaSalaCultura(datos, terreno) {
+function creaSalaCultura(datos, terreno, fisica) {
   const raiz = new THREE.Group();
   raiz.name = 'sala_cultura';
   const [a, b] = datos.fachada;
@@ -600,48 +600,67 @@ function creaSalaCultura(datos, terreno) {
   }
   sombras(grupo);
 
-  // Terraza al sur con pérgola, sobre pilares en el talud del canal
+  // Terraza al sur, sobre pilares en el talud del canal
   const [t0, t1] = datos.terraza;
   const yT = y0 + 0.1;
-  const { grupo: terraza, largo: LT } = marco(t0, t1, yT);
+  const { grupo: terraza } = marco(t0, t1, yT);
   raiz.add(terraza);
+  const LT = datos.largoTerraza;
   const F = datos.fondoTerraza;
-  const matSuelo = new THREE.MeshStandardMaterial({ color: 0xcfcac0, roughness: 0.9 });
+  const matSuelo = new THREE.MeshStandardMaterial({ color: 0xb98274, roughness: 0.9 });
   const matHierro = new THREE.MeshStandardMaterial({ color: 0x2c2f31, roughness: 0.5, metalness: 0.6 });
   const matLona = new THREE.MeshStandardMaterial({ color: 0x1d2022, roughness: 0.8, side: THREE.DoubleSide });
   // −z local = hacia el canal (fuera)
-  const losa = caja(LT, 0.3, F, LT / 2, -0.15, -F / 2);
-  const pilares = [];
+  const baldosa = caja(LT, 0.04, F, LT / 2, 0, -F / 2);
+  const obra = [caja(LT, 0.28, F, LT / 2, -0.16, -F / 2)];
   const hierro = [];
   terraza.updateMatrixWorld(true);
-  const enMundo = (u, w) => new THREE.Vector3(u, 0, w).applyMatrix4(terraza.matrixWorld);
-  for (let u = 0.3; u <= LT - 0.2; u += 3.2) {
-    const p = enMundo(u, -F + 0.3);
-    const suelo = terreno.alturaEn(p.x, p.z) - yT;
-    const alto = -suelo;
-    if (alto > 0.3) pilares.push(caja(0.35, alto, 0.35, u, suelo + alto / 2 - 0.3, -F + 0.3));
+  const enMundo = (u, w, y = 0) => new THREE.Vector3(u, y, w).applyMatrix4(terraza.matrixWorld);
+  for (const w of [-F + 0.3, -F / 2]) for (let u = 0.3; u <= LT; u += (LT - 0.6) / 9) {
+    const p = enMundo(u, w);
+    const fondo = terreno.alturaEn(p.x, p.z) - yT;
+    if (fondo < -0.6) obra.push(caja(0.35, -fondo, 0.35, u, fondo / 2 - 0.3, w));
   }
-  // Barandilla del borde y de los extremos: pasamanos, barrotes y malla
+  // Barandilla del borde y de los extremos: pasamanos, barrotes y postes. Por la placita queda la entrada
   const barandilla = (u0, w0, u1, w1) => {
     const l = Math.hypot(u1 - u0, w1 - w0);
     const ang = Math.atan2(-(w1 - w0), u1 - u0);
     const pon = (g) => g.rotateY(ang).translate(u0, 0, w0);
     hierro.push(pon(caja(l, 0.05, 0.05, l / 2, 1.0, 0)), pon(caja(l, 0.04, 0.04, l / 2, 0.1, 0)));
-    for (let t = 0.05; t <= l; t += 0.11) hierro.push(pon(caja(0.016, 0.9, 0.016, t, 0.55, 0)));
+    for (let t = 0.05; t <= l; t += 0.14) hierro.push(pon(caja(0.016, 0.9, 0.016, t, 0.55, 0)));
     for (let t = 0; t <= l; t += 2) hierro.push(pon(caja(0.06, 1.05, 0.06, t, 0.52, 0)));
   };
-  barandilla(0, -F, LT, -F);
-  barandilla(0, 0, 0, -F);
-  barandilla(LT, 0, LT, -F);
-  // Pérgola: postes en el borde y lona oscura a 3,2 m
-  for (let u = 0.2; u <= LT; u += 4.2) hierro.push(caja(0.09, 3.2, 0.09, u, 1.6, -F + 0.15));
-  hierro.push(caja(LT, 0.12, 0.12, LT / 2, 3.2, -F + 0.15), caja(LT, 0.12, 0.12, LT / 2, 3.2, -0.1));
-  for (let u = 0.2; u <= LT; u += 2.1) hierro.push(caja(0.08, 0.08, F, u, 3.2, -F / 2));
-  terraza.add(new THREE.Mesh(mergeGeometries([losa, ...pilares]), matSuelo));
+  const vallas = [[0, -F, LT, -F], [0, -3, 0, -F], [LT, 0, LT, -F]];
+  for (const v of vallas) barandilla(...v);
+  // Toldo: postes a los dos lados, largueros y la lona, que cae hacia el canal
+  const { u: [a0T, a1T], w: [w0T, w1T], alto: [h0, h1] } = datos.toldo;
+  const cae = Math.atan2(h0 - h1, w1T - w0T);
+  const enToldo = (g) => g.rotateX(-cae).translate((a0T + a1T) / 2, (h0 + h1) / 2, -(w0T + w1T) / 2);
+  const fondoLona = Math.hypot(w1T - w0T, h0 - h1);
+  const vanos = 7;
+  for (let k = 0; k <= vanos; k++) {
+    const u = a0T + 0.05 + (k * (a1T - a0T - 0.1)) / vanos;
+    hierro.push(caja(0.09, h0, 0.09, u, h0 / 2, -w0T), caja(0.09, h1, 0.09, u, h1 / 2, -w1T),
+      enToldo(caja(0.08, 0.1, fondoLona, u - (a0T + a1T) / 2, -0.07, 0)));
+  }
+  for (const [w, h] of [[w0T, h0], [w1T, h1]]) hierro.push(caja(a1T - a0T, 0.12, 0.1, (a0T + a1T) / 2, h - 0.08, -w));
+  terraza.add(new THREE.Mesh(baldosa, matSuelo));
+  terraza.add(new THREE.Mesh(mergeGeometries(obra), new THREE.MeshStandardMaterial({ color: 0xcfcac0, roughness: 0.9 })));
   terraza.add(new THREE.Mesh(mergeGeometries(hierro), matHierro));
-  const lona = new THREE.Mesh(new THREE.PlaneGeometry(LT, F).rotateX(-Math.PI / 2).translate(LT / 2, 3.28, -F / 2), matLona);
-  terraza.add(lona);
+  terraza.add(new THREE.Mesh(enToldo(new THREE.PlaneGeometry(a1T - a0T, fondoLona).rotateX(-Math.PI / 2)), matLona));
   sombras(terraza);
+  if (fisica?.mundo) {
+    // Se puede andar por ella: el suelo y las barandillas
+    const { RAPIER, mundo } = fisica;
+    const q = terraza.getWorldQuaternion(new THREE.Quaternion());
+    const solido = (sx, sy, sz, u, y, w) => {
+      const p = enMundo(u, w, y);
+      const c = mundo.createCollider(RAPIER.ColliderDesc.cuboid(sx / 2, sy / 2, sz / 2).setTranslation(p.x, p.y, p.z).setRotation(q));
+      registraEstatico(fisica, c, p.x, p.z, Math.hypot(sx, sz) / 2);
+    };
+    solido(LT, 0.3, F, LT / 2, -0.15, -F / 2);
+    for (const [u0, w0, u1, w1] of vallas) solido(Math.abs(u1 - u0) + 0.1, 1.05, Math.abs(w1 - w0) + 0.1, (u0 + u1) / 2, 0.52, (w0 + w1) / 2);
+  }
   return raiz;
 }
 
@@ -920,16 +939,40 @@ function creaRotuloNovedades(d) {
   return malla;
 }
 
+// Rótulos de letras sueltas pegados a su fachada: un lienzo, una línea por rótulo, y una sola malla
+function creaRotulosFachada(rotulos) {
+  const [W, H] = [1024, 96];
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H * rotulos.length;
+  const g = c.getContext('2d');
+  g.font = "700 74px 'Century Gothic', 'Futura', 'Segoe UI', sans-serif";
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const planos = rotulos.map((r, k) => {
+    g.fillStyle = r.color;
+    g.fillText(r.texto, W / 2, (k + 0.5) * H, W - 20);
+    const largo = Math.min(g.measureText(r.texto).width + 20, W);
+    const p = new THREE.PlaneGeometry(r.ancho, (r.ancho * H) / largo);
+    const { uv } = p.attributes;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + ((uv.getX(i) - 0.5) * largo) / W, 1 - (k + 1 - uv.getY(i)) / rotulos.length);
+    return p.rotateY(Math.atan2(r.normal[0], r.normal[1])).translate(r.x + r.normal[0] * 0.04, r.y, r.z + r.normal[1] * 0.04);
+  });
+  const malla = new THREE.Mesh(mergeGeometries(planos),
+    new THREE.MeshStandardMaterial({ map: texturaDeLienzo(c, { anisotropia: 8 }), alphaTest: 0.4, roughness: 0.7 }));
+  malla.name = 'rotulos_fachada';
+  return malla;
+}
+
 export function creaSingulares(terreno, fisica) {
   const raiz = new THREE.Group();
   raiz.name = 'singulares';
   raiz.add(creaCampanario(SINGULARES.campanario, terreno, fisica));
   raiz.add(creaPlazaCampanario(SINGULARES.campanario, terreno, fisica));
   raiz.add(creaPino(SINGULARES.pino, terreno, fisica));
-  raiz.add(creaSalaCultura(SINGULARES.salaCultura, terreno));
+  raiz.add(creaSalaCultura(SINGULARES.salaCultura, terreno, fisica));
   raiz.add(creaIglesiaRomanica(SINGULARES.romanica, fisica));
   raiz.add(creaPiezasCurvas(SINGULARES.curvas));
   raiz.add(creaRotuloNovedades(SINGULARES.rotuloNovedades));
+  raiz.add(creaRotulosFachada(SINGULARES.rotulosFachada));
   raiz.add(creaIslote(SINGULARES.islote, terreno, fisica));
   return raiz;
 }
@@ -948,5 +991,7 @@ export function sinMurosSustituidos(datos) {
 // modeladas a mano (en San Isidro, casas.js pone los árboles de bola de las fotos)
 export function sinArbolesSustituidos(datos) {
   const { x, z } = SINGULARES.pino;
-  return { ...datos, arboles: datos.arboles.filter(([ax, az]) => Math.hypot(ax - x, az - z) > 3 && !enZonaCasas(ax, az)) };
+  const toldo = SINGULARES.salaCultura.arbolesDeToldo;
+  return { ...datos, arboles: datos.arboles.filter(([ax, az]) => Math.hypot(ax - x, az - z) > 3 && !enZonaCasas(ax, az)
+    && !toldo.some(([tx, tz]) => Math.hypot(ax - tx, az - tz) < 0.1)) };
 }

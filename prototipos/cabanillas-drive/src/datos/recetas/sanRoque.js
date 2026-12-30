@@ -1,7 +1,25 @@
 // San Roque (PLAN_FACHADAS, fase 5), con las otras caras de sus casas. De la hoja, sin medir (nivel B).
-import { casa, dentada, franja, pano, porche, terraza, volado } from './atajos.js';
+import { casa, dentada, enSitio, franja, pano, porche, terraza, volado } from './atajos.js';
+
+const NEGRA = 'ventana:negra+marco=negra';
+const FILA_BIBLIO = (alza) => (x, ancho) => [x, ancho, `${NEGRA}+*1.4+alza=${alza}+hojas=3+bajada=0.45`];
+const [ARRIBA, ABAJO] = [FILA_BIBLIO(0.9), FILA_BIBLIO(1)];
+const BIBLIOTECA = { co: 3.6, al: '#c4c1b8 0.6' };
 
 export const SAN_ROQUE = {
+  // ---------------------------------------------------------------- 26: Club de Jubilados y Biblioteca Pública
+  // De la descripción de la hoja: dos filas de ventanas anchas de persiana negra y el portal de la biblioteca junto
+  // al cilindro de pavés (singulares.js, «curvas»; rótulos, en «rotulosFachada»). El reparto a lo largo es
+  // aproximado, y el costado a la placita, a ojo. La cara a la terraza sigue lisa: no hay imágenes
+  7: casa(2, 'ladrillo #e3d2ae', {
+    4: [
+      enSitio(26.4, [ARRIBA(1.2, 2.6), ARRIBA(5, 2.6), ARRIBA(8.7, 2.6), ARRIBA(12, 2.4), ARRIBA(17.4, 2.4), ARRIBA(20.6, 2.2), ARRIBA(23.5, 2)]),
+      enSitio(26.4, [ABAJO(1.2, 2.6), ABAJO(5, 2.6), [9.2, 1.6, `${NEGRA}+*2.4+alza=0+bajada=0`], ABAJO(12, 2.4), [17.5, 1.8, `${NEGRA}+*2.4+alza=0+bajada=0`], ABAJO(20.6, 2.2), ABAJO(23.5, 2)]),
+      BIBLIOTECA,
+    ],
+    5: [enSitio(9.47, [ARRIBA(3.4, 2.2), ARRIBA(6.7, 2)]), enSitio(9.47, [ABAJO(3.4, 2.2), ABAJO(6.7, 2)]), { co: 3.6 }],
+    3: BIBLIOTECA, 2: BIBLIOTECA,
+  }, 'bloque #ebe8e0'),
   // ---------------------------------------------------------------- acera sur (pares)
   136: casa(2, 'E@crema', { 2: ['v+2.4+hojas=3 | b', 'v+reja | pm | v+reja', { co: 3.2, z: 'E@gris 0.8', ci: '@crema 0.35', c: [volado(0.04, 0.55, 3.2, 5.8, 'E@blanco')] }], 4: ['b', 'v+reja', { z: 'E@gris 0.8', ci: '@crema 0.35' }] }),
   36: casa(2, 'enfoscado #a3b0ba', { 7: ['b | vr', 'v | pm | v', { p: [pano(0.1, 0.35, 0, 1.4, 'E@claro'), pano(0.7, 0.9, 2.2, 3.2, 'E@claro')] }] }),

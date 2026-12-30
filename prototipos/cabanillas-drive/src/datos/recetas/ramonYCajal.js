@@ -1,5 +1,15 @@
 // Ramón y Cajal (PLAN_FACHADAS, fase 5), con las otras caras de sus casas. De la hoja de fachadas, sin medir (nivel B).
-import { casa, dentada, franja, pano, porche, terraza, volado } from './atajos.js';
+import { casa, dentada, enSitio, franja, pano, porche, terraza, volado } from './atajos.js';
+
+const TORRE_RC4 = 'enfoscado #cfc7b8';
+// Peluquería Isabel: revoco arena, recercados grises, zócalo y cornisas blancas, y las ventanas de esquina del segundo
+const REVOCO = 'enfoscado #dcbb8a';
+const RECERCADO = 'enfoscado #c9c3b6';
+const V3 = 'v+*1.3+alza=0.6+bajada=0';
+const ISABEL = { co: 3.3, z: 'E@blanco 0.95', al: '#e9e5da 0.55' };
+const CORNISAS = [volado(0, 1, 3.1, 3.45, 'E@blanco', -0.22), volado(0, 1, 6.15, 6.5, 'E@blanco', -0.18)];
+const ESQUINA = (largo, derecha) => [[0, 1.15, 7, 8.72, RECERCADO], [0, 0.24, 7.1, 8.6, 'E@blanco']].map(([a, b, y0, y1, mat]) => (derecha
+  ? pano(1 - b / largo, 1, y0, y1, mat) : pano(a / largo, b / largo, y0, y1, mat)));
 
 export const RAMON_Y_CAJAL = {
   // ---------------------------------------------------------------- acera norte (impares)
@@ -125,12 +135,45 @@ export const RAMON_Y_CAJAL = {
   57: casa(2, 'E@blanco', { 4: ['vv x2', 'garaje:grisOscuro+3+chapa'], 2: ['balcon:blanca+1.1+baranda=barrotes-roja', null, { m: 'R@blanco', z: 'E@granate 0.8', ci: '@granate 0.25' }], 6: [null, 'v+reja', { m: 'R@blanco', z: 'E@granate 0.8', ci: '@granate 0.25' }] }),
   80: casa(2, 'E@melocoton', { 1: [null, '_:1 | gg | _:2', { p: [pano(0.15, 0.28, 3.4, 4.5, 'E@rosado'), pano(0.65, 0.78, 3.4, 4.5, 'E@rosado')] }], 7: { m: 'E@ocre', p: [pano(0.2, 0.5, 0.4, 2.2, 'E@beige')] } }),
   283: casa(2, 'E@blanco', { 5: ['vr x2', 'vr | puerta:granate+1.1', { z: 'P@roca 0.8' }], 0: { z: 'P@roca 0.8' } }),
-  // 4: ladrillo rojo con torre de hormigón, esquina con Bardenas Reales
+  // 4: ladrillo rojo con portón de madera y logia, la entrada metida y la torre de tres plantas en la esquina con
+  // Bardenas Reales. De la foto de Rubén (pizarra «Calles»), ajustada a la planta del Catastro
   218: casa(2, 'L@rojo', {
-    3: ['vg+0.5*1.6+alza=0.6 x5', 'gt | vg+0.5*1.4+alza=0.8 x3', { r: 'recto 0.4' }], 1: ['vg+0.8', 'pn', { m: 'E@claro' }], 2: ['vd', null, { m: 'E@claro' }], 0: ['vg+1.4', null, { c: [terraza(0.1, 0.9, 3.2, 4.9)] }],
+    3: [
+      enSitio(8.22, [[2.75, 0.55, 'vd+*1.6+alza=0.45'], [3.4, 0.55, 'vd+*1.6+alza=0.45'], [4.45, 0.55, 'vd+*1.6+alza=0.45'], [5.1, 0.55, 'vd+*1.6+alza=0.45'], [6.55, 0.4, 'vd+*1.5+alza=0.55'], [7.1, 0.4, 'vd+*1.5+alza=0.55']]),
+      enSitio(8.22, [[0.3, 2.2, 'gt'], [2.75, 0.55, 'vd+*1.25+alza=1'], [3.4, 0.55, 'vd+*1.25+alza=1'], [4.45, 0.55, 'vd+*1.25+alza=1'], [5.1, 0.55, 'vd+*1.25+alza=1'], [6.35, 0.9, 'puerta:blanca+nicho=1+margen=0.35']]),
+      { co: 3.2, z: 'E@gris 0.35', c: [{ ...terraza(0.03, 0.29, 3.3, 5.4), fondo: 1.4 }] },
+    ],
+    1: ['vd+0.55*1.4+alza=0.5 x3', 'vd+2*1.4+alza=0.9+hojas=3', { plantas: 3, atico: '_:0.6 | vd+0.75*1.4+alza=0.5', m: TORRE_RC4, z: 'E@gris 0.55', r: 'recto 0.5' }],
+    0: ['vd+0.8*1.4+alza=0.5 | _:3.6', 'vd+0.8*1.4+alza=0.9 | _:3.6', { plantas: 3, m: TORRE_RC4, z: 'E@gris 0.55' }],
+    2: { m: 'L@rojo' },
   }, 'E@claro'),
   // Encalada, esquina con Bardenas; por delante, 3 de San Roque
   25: casa(2, 'C@cal', { 7: ['vv x2', 'pg'], 1: ['vv x2', null], 0: {}, 2: {}, 5: ['v+cerco=blanca x2', 'v+cerco=blanca | p+cerco=blanca | v+cerco=blanca', { m: 'E@melocoton' }] }),
+  // Peluquería Isabel: la casa suelta entre la NA-126 y San Roque. De dos fotos de Rubén (2026-12-20): el frente
+  // al oeste y el lado de San Roque. La cara de la NA-126 no se ve en ellas: solo lleva lo que da la vuelta (zócalo,
+  // cornisas y la ventana de la esquina) y unas ventanas a ojo
+  126: casa(3, REVOCO, {
+    4: [
+      enSitio(4.83, [[1.1, 2.5, 'b+*2.15+alza=0.2+hojas=4+bajada=0+vuelo=0.45']]),
+      enSitio(4.83, [[1.4, 0.42, 'v+*2.25+alza=0.3+hojas=1+bajada=0'], [1.95, 1.25, 'v+*1.6+alza=0.95+hojas=1+bajada=0']]),
+      { atico: enSitio(4.83, [[0.32, 0.62, V3], [3.9, 0.62, V3]]), ...ISABEL,
+        p: [pano(0.22, 0.735, 0, 3.05, RECERCADO), pano(0.29, 0.66, 0, 0.95, 'E@blanco'), pano(0.17, 0.8, 3.3, 5.95, RECERCADO), ...ESQUINA(4.84, 0), ...ESQUINA(4.84, 1)],
+        c: [...CORNISAS, volado(0.28, 0.67, 0, 0.3, 'E@claro', -0.25)] },
+    ],
+    3: [
+      enSitio(10.1, [[4.4, 0.85, 'v+*2+alza=0.3+hojas=1+bajada=0'], [6.4, 0.85, 'v+*2+alza=0.3+hojas=1+bajada=0']]),
+      enSitio(10.1, [[1, 0.85, 'v+*1.6+alza=1+hojas=1+bajada=0'], [2.5, 0.85, 'v+*1.6+alza=1+hojas=1+bajada=0'], [4.75, 1, 'puerta:blanca+*2.4'], [6.75, 1, 'v+*1.6+alza=1+hojas=1+bajada=0']]),
+      { atico: enSitio(10.1, [[0.32, 0.62, V3], [4.1, 0.8, 'v+*1.1+alza=0.8+hojas=1+bajada=0'], [6.4, 0.85, 'b+*2+hojas=1+bajada=0+vuelo=0.45']]), ...ISABEL,
+        p: ESQUINA(10.1, 0), c: CORNISAS },
+    ],
+    5: [
+      enSitio(6.18, [[1, 0.85, 'v+*1.4+alza=0.8+bajada=0'], [3.4, 0.85, 'v+*1.4+alza=0.8+bajada=0']]),
+      enSitio(6.18, [[1, 0.85, 'v+*1.6+alza=1+hojas=1+bajada=0'], [3.4, 0.85, 'v+*1.6+alza=1+hojas=1+bajada=0']]),
+      { atico: enSitio(6.18, [[1.6, 0.8, 'v+*1.1+alza=0.8+hojas=1+bajada=0'], [5.24, 0.62, V3]]), ...ISABEL, p: ESQUINA(6.18, 1), c: CORNISAS },
+    ],
+    9: ['v+0.9*1.4+alza=0.8+bajada=0 x3', 'v+0.9*1.4+alza=1+bajada=0 x3', { atico: 'v+0.9*1.2+alza=0.7+bajada=0 x3', ...ISABEL, c: CORNISAS }],
+    11: { ...ISABEL, c: CORNISAS },
+  }),
   // Trasera crema; por delante, 1 de San Roque
   110: casa(2, 'E@crema', {
     0: ['v+cerco=@granate x2', 'v+cerco=@granate', { z: 'E@granate 0.7' }], 4: ['v+cerco=@granate', 'pg+cerco=@granate', { z: 'E@granate 0.7' }],
