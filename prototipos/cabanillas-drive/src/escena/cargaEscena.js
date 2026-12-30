@@ -50,7 +50,8 @@ export async function cargaEscena(renderer, ruta, { terrenoSinLuz, alProgresar, 
   // Versión lejana del terreno (tools/terreno_lejos.mjs): los mismos vértices con menos triángulos
   const lejanos = new Map();
   gltf.scene.traverse((o) => { if (o.isMesh && o.name.startsWith('lejos_')) lejanos.set(o.name.slice(6), o); });
-  for (const o of lejanos.values()) o.removeFromParent();
-  for (const m of terreno) trocea(m, 'terreno', { indiceLejos: lejanos.get(m.name)?.geometry.index.array ?? null });
-  return { raiz: gltf.scene, terreno, edificios };
+  for (const [nombre, o] of lejanos) { o.removeFromParent(); lejanos.set(nombre, o.geometry.index.array); }
+  // Las celdas, cuando la malla ya no vaya a cambiar (mundo.js)
+  const troceaTerreno = () => { for (const m of terreno) trocea(m, 'terreno', { indiceLejos: lejanos.get(m.name) ?? null }); };
+  return { raiz: gltf.scene, terreno, edificios, lejanos, troceaTerreno };
 }

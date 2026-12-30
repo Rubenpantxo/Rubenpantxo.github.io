@@ -7,6 +7,7 @@
 // (asfalto procedural, suelo.js) y una colisión convexa para que el coche lo note.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { bajoTablero, hayAgua } from '../datos/cauce.js';
 import { registraEstatico } from '../fisica/fisica.js';
 import { trocea } from './celdas.js';
 
@@ -224,6 +225,7 @@ function liston(puntos, terreno, altoAcera) {
       const p = (f) => [x0 + (x1 - x0) * f, z0 + (z1 - z0) * f];
       const [ax, az] = p(k / n);
       const [bx, bz] = p((k + 1) / n);
+      if ([[ax, az], [(ax + bx) / 2, (az + bz) / 2], [bx, bz]].some(([x, z]) => hayAgua(x, z) || bajoTablero(x, z))) continue;
       const ya = terreno.alturaEn(ax, az);
       const yb = terreno.alturaEn(bx, bz);
       const ha = h0 + (h1 - h0) * (k / n);
