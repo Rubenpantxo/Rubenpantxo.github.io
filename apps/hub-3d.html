@@ -329,6 +329,14 @@
         color: '#a855f7',
         comingSoon: false
       },
+      kuadros: {
+        id: 'kuadros',
+        name: 'KUADROS',
+        subtitle: 'Galería 3D de fotografía',
+        url: 'kuadros/',
+        color: '#dba768',
+        comingSoon: false
+      },
       'pantxiko-notes': {
         id: 'pantxiko-notes',
         name: 'PANTXIKO NOTES',
@@ -1825,6 +1833,41 @@
       hoverScale: 1.055,
       camPos: new THREE.Vector3(-2.35, 2.36, -0.35),
       camTarget: new THREE.Vector3(-2.68, 2.34, -2.18)
+    });
+
+    // -------------------------------------------------------------------------
+    // A2. FOTOS ENMARCADAS (Pared trasera, entre la balda y la estantería) -> KUADROS
+    // -------------------------------------------------------------------------
+    const kuadrosGroup = new THREE.Group();
+    kuadrosGroup.position.set(1.0, 2.36, -2.18);
+    const kuadrosFrameMat = new THREE.MeshStandardMaterial({ color: '#a8743f', roughness: 0.55 });
+    const kuadrosPaperMat = new THREE.MeshStandardMaterial({ color: '#f4f0e8', roughness: 0.9 });
+    const kuadrosLoader = new THREE.TextureLoader();
+    // [archivo, ancho, alto, x, y]
+    [
+      ['torre-y-luna', 0.36, 0.48, 0, 0.12],
+      ['nubes-doradas-y-antena', 0.30, 0.30, 0, -0.38]
+    ].forEach(([archivo, w, h, x, y]) => {
+      const marco = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, h + 0.1, 0.04), kuadrosFrameMat);
+      marco.position.set(x, y, 0);
+      const papel = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.06, h + 0.06), kuadrosPaperMat);
+      papel.position.set(x, y, 0.022);
+      const textura = kuadrosLoader.load(`kuadros/images/mini/${archivo}.webp`);
+      textura.colorSpace = THREE.SRGBColorSpace;
+      const foto = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: textura, roughness: 0.6 }));
+      foto.position.set(x, y, 0.024);
+      kuadrosGroup.add(marco, papel, foto);
+    });
+    enableShadows(kuadrosGroup);
+    scene.add(kuadrosGroup);
+
+    registerInteractive({
+      appId: 'kuadros',
+      group: kuadrosGroup,
+      hoverOffset: new THREE.Vector3(0, 0.02, 0.045),
+      hoverScale: 1.055,
+      camPos: new THREE.Vector3(1.0, 2.35, 0.1),
+      camTarget: new THREE.Vector3(1.0, 2.3, -2.18)
     });
 
     // -------------------------------------------------------------------------

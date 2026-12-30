@@ -43,6 +43,7 @@ Hub estático que reúne aplicaciones, juegos y enlaces propios.
 │   ├── biblioteca/         # (no listada, noindex) Fuente: biblioteca.jsx → npm run build
 │   ├── conversor-rueda.html  # Rueda: conversor de archivos
 │   ├── escenas/            # Control de cámara: blocking 3D + generador de prompts
+│   ├── kuadros/            # Galería 3D de fotografía (cómo añadir fotos: su README)
 │   ├── format-explorer.html  # Format Explorer (?app=eco: Ecosistema IA; ?escritorio: escritorio clásico)
 │   ├── instagram-downloader/   # (no listada, noindex) server.js local + pruebas/ (npm test)
 │   └── pantxiko-notes.html # Notas con dictado, copia de seguridad y máquina de escribir (.txt)
