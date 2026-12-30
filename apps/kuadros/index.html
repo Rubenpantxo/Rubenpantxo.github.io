@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es" data-app="kuadros">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b1c20">
+<meta name="description" content="Kuadros: galería 3D con las fotografías de FOTOPANTX. Gira la esfera, busca por tema y abre cada foto en grande.">
+<title>Kuadros · Galería 3D de fotografía</title>
+<link rel="canonical" href="https://rubenpantxo.com/apps/kuadros/">
+<link rel="manifest" href="kuadros.webmanifest">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../img/apps/kuadros-192.png">
+<script src="../../js/consentimiento.js"></script>
+<script src="../../js/app.js"></script>
+<link rel="stylesheet" href="../../CSS/fuentes/fuentes.css">
+<link rel="stylesheet" href="kuadros.css">
+</head>
+<body>
+
+<header class="cabecera">
+  <a class="volver" href="../../" aria-label="Volver a rubenpantxo.com">←</a>
+  <div>
+    <h1>Kuadros</h1>
+    <p>Fotografías de FOTOPANTX</p>
+  </div>
+  <button type="button" id="btn-lista" aria-expanded="false" aria-controls="lista">Lista</button>
+</header>
+
+<main id="escena" aria-label="Galería 3D. Arrastra para girar; también puedes usar el botón Lista."></main>
+
+<div id="rotulo" class="rotulo" aria-hidden="true"></div>
+
+<aside id="lista" class="lista" aria-label="Lista de fotografías" hidden></aside>
+
+<footer class="mandos">
+  <form id="buscador" role="search">
+    <input id="busqueda" type="search" placeholder="Buscar: luna, muralla, insecto…" aria-label="Buscar fotografías" autocomplete="off" enterkeyhint="search">
+    <output id="resultado" for="busqueda"></output>
+  </form>
+  <div class="vistas" role="group" aria-label="Vista">
+    <button type="button" data-vista="esfera" aria-pressed="true">Esfera</button>
+    <button type="button" data-vista="mural" aria-pressed="false">Mural</button>
+    <button type="button" id="btn-rayos" aria-pressed="false" title="Muestra el título de cada foto en lugar de la imagen">Rayos X</button>
+  </div>
+</footer>
+
+<dialog id="visor" class="visor" aria-labelledby="visor-titulo">
+  <button type="button" class="visor-cerrar" data-ir="cerrar" aria-label="Cerrar">×</button>
+  <button type="button" class="visor-lado" data-ir="-1" aria-label="Foto anterior">‹</button>
+  <figure>
+    <img id="visor-img" alt="">
+    <figcaption>
+      <strong id="visor-titulo"></strong>
+      <span id="visor-datos"></span>
+    </figcaption>
+  </figure>
+  <button type="button" class="visor-lado" data-ir="1" aria-label="Foto siguiente">›</button>
+</dialog>
+
+<noscript><p class="aviso">Kuadros necesita JavaScript para mostrar la galería.</p></noscript>
+<script type="module" src="kuadros.js"></script>
+</body>
+</html>
