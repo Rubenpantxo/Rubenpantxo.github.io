@@ -14,7 +14,8 @@ import { materialAgua } from './agua.js';
 const HORMIGON = 0xa9a498;
 const ACERO = 0x7d8488;
 const BAJO_AGUA_M = 0.25;     // las paredes siguen por debajo de la lámina
-const LARGO_M = 3;            // arista más larga junto al agua, para que el corte siga la orilla
+const LARGO_M = 6;            // arista más larga que cruza la orilla, para que el corte la siga en las curvas
+const MUESTRAS = 8;           // puntos en los que se mira si una arista cruza el agua
 const LARGO_PUENTE_M = 1.2;
 const VUELTAS = 6;
 
@@ -63,14 +64,26 @@ function recortaMalla(malla, indices) {
     else if (bc < 0) salida.push([a, ab, ca], [ab, b, c], [ab, c, ca]);
     else salida.push([b, bc, ab], [bc, c, a], [bc, a, ab]);
   };
+  // Veces que la arista pasa de tierra a agua o al revés
+  const cruces = (p, q) => {
+    let n = 0; let antes = bordeDelHueco(p[0], p[2]) < 0;
+    for (let k = 1; k <= MUESTRAS; k++) {
+      const t = k / MUESTRAS;
+      const ahora = bordeDelHueco(p[0] + (q[0] - p[0]) * t, p[2] + (q[2] - p[2]) * t) < 0;
+      if (ahora !== antes) n++;
+      antes = ahora;
+    }
+    return n;
+  };
   const largas = (a, b) => {
     const p = en(a); const q = en(b);
     const l = Math.hypot(p[0] - q[0], p[2] - q[2]);
     if (l <= LARGO_PUENTE_M) return -1;
     const mx = (p[0] + q[0]) / 2; const mz = (p[2] + q[2]) / 2;
-    const tope = [[p[0], p[2]], [mx, mz], [q[0], q[2]]].some(([x, z]) => bajoTablero(x, z, 2)) ? LARGO_PUENTE_M : LARGO_M;
-    if (l <= tope) return -1;
-    if (tope === LARGO_M && Math.min(Math.abs(borde(a)), Math.abs(borde(b)), Math.abs(bordeDelHueco(mx, mz))) > l) return -1;
+    if ([[p[0], p[2]], [mx, mz], [q[0], q[2]]].some(([x, z]) => bajoTablero(x, z, 1))) return parte(a, b, 0.5);
+    // Lejos de los puentes solo se parte la que cruza la orilla: si es larga, o si la cruza más de una vez
+    const n = cruces(p, q);
+    if (n < 2 && !(n && l > LARGO_M)) return -1;
     return parte(a, b, 0.5);
   };
   const enElBorde = new Set();
@@ -107,10 +120,10 @@ function recortaMalla(malla, indices) {
     }
     const cortados = [];
     for (const [a, b, c] of dudosos) {
-      const cruces = [cruza(a, b), cruza(b, c), cruza(c, a)];
-      reparte(cortados, [a, b, c], cruces);
+      const partes = [cruza(a, b), cruza(b, c), cruza(c, a)];
+      reparte(cortados, [a, b, c], partes);
       dudosos.nuevos = dudosos.nuevos ?? [];
-      dudosos.nuevos.push(...cruces.filter((i) => i >= 0));
+      dudosos.nuevos.push(...partes.filter((i) => i >= 0));
     }
     for (const i of dudosos.nuevos ?? []) enElBorde.add(i);
     const dentro = (t) => {
