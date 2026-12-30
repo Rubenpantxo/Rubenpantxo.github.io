@@ -18,7 +18,8 @@ import { creaHud } from '../hud/hud.js';
 import { creaCarteles } from '../escena/carteles.js';
 import { cargaMuros, creaMuros } from '../escena/muros.js';
 import { cargaElementos, creaElementos } from '../escena/elementos.js';
-import { avanzaAgua, creaCanal } from '../escena/agua.js';
+import { avanzaAgua } from '../escena/agua.js';
+import { creaCanal } from '../escena/canal.js';
 import { cargaMarcas, creaMarcas } from '../escena/marcas.js';
 import { cargaAceras, creaAceras } from '../escena/aceras.js';
 import { cargaFarolas, creaFarolas } from '../escena/farolas.js';
@@ -106,7 +107,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     terreno: mundo.terreno, fisica, calles: geoCalles, edificios: mundo.geoEdificios, muros: datosMuros,
   });
   escena.add(elementos.raiz);
-  const canal = creaCanal(await cargaGeoJSON(ESCENA.rutaAgua).catch(() => null), mundo.terreno);
+  const { raiz: canal, obra: obraCanal } = creaCanal(mundo.cortesCanal, fisica);
   escena.add(canal);
   hierba.ponExclusion(canal.userData.bajoAgua);
   const aceras = creaAceras(mallaAceras, mundo.terreno, fisica);
@@ -126,7 +127,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
     { raiz: casas, tipo: tipoCasas }, { raiz: singulares, tipo: (m) => opaca(m.userData.detalle ? 'detalleSingulares' : 'singulares')(m) },
     { raiz: elementos.raiz, tipo: opaca('mobiliario') }, { raiz: farolas.raiz, tipo: opaca('farolas') },
     { raiz: marcas.raiz, tipo: (m) => (m.name === 'bordillos' ? 'bordillos' : null) },
-    { raiz: aceras.raiz, tipo: () => 'aceras' },
+    { raiz: aceras.raiz, tipo: () => 'aceras' }, { raiz: obraCanal, tipo: () => 'singulares' },
     { raiz: muros.raiz, tipo: (m) => (m.name === 'muros_postes' ? 'postes' : null) },
   ]);
   escena.add(fijos.raiz);
@@ -598,7 +599,7 @@ export async function iniciaJuego({ renderer, escena, camara, ui, ciclo, render 
   function esSitioValido(x, z) {
     if (indiceTejados.techoEn(x, z) !== null) return false;
     const y = mundo.terreno.alturaEn(x, z);
-    if (canal.userData.bajoAgua?.(x, z, y + 0.3)) return false;
+    if (canal.userData.bajoAgua(x, z)) return false;
     return peaton.libre(x, z);
   }
   const zonaTactil = document.getElementById('tactil');

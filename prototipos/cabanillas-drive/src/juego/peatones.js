@@ -9,6 +9,7 @@
 //   su mezclador: «andar» al ritmo de su velocidad y «quieto» al pararse, y encima su manera de andar
 //   (andares.js). Los lejanos actualizan la animación con menos frecuencia. Aparecen y desaparecen donde
 //   no se les ve.
+import { hayAgua } from '../datos/cauce.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -178,7 +179,7 @@ export function creaPeatones({ calles, caminos, aceras = null, edificios, muros,
   // ¿Cabe alguien de pie en (x, z)? (con sitio para los hombros)
   const sinPared = (x, z, r = 0.35) => !(casas.dentro(x, z) || casas.dentro(x + r, z) || casas.dentro(x - r, z)
     || casas.dentro(x, z + r) || casas.dentro(x, z - r) || tapias.cerca(x, z, r + 0.1));
-  const estaLibre = (x, z) => sinPared(x, z) && !aparcadosEn(x, z).some((c) => cortaCoche(c, x, z, x, z, 0.25));
+  const estaLibre = (x, z) => !hayAgua(x, z, 0.4) && sinPared(x, z) && !aparcadosEn(x, z).some((c) => cortaCoche(c, x, z, x, z, 0.25));
   const red = creaRedPeatonal({ calles, caminos, aceras, pasos, estaLibre, conLosa: (x, z) => altoAcera(x, z) > 0, cercaDeCasas: (x, z) => casas.cerca(x, z, P.edificioCercaM) });
   const { aristas } = red;
   // Donde pueden aparecer, con más probabilidad en las largas

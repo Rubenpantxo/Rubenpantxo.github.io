@@ -10,6 +10,8 @@ import { aplicaDetalleSuelo, cargaDetalleSuelo } from './suelo.js';
 import { ponAlturas } from '../datos/correccionesFachada.js';
 import { EDIFICIOS_SUSTITUIDOS } from '../datos/singulares.js';
 import { corrigeTerreno } from '../datos/correccionesTerreno.js';
+import { corrigeCauce } from '../datos/cauce.js';
+import { recortaCauce } from './canal.js';
 import { leeBinario } from '../datos/binarioComprimido.js';
 
 // Tejados del LiDAR (tools/09_tejados.py): índice JSON + binario con vértices e índices
@@ -56,6 +58,10 @@ export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
   // Bultos del MDT que no existen: se aplanan antes de que nada se apoye en el terreno
   modelo.raiz.updateMatrixWorld(true);
   corrigeTerreno(terreno, modelo.terreno);
+  // El cauce del canal y sus puentes, que el MDT trae rellenos
+  corrigeCauce(terreno);
+  const cortesCanal = recortaCauce(modelo.terreno, modelo.lejanos);
+  modelo.troceaTerreno();
   aplicaDetalleSuelo(modelo.terreno, detalleSuelo);
   // Fuera los edificios del Catastro que sustituye un modelo singular o que no existen
   geoEdificios.features = geoEdificios.features.filter((f) => !EDIFICIOS_SUSTITUIDOS.has(f.properties.id));
@@ -79,5 +85,5 @@ export async function cargaMundo(renderer, ajustes, { alProgresar } = {}) {
   raiz.name = 'mundo';
   raiz.add(modelo.raiz, edificios.grupo);
   raiz.updateMatrixWorld(true);
-  return { raiz, terreno, mallasTerreno: modelo.terreno, edificios, geoEdificios, rejilla };
+  return { raiz, terreno, mallasTerreno: modelo.terreno, cortesCanal, edificios, geoEdificios, rejilla };
 }

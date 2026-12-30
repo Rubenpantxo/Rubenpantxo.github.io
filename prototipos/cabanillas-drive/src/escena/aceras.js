@@ -4,6 +4,7 @@
 // Con colisión, para que las ruedas suban a ella y no se hundan.
 import * as THREE from 'three';
 import { leeBinario } from '../datos/binarioComprimido.js';
+import { sinAceraEnPuente } from '../datos/cauce.js';
 import { ACERA } from '../config/escena.js';
 import { texturaDeLienzo } from './lienzos.js';
 
@@ -57,7 +58,10 @@ export function creaAceras(carga, terreno, fisica = null) {
   const n = meta.vertices;
   const crudo = new Int16Array(datos, 0, n * 5);
   const inicio = Math.ceil((n * 10) / 4) * 4;
-  const indice = meta.indice_bytes === 4 ? new Uint32Array(datos, inicio, meta.indices) : new Uint16Array(datos, inicio, meta.indices);
+  const entero = meta.indice_bytes === 4 ? new Uint32Array(datos, inicio, meta.indices) : new Uint16Array(datos, inicio, meta.indices);
+  // Fuera la que colgaba sobre el agua a los lados de un puente que no tiene acera
+  const sobra = (i) => sinAceraEnPuente(crudo[i * 5] / meta.escala_xz, crudo[i * 5 + 1] / meta.escala_xz);
+  const indice = entero.filter((_, k) => { const t = k - (k % 3); return !(sobra(entero[t]) || sobra(entero[t + 1]) || sobra(entero[t + 2])); });
   const pos = new Float32Array(n * 3);
   const uv = new Float32Array(n * 2);
   const largo = ACERA.juntaM * ACERA.losasPorTextura;
