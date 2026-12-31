@@ -60,12 +60,36 @@
     --sv-amber: #ffb648;
     --sv-mint: #4ce0b3;
     --sv-acc: var(--sv-violet);
+    --sv-sobre-acc: #fff;
     --sv-accent-soft: color-mix(in srgb, var(--sv-acc) 14%, var(--sv-surface));
     --sv-card-shadow: rgba(60, 45, 25, .32);
     --sv-wrap-shadow: 0 30px 80px rgba(60, 50, 30, .16);
     --sv-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     /* .content-section ya trae su transición: se repite para no pisarla */
     transition: opacity .5s ease .2s, transform .5s ease .2s, --sv-acc .7s ease;
+}
+
+/* ---------- Tema oscuro: el mismo negro editorial de la vitrina (servicios/kit/app.css) ---------- */
+#servicios[data-sv-tema="oscuro"] {
+    --sv-bg: #0a0a0c;
+    --sv-surface: #15171c;
+    --sv-surface-2: #1c1f26;
+    --sv-text: #f4f1ea;
+    --sv-muted: #9a9fac;
+    --sv-line: rgba(244, 241, 234, .1);
+    --sv-line-strong: rgba(244, 241, 234, .22);
+    --sv-stroke: rgba(244, 241, 234, .3);
+    --sv-violet: #a99dff;
+    --sv-acc: #e4ff4e;
+    --sv-sobre-acc: #0a0a0c;
+    --sv-boton: #e4ff4e;
+    --sv-card-shadow: rgba(0, 0, 0, .65);
+    --sv-wrap-shadow: none;
+    --sv-f-titulo: 'Space Grotesk', Inter, system-ui, sans-serif;
+    --sv-f-serif: 'Instrument Serif', Georgia, serif;
+    --sv-f-mono: 'JetBrains Mono', ui-monospace, monospace;
+    background-color: var(--sv-bg);
+    color-scheme: dark;
 }
 
 /* ============================================================
@@ -88,22 +112,63 @@
     box-shadow: var(--sv-wrap-shadow);
     transition: background-color .6s ease, color .6s ease, box-shadow .6s ease;
 }
-#servicios ::selection { background: var(--sv-acc); color: #fff; }
+#servicios ::selection { background: var(--sv-acc); color: var(--sv-sobre-acc); }
 
-/* ---------- Fondo WebGL (raymarching de metabolas) ---------- */
-.sv-gl {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%;
-    height: var(--sv-gl-h, 620px);
-    z-index: -1;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 1.4s ease;
-    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
-    mask-image: linear-gradient(to bottom, #000 62%, transparent);
+#servicios[data-sv-tema="oscuro"] .sv-wrap {
+    background-image:
+        linear-gradient(rgba(244, 241, 234, .03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244, 241, 234, .03) 1px, transparent 1px);
+    background-size: clamp(64px, 8vw, 112px) clamp(64px, 8vw, 112px);
+    border-radius: 0;
 }
-.sv-gl.is-ready { opacity: 1; }
+/* En la portada la sección va de borde a borde y arranca en la vitrina */
+#servicios.content-section { margin-inline: calc(50% - 50vw); }
+#servicios.content-section .sv-wrap {
+    --sv-borde: max(clamp(16px, 4vw, 48px), (100vw - 1360px) / 2);
+    padding: 0 var(--sv-borde) clamp(2.5rem, 5vw, 4rem);
+}
+#servicios.content-section .k-vitrina {
+    margin-inline: calc(-1 * var(--sv-borde));
+    padding-top: clamp(32px, 5vw, 72px);
+    border-top: 0;
+}
+
+/* El fondo de la vitrina nace del negro de la cabecera, sin corte */
+#servicios.content-section .k-vitrina::before {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 260px, rgba(0, 0, 0, .65) 55%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 260px, rgba(0, 0, 0, .65) 55%, transparent 100%);
+}
+
+#servicios[data-sv-tema="oscuro"] .sv-progress { background: var(--sv-boton); }
+
+/* Titulares, antetítulos y botones con las letras de la vitrina */
+#servicios[data-sv-tema="oscuro"] :is(.sv-title, .svc-titulo, .ent-titulo, .cfg-titulo, .sv-siguiente h3, .sv-contact-intro h2, .ent-sub, .svc-nombre, .svc-dlg-titulo, .svb-q, .sv-v-name) {
+    font-family: var(--sv-f-titulo);
+    font-weight: 600;
+}
+#servicios[data-sv-tema="oscuro"] :is(.sv-title, .ent-titulo, .cfg-titulo) em {
+    font-family: var(--sv-f-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -.01em;
+    color: var(--sv-boton);
+}
+#servicios[data-sv-tema="oscuro"] :is(.sv-eyebrow, .ent-mapa-ceja, .ent-auto-sello, .cfg-eyebrow, .hs-pregunta, .svc-meta, .svc-contador, .ent-crono-paso::before) {
+    font-family: var(--sv-f-mono);
+    font-weight: 500;
+}
+#servicios[data-sv-tema="oscuro"] :is(.sv-siguiente-cta, .sv-submit) {
+    background: var(--sv-boton);
+    color: var(--sv-sobre-acc);
+    box-shadow: none;
+}
+#servicios[data-sv-tema="oscuro"] :is(.cfg-cta, .svb-btn--main, .svb-ruta--main, .svb-flotante) { box-shadow: none; }
+#servicios[data-sv-tema="oscuro"] .cfg { --cfg-acc-fuerte: var(--cfg-acc); }
+#servicios[data-sv-tema="oscuro"] :is(.hs-tab[aria-pressed="true"], .svc-chip[aria-pressed="true"]) {
+    border-color: var(--sv-boton);
+    background: var(--sv-boton);
+    color: var(--sv-sobre-acc);
+}
 
 /* ---------- Barra de progreso de scroll ---------- */
 .sv-progress {
@@ -174,6 +239,7 @@ body.servicios-open #content-container { margin-top: 1rem; }
 }
 .sv-sistemas-link:hover .sv-sistemas-muestras > span { transform: translateY(-3px); }
 .sv-sistemas-link:hover .sv-sistemas-muestras > span:nth-child(2n) { transform: translateY(2px); }
+.sv-sistemas-link-wrap { margin-top: clamp(1.5rem, 3vw, 2.5rem); }
 .sv-sistemas-pie { display: flex; justify-content: center; margin: clamp(1.5rem, 3vw, 2.5rem) 0; }
 .sv-sistemas-pie .sv-sistemas-link { background: var(--sv-surface); }
 
@@ -897,8 +963,14 @@ body.servicios-open #content-container { margin-top: 1rem; }
 .sv-eyebrow { color: var(--sv-muted); font: 800 .72rem/1.3 Inter, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
 
 /* Página 2: alcance, precio y contacto solo después de ver los ejemplos. */
-body.sv-presupuesto-body { margin: 0; background: #f2f0eb; }
-body.sv-presupuesto-body[data-sv-tema="oscuro"] { background: #07070b; }
+body.sv-presupuesto-body { margin: 0; background: #f2f0eb; font-family: 'Inter', system-ui, sans-serif; }
+body.sv-presupuesto-body[data-sv-tema="oscuro"] {
+    /* El botón flotante del briefing cuelga de body, fuera de #servicios */
+    --sv-boton: #e4ff4e;
+    --sv-sobre-acc: #0a0a0c;
+    background: #0a0a0c;
+    color-scheme: dark;
+}
 #servicios.sv-presupuesto-page { min-height: 100vh; padding: clamp(12px, 3vw, 36px); }
 #servicios.sv-presupuesto-page .sv-wrap { max-width: 1320px; margin: 0 auto; min-height: calc(100vh - 2 * clamp(12px, 3vw, 36px)); }
 .sv-presupuesto-nav, .sv-presupuesto-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }

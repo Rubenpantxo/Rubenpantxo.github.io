@@ -58,20 +58,6 @@ const ICONOS = {
     herramientas: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M29 8a9 9 0 0 0-8.3 12.4L8.5 32.6a3.5 3.5 0 0 0 5 5l12.2-12.2A9 9 0 0 0 38 17l-5.6 5.6-5.3-1.7-1.7-5.3L31 10a9 9 0 0 0-2-2z"/></svg>'
 };
 
-const ILUSTRACIONES = {
-    'tienda-ropa': '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#321d2d"/><circle cx="285" cy="46" r="94" fill="#9d385d" opacity=".42"/><path d="M52 62h256M82 62v111m196-111v111" stroke="#e8b6c7" stroke-width="5" stroke-linecap="round"/><path d="M120 62v17m0 0-19 14 8 9 12-8 12 8 8-9-19-14m-19 23-7 44h52l-7-44" fill="#d95e88" stroke="#ffd8e5" stroke-width="3" stroke-linejoin="round"/><path d="M201 62v16m0 0-16 13 7 9 9-7 10 7 7-9-17-13m-16 29-8 41h48l-8-41" fill="#8a6dc4" stroke="#e4d8ff" stroke-width="3" stroke-linejoin="round"/><rect x="250" y="104" width="57" height="74" rx="7" fill="#fff0d9" transform="rotate(7 250 104)"/><circle cx="272" cy="111" r="4" fill="#321d2d"/><text x="280" y="137" text-anchor="middle" fill="#392635" font-size="10" font-weight="800">ALBA</text><text x="280" y="155" text-anchor="middle" fill="#bf3f6c" font-size="13" font-weight="900">29,90 €</text><rect x="40" y="30" width="107" height="25" rx="12" fill="#ff7ca3"/><text x="93" y="47" text-anchor="middle" fill="#351729" font-size="12" font-weight="800">NUEVA COLECCIÓN</text></svg>',
-    supermercado: '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#16342f"/><circle cx="294" cy="48" r="94" fill="#25836b" opacity=".38"/><path d="M45 160h268M57 77h246M57 116h246" stroke="#96c7b5" stroke-width="4" opacity=".7"/><path d="M69 48h82v28H69zm107 0h105v28H176zM69 87h94v28H69zm119 0h92v28h-92z" fill="#284c43" stroke="#6fae98" stroke-width="2"/><rect x="83" y="54" width="17" height="22" rx="4" fill="#f2bc4c"/><rect x="106" y="51" width="23" height="25" rx="8" fill="#eb6d57"/><path d="M198 69q7-20 15 0t15 0t15 0" fill="none" stroke="#f1d78a" stroke-width="5"/><path d="M84 101h19v14H84z" fill="#d05e48"/><circle cx="122" cy="105" r="9" fill="#84b95d"/><path d="M127 98q10-12 16-2" fill="none" stroke="#e1c75d" stroke-width="3"/><path d="M212 93h30v22h-30z" fill="#f1e7c8"/><path d="M216 98h22m-22 6h22m-22 6h16" stroke="#548477" stroke-width="2"/><path d="M142 174h75l-8 13h-59zM154 174l-9-39h77l-8 39" fill="none" stroke="#f0f3e8" stroke-width="5" stroke-linejoin="round"/><circle cx="157" cy="194" r="7" fill="#d6e0d8"/><circle cx="197" cy="194" r="7" fill="#d6e0d8"/><path d="M164 151h39" stroke="#f2bc4c" stroke-width="9" stroke-linecap="round"/><rect x="40" y="29" width="121" height="25" rx="12" fill="#4ce0b3"/><text x="100" y="46" text-anchor="middle" fill="#15302c" font-size="12" font-weight="800">COMPRA ONLINE</text></svg>',
-    industria: '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#172733"/><circle cx="284" cy="50" r="92" fill="#28536a" opacity=".58"/><path d="M42 170h270v25H42z" fill="#344b55"/><path d="M64 166V87h65v79M129 166v-45h61v45M190 166V71h73v95" fill="#253b46" stroke="#90c6d6" stroke-width="3"/><path d="M75 100h42M75 117h42M75 134h42M201 91h50M201 108h50" stroke="#6b8790" stroke-width="4"/><path d="M217 146h20v20h-20z" fill="#ffb648"/><path d="m275 88 17-17 17 17v24h-34z" fill="#5fb4ff"/><circle cx="292" cy="85" r="6" fill="#fff"/><path d="M287 85h10M292 80v10" stroke="#172733" stroke-width="2"/><rect x="45" y="38" width="88" height="25" rx="12" fill="#5fb4ff"/><text x="89" y="55" text-anchor="middle" fill="#10212a" font-size="12" font-weight="800">PIEZA · 3D</text></svg>',
-    'ajedrez-3d': '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#342719"/><circle cx="285" cy="52" r="94" fill="#8a6030" opacity=".4"/><g transform="translate(48 87) skewY(-12)"><path d="M0 18 123 0l82 38-122 24z" fill="#d6b77c"/><path d="m83 62 122-24v16L83 79z" fill="#75552e"/><path d="M0 18v15l83 46V62z" fill="#a57c43"/><path d="m41 12 41-6 28 13-41 7zM82 26l41-7 28 13-41 7zM41 39l41-7 28 13-41 7zM0 18l41-6 41 14-41 7z" fill="#f3e5c4" opacity=".9"/></g><path d="M252 158h59l-5 12h-49z" fill="#d6b77c"/><path d="M264 155c2-13 9-21 17-25-3-7-2-15 3-19 6-5 15 0 15 8 0 4-2 8-6 11 8 5 13 13 14 25z" fill="#f3e5c4" stroke="#fff1d2" stroke-width="2"/><circle cx="281" cy="107" r="13" fill="#d6b77c"/><rect x="45" y="37" width="91" height="25" rx="12" fill="#e0b860"/><text x="90" y="54" text-anchor="middle" fill="#302214" font-size="12" font-weight="800">10 NIVELES</text></svg>',
-    logistica: '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#171c35"/><path d="M0 162 95 120l75 27 81-66 109 40v104H0z" fill="#263250"/><path d="M25 168c49-46 72-18 113-49s64 5 101-26 71-15 98-47" fill="none" stroke="#a08cff" stroke-width="5" stroke-dasharray="8 8"/><circle cx="337" cy="46" r="12" fill="#ffb648"/><circle cx="25" cy="168" r="9" fill="#4ce0b3"/><g transform="translate(118 83)"><path d="M0 18 51 0l54 21-52 20z" fill="#f0c271"/><path d="M0 18v48l53 24V41z" fill="#c68e47"/><path d="m53 41 52-20v48L53 90z" fill="#e0a957"/><path d="m52 15 23-8 27 11-24 9z" fill="#fff2d6"/><path d="M67 16h22" stroke="#715330" stroke-width="3"/></g><rect x="47" y="37" width="100" height="25" rx="12" fill="#a08cff"/><text x="97" y="54" text-anchor="middle" fill="#171c35" font-size="12" font-weight="800">EN RUTA · 24 H</text></svg>',
-    bar: '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#272019"/><circle cx="86" cy="48" r="75" fill="#7b4d2c" opacity=".55"/><path d="M44 184h271" stroke="#b48b60" stroke-width="7" stroke-linecap="round"/><ellipse cx="176" cy="144" rx="101" ry="38" fill="#d2c6aa"/><ellipse cx="176" cy="139" rx="84" ry="28" fill="#fff8e9"/><circle cx="176" cy="137" r="23" fill="#d96d3c"/><path d="M160 136q16-22 32 0-16 20-32 0" fill="#82a45b"/><circle cx="167" cy="130" r="4" fill="#f5d365"/><circle cx="186" cy="143" r="4" fill="#f5d365"/><path d="M288 75h25l-3 43q-2 12-10 12t-10-12z" fill="#f3eee1"/><path d="M313 82h7q12 0 8 13-3 8-13 8" fill="none" stroke="#f3eee1" stroke-width="5"/><path d="M295 67c-7-8 5-11 0-19m10 19c-7-8 5-11 0-19" fill="none" stroke="#ffb648" stroke-width="3" stroke-linecap="round"/><rect x="42" y="32" width="81" height="25" rx="12" fill="#ff8a4c"/><text x="82" y="49" text-anchor="middle" fill="#301b11" font-size="12" font-weight="800">CARTA QR</text></svg>',
-    'mapa-3d-cabanillas': '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#172d31"/><path d="M0 132 93 86l77 36 87-57 103 34v126H0z" fill="#294a41"/><path d="m0 153 89-43 76 34 94-57 101 32" fill="none" stroke="#f2d794" stroke-width="8"/><path d="m54 58 26-14 25 14v31H54zM151 79l25-14 26 14v33h-51zM245 42l27-15 29 16v34h-56z" fill="#e4d7b6" stroke="#fff4d8" stroke-width="3"/><path d="M68 68h14v21H68zm98 20h15v24h-15zm99-35h15v25h-15z" fill="#6ba6a2"/><path d="M207 58c0-15 11-26 24-26s24 11 24 26c0 18-24 39-24 39s-24-21-24-39z" fill="#ff6d73"/><circle cx="231" cy="57" r="8" fill="#fff4d8"/><rect x="37" y="29" width="92" height="25" rx="12" fill="#4ce0b3"/><text x="83" y="46" text-anchor="middle" fill="#15302c" font-size="12" font-weight="800">MAPA 3D</text></svg>',
-    escenas: '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#25182b"/><circle cx="288" cy="43" r="86" fill="#75304f" opacity=".55"/><path d="M42 176h279M69 163l58-65 57 65M120 163l57-82 59 82M184 163l58-53 53 53" fill="none" stroke="#ef9fc0" stroke-width="3" opacity=".7"/><path d="M89 85h62l-8 37H97z" fill="#ff5e82"/><circle cx="120" cy="101" r="12" fill="#331b2d" stroke="#ffe0ef" stroke-width="3"/><path d="m225 65 34-18 34 18-34 18z" fill="#f4bb66"/><path d="M259 83v39m-20 1h40M259 122l-25 41m25-41 25 41" stroke="#f4bb66" stroke-width="5" stroke-linecap="round"/><circle cx="259" cy="65" r="7" fill="#fff3d4"/><rect x="43" y="32" width="100" height="25" rx="12" fill="#ff5e82"/><text x="93" y="49" text-anchor="middle" fill="#351729" font-size="12" font-weight="800">PLANO · LENTE</text></svg>',
-    'pantxiko-notes': '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#26251f"/><circle cx="285" cy="54" r="93" fill="#8a672d" opacity=".38"/><rect x="92" y="31" width="164" height="170" rx="13" fill="#fff4d8" transform="rotate(-4 92 31)"/><path d="M121 75h104M119 94h86M117 113h104" stroke="#c8bda2" stroke-width="4" stroke-linecap="round"/><path d="M121 148v19m11-30v30m11-17v17m11-39v39m11-25v25m11-45v45m11-33v33m11-22v22" stroke="#df963a" stroke-width="5" stroke-linecap="round"/><circle cx="271" cy="153" r="30" fill="#ffb648"/><path d="M271 135v35m-10-25c0-12 20-12 20 0s-20 12-20 24 20 12 20 0" fill="none" stroke="#49320e" stroke-width="4" stroke-linecap="round"/><rect x="40" y="31" width="100" height="25" rx="12" fill="#ffb648"/><text x="90" y="48" text-anchor="middle" fill="#32220b" font-size="12" font-weight="800">DICTA · GUARDA</text></svg>',
-    rueda: '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#152b2b"/><circle cx="276" cy="51" r="92" fill="#24705d" opacity=".4"/><path d="M73 60h75l23 24v92H73z" fill="#f1f0e9"/><path d="M148 60v27h23" fill="#d8d6ca"/><path d="M90 111h60M90 127h60M90 143h44" stroke="#6f8983" stroke-width="5" stroke-linecap="round"/><path d="M180 120h48m-10-12 12 12-12 12" fill="none" stroke="#4ce0b3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M238 60h50l20 20v84h-70z" fill="#d5f3e8"/><path d="M288 60v22h20" fill="#9ad7c2"/><path d="M252 109h43m-43 15h43m-43 15h30" stroke="#3c8873" stroke-width="5" stroke-linecap="round"/><rect x="39" y="29" width="123" height="25" rx="12" fill="#4ce0b3"/><text x="100" y="46" text-anchor="middle" fill="#15332c" font-size="12" font-weight="800">CONVIERTE AQUÍ</text></svg>',
-    'lab-studio': '<svg viewBox="0 0 360 225" aria-hidden="true"><rect width="360" height="225" rx="20" fill="#201d35"/><circle cx="278" cy="52" r="95" fill="#524286" opacity=".48"/><path d="M42 167h277v18H42z" fill="#554a76"/><rect x="93" y="72" width="169" height="91" rx="10" fill="#354354" stroke="#9e8ae0" stroke-width="3"/><rect x="114" y="91" width="58" height="45" rx="5" fill="#1b2b35" stroke="#4ce0b3" stroke-width="3"/><path d="M126 112h34m-17-12v25" stroke="#4ce0b3" stroke-width="3"/><rect x="184" y="92" width="53" height="14" rx="4" fill="#d8b15f"/><circle cx="195" cy="126" r="6" fill="#ff7f72"/><circle cx="218" cy="126" r="6" fill="#4ce0b3"/><path d="M114 147h123m-91-12v16m63-16v16" stroke="#8293a5" stroke-width="3"/><path d="M63 75 82 56l10 10-19 19m190 43 21-21 10 10-21 21" fill="none" stroke="#f4bd63" stroke-width="6" stroke-linecap="round"/><rect x="40" y="30" width="104" height="25" rx="12" fill="#9b82ef"/><text x="92" y="47" text-anchor="middle" fill="#221b38" font-size="12" font-weight="800">MONTA Y VALIDA</text></svg>'
-};
-
 if (RAIZ) iniciar().catch(err => {
     console.warn('[casos-uso]', err);
     RAIZ.classList.add('svc-error');
@@ -136,9 +122,9 @@ async function iniciar() {
         const metaId = `svc-meta-${c.id}`;
         const media = h('div', { class: 'svc-media' + (c.vista3d && !c.video ? ' svc-media--3d' : '') });
         const poster = h('div', { class: 'svc-poster' });
-        if (ILUSTRACIONES[c.id]) {
-            poster.classList.add('svc-poster--illustration');
-            poster.innerHTML = ILUSTRACIONES[c.id];
+        if (c.foto) {
+            poster.classList.add('svc-poster--foto');
+            poster.append(h('img', { src: c.foto, alt: '', loading: 'lazy', decoding: 'async', width: '880', height: '550' }));
         } else if (c.imagen) {
             poster.append(h('img', { src: c.imagen, alt: `Icono de ${c.titulo}`, loading: 'lazy', decoding: 'async', width: '512', height: '512' }));
         } else {
@@ -184,6 +170,13 @@ async function iniciar() {
             e.preventDefault();
             dialogo.abrir(c, art);
         });
+        const video = media.querySelector('.svc-video');
+        if (video) {
+            art.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') videos.senalar(video, true); });
+            art.addEventListener('pointerleave', () => videos.senalar(video, false));
+            art.addEventListener('focus', () => { if (art.matches(':focus-visible')) videos.senalar(video, true); });
+            art.addEventListener('blur', () => videos.senalar(video, false));
+        }
         const li = h('li', { 'data-cat': c.categoria, 'data-id': c.id }, art);
         if (c.vista3d && !c.video) escenas.registrar(c, media);
         return { li, caso: c };
@@ -463,19 +456,20 @@ function crearGestorVideos() {
 
     function sincronizar() {
         const candidatas = [...registradas.values()]
-            .filter(r => r.visible && !r.error)
+            .filter(r => r.senalado && r.visible && !r.error)
             .sort((a, b) => distanciaAlCentro(a.video) - distanciaAlCentro(b.video));
         const activa = pausas.size === 0 && document.visibilityState === 'visible';
         const elegida = activa && !reducirMovimiento.matches ? candidatas[0] : null;
 
         for (const registro of registradas.values()) {
+            registro.video.classList.toggle('svc-video-activo', registro === elegida);
             if (registro === elegida) reproducir(registro);
             else registro.video.pause();
         }
     }
 
     function registrar(video, titulo) {
-        const registro = { video, titulo, visible: false, error: false, autoplayBloqueado: false };
+        const registro = { video, titulo, visible: false, senalado: false, error: false, autoplayBloqueado: false };
         registradas.set(video, registro);
         video.addEventListener('loadeddata', () => video.classList.add('svc-video-listo'), { once: true });
         video.addEventListener('error', () => {
@@ -485,6 +479,14 @@ function crearGestorVideos() {
         }, { once: true });
         if (observador) observador.observe(video);
         else evaluarVisibilidad();
+    }
+
+    // En reposo se ve la foto; la grabación de la demo solo al señalar la tarjeta
+    function senalar(video, si) {
+        const registro = registradas.get(video);
+        if (!registro) return;
+        registro.senalado = si;
+        sincronizar();
     }
 
     function pausar(motivo, si) {
@@ -517,7 +519,7 @@ function crearGestorVideos() {
         addEventListener('resize', evaluarVisibilidad);
     }
 
-    return { registrar, pausar };
+    return { registrar, senalar, pausar };
 }
 
 const videos = crearGestorVideos();

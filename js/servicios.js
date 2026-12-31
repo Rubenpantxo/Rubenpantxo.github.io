@@ -3,19 +3,17 @@
 // - Tarjetas: inclinación 3D con el puntero, brillo y acento vivo.
 // - Visor: la tarjeta se transforma en un móvil con la demo dentro
 //   (View Transition API si existe; si no, una entrada con CSS).
-// - Interruptor claro / oscuro de la sección.
 // - Fallback de reveals para navegadores sin Scroll-driven
 //   Animations nativas (animation-timeline: view()).
 // - El formulario heredado solo se activa si una página lo incluye.
-// El fondo WebGL vive aparte (js/servicios-gl.js) y escucha los
-// eventos sv:acento, sv:visor y sv:tema que se lanzan aquí.
+// Lanza sv:visor (lo escucha el catálogo para pausar sus vídeos).
 // ============================================================
 (() => {
     'use strict';
     const section = document.getElementById('servicios');
     if (!section) return;
 
-    const ACENTO_BASE = '#7c6cff';
+    const ACENTO_BASE = section.dataset.svTema === 'oscuro' ? '#e4ff4e' : '#7c6cff';
     const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
     const punteroFino = matchMedia('(hover: hover) and (pointer: fine)');
 
@@ -35,7 +33,7 @@
     const cards = Array.from(section.querySelectorAll('.sv-card[data-demo], .k-card-enlace[data-demo]'));
     const deck = document.getElementById('sv-deck');
 
-    /* ---------- Acento vivo (titular, halos, WebGL) ---------- */
+    /* ---------- Acento vivo (halos y visor) ---------- */
     let acentoActual = ACENTO_BASE;
     let vueltaAcento = 0;
     function ponerAcento(hex) {
@@ -43,7 +41,6 @@
         if (hex === acentoActual) return;
         acentoActual = hex;
         section.style.setProperty('--sv-acc', hex);
-        section.dispatchEvent(new CustomEvent('sv:acento', { detail: hex }));
     }
     const acentoDe = card => card.style.getPropertyValue('--accent').trim() || ACENTO_BASE;
 
@@ -244,10 +241,6 @@
         });
 
     }
-
-    /* ---------- Tema claro fijo de Servicios ---------- */
-    section.dataset.svTema = 'claro';
-    section.dispatchEvent(new CustomEvent('sv:tema', { detail: 'claro' }));
 
     /* ---------- Fallback de scroll-reveal ---------- */
     const nativeScrollTimeline = CSS.supports('animation-timeline: view()');

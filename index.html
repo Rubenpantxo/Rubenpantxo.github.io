@@ -260,7 +260,16 @@
         .icon-hidden, .social-hidden { visibility: hidden; transition-property: transform, opacity, visibility; }
         body.section-open .nav-item:not(.active) { visibility: hidden; transition-property: all, visibility; }
         body.servicios-open > .max-w-7xl > header { padding-top: 2rem; padding-bottom: .25rem; }
-        body.servicios-open #main-nav { margin-top: .5rem; }
+        /* Servicios abre directamente en negro: sin la etiqueta del menú y con la cabecera en claro */
+        body.servicios-open { background-color: #0a0a0c; background-image: none; color-scheme: dark; }
+        body.servicios-open #main-nav { display: none; }
+        /* En móvil la flecha de volver tapaba el final del título */
+        @media (max-width: 639px) { body.servicios-open > .max-w-7xl > header { padding-top: 4.5rem; } }
+        body.servicios-open .titulo-principal { color: #f4f1ea; }
+        body.servicios-open #site-logo { filter: invert(1); }
+        body.servicios-open #back-arrow { border-color: rgba(244, 241, 234, .3); box-shadow: none; }
+        body.servicios-open .pie-legal { color: #8e93a0; }
+        body.servicios-open .pie-legal a { color: #f4f1ea; }
         .nav-item:focus-visible, .corner-icon:focus-visible, .category-card:focus-visible,
         .link-card-neumorph:focus-visible, .neumorph-button:focus-visible, #social-links a:focus-visible {
             outline: 3px solid #1a73e8; outline-offset: 3px;
@@ -382,17 +391,9 @@
                  SECCIÓN SERVICIOS — entrada compacta y tarjetas visuales.
                  Las demos se abren bajo demanda (js/servicios.js).
                  ============================================================ -->
-            <section id="servicios" class="content-section content-hidden" aria-labelledby="servicios-title" data-sv-tema="claro">
+            <section id="servicios" class="content-section content-hidden" aria-labelledby="vitrina-titulo" data-sv-tema="oscuro">
                 <div class="sv-wrap">
                     <div class="sv-progress" aria-hidden="true"></div>
-                    <canvas class="sv-gl" aria-hidden="true"></canvas>
-
-                    <!-- HERO -->
-                    <header class="sv-hero">
-                        <h2 id="servicios-title" class="sv-title">
-                            <span>Aplicaciones para tu negocio</span>
-                        </h2>
-                    </header>
 
                     <!-- VITRINA #casos-web · las 8 demos en retícula Bento oscura (kit: servicios/kit/app.css + gestos.js,
                          imágenes en servicios/img). Cada tarjeta abre su demo en el visor (js/servicios.js). -->
@@ -405,7 +406,7 @@
                             <header class="k-cab-editorial" data-revelar>
                                 <div>
                                     <p class="k-eyebrow">_casos_web · Demos operativas</p>
-                                    <h3 class="k-titulo-hero" id="vitrina-titulo">Aplicaciones reales para <em>tu negocio</em></h3>
+                                    <h2 class="k-titulo-hero" id="vitrina-titulo">Aplicaciones reales para <em>tu negocio</em></h2>
                                 </div>
                                 <div>
                                     <p class="k-entradilla">Ocho entornos sectoriales interactivos en 3D y tiempo real. Entra, prueba el flujo completo y adapta el alcance a tu proyecto.</p>
@@ -1715,6 +1716,10 @@
                             targetSection.style.display = 'block';
                         }
                         body.classList.toggle('servicios-open', sectionId === 'servicios');
+                        // En Servicios el menú desaparece: el foco pasa a la flecha de volver
+                        if (sectionId === 'servicios' && document.activeElement === item) {
+                            setTimeout(() => backArrow.focus({ preventScroll: true }), 350);
+                        }
                     });
                 });
             });
@@ -1944,7 +1949,6 @@
     <script type="module" src="servicios/zonas/hero-selector.js"></script>
     <script type="module" src="servicios/zonas/entregable-tree.js"></script>
     <script src="js/servicios.js" defer></script>
-    <script src="js/servicios-gl.js" defer></script>
     <script type="module" src="servicios/zonas/entregable-tree.js"></script>
     <script type="module" src="servicios/zonas/hero-selector.js"></script>
     <script type="module" src="servicios/zonas/configurador.js"></script>
