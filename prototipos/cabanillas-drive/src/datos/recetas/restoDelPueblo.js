@@ -1,6 +1,9 @@
 // Canal, San Francisco Javier, Bardenas Reales, carretera, Bécquer, las Granjas, Príncipe de Viana, el Saco, Fragua, las plazas
 // y Jai Alai: lo que faltaba (PLAN_FACHADAS, fase 5). De la hoja de fachadas, sin medir (nivel B).
-import { casa, franja, pano, porche, terraza, volado } from './atajos.js';
+import { enSitio, casa, franja, pano, porche, terraza, volado } from './atajos.js';
+
+const CERRADA = 'ventana:#b39c80+marco=#cfc5ae+bajada=1';
+const BLANCA = 'ventana:blanca+cerco=blanca';
 
 export const RESTO_DEL_PUEBLO = {
   // ---------------------------------------------------------------- calle del Canal
@@ -62,10 +65,12 @@ export const RESTO_DEL_PUEBLO = {
   943: casa(1, 'E@gris', { 9: [null, 'vg+1.6*2+alza=0.1+bajada=0 | puerta:grisOscuro+1', { r: 'recto 0.3' }] }),
   263: casa(1, 'E@ocre', { 2: {} }), 460: casa(1, 'E@ocre', { 2: {}, 3: {} }), 119: casa(1, 'E@gris', { 9: {}, 5: {} }),
   323: casa(1, 'E@blanco', { 2: { p: [franja(0, 2, 'E@gris')] } }),
-  89: casa(1, 'LL@tostado', { 7: [null, 'vg+1.4*1.3+alza=1.6+nicho=0.4+margen=0.1 | pn+1.2+reja | vg+1.4*1.3+alza=1.6+nicho=0.4+margen=0.1 x2', { r: 'recto 0.4' }] }, 'E@beige'),
+  // Con la foto de Rubén (2026-12-31); escaleras y barandillas, en casasCarretera.js
+  89: casa(1, 'ladrilloLargo #d9b684', { 7: [null, enSitio(14.4, [[1.5, 1.3, `${CERRADA}+*1.3+alza=1.85`], [5.2, 1.2, 'puerta:#3b332c+*2.5+alza=0.95+cuadricula+cerco=#cfc5ae'], [8.45, 1.35, `${CERRADA}+*1.3+alza=1.85`], [11.7, 1.4, `${CERRADA}+*1.3+alza=1.85`]]),
+    { r: 'recto 0.35', ci: '#d8cfb4 0.4', z: 'rugoso #96856f 0.9' }] }, 'E@beige'),
   // 6: una casa en dos huellas
-  189: casa(1, 'E@claro', { 1: [null, 'v+1.4*1.3+alza=1.5 x2 | p', { z: 'P@parda 1', ci: '@teja 0.2' }] }),
-  182: casa(1, 'E@claro', { 1: [null, 'v+1.4*1.3+alza=1.5 x2', { z: 'P@parda 1', ci: '@teja 0.2' }] }),
+  189: casa(1, 'enfoscado #b5aba6', { 1: [null, enSitio(8.1, [[1.0, 1.3, `${BLANCA}+*1.2+alza=2.55+bajada=1`], [4.1, 1.8, `${BLANCA}+*1.2+alza=2.55+bajada=0`], [6.85, 1.15, 'puerta:blanca+*2.55+alza=1.65']]), { z: 'P@piedra 1.55', ci: '@teja 0.15' }] }),
+  182: casa(1, 'enfoscado #b5aba6', { 1: [null, enSitio(8.1, [[2.0, 1.85, `${BLANCA}+*1.2+alza=2.55+bajada=1`], [5.1, 1.8, `${BLANCA}+*1.2+alza=2.55+bajada=0.45`]]), { z: 'P@piedra 1.55', ci: '@teja 0.15' }] }),
   // ---------------------------------------------------------------- Gustavo Adolfo Bécquer
   1114: casa(2, 'enfoscado #b4bbb0', { 2: ['vv | _:3', '_:0.5 | garaje:blanca+3+chapa | _:0.5', { z: 'J@beige 0.8' }] }),
   1164: casa(1, 'P@piedra', { 1: [null, 'gb | _:4', { r: 'recto 0.2', remateBaranda: 'barrotes negra' }], 0: { r: 'recto 0.2', remateBaranda: 'barrotes negra' } }),

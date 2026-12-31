@@ -23,7 +23,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, MultiLineString, Point, Polygon, shape
 from shapely.ops import unary_union
 
-from comun import dir_processed, dir_raw
+from comun import RAIZ, dir_processed, dir_raw
 
 # Calle (id de OSM) → ancho de acera a cada lado [izquierda, derecha] según el sentido de la vía.
 # San Isidro va de oeste a este: izquierda = sur, derecha = norte (la acera norte llega hasta el
@@ -38,6 +38,11 @@ ACERA_M = 1.3
 # que el asfalto. Donde no se distingue (sombra, coches, copas) vale lo medido en el resto de ese lado
 # de la calle, y si apenas se ve, ACERA_M
 ACERA_MEDIDA_M = (0.8, 3.2)
+# Bordillos medidos a mano en dos fotos distintas (la PNOA y la de Google Maps): mandan sobre todo lo demás
+MEDIDAS = RAIZ / "tools" / "aceras_medidas.json"
+HUECO_MEDIDAS_M = 60.0        # entre dos tramos medidos más cercanos que esto, el bordillo va de uno a otro
+SIGUE_MEDIDA_M = 15.0         # lo que sigue recto después del último tramo medido
+EMPALME_M = 8.0               # y lo que tarda en volver al bordillo calculado
 SALTO_MIN = 9.0               # luminancia (0–255) que ha de bajar de la acera a la calzada
 OSCURO = 105.0                # por debajo es sombra, coche o árbol: no cuenta
 VER_MIN = 0.25                # parte del lado en que ha de verse para fiarse de su mediana
@@ -124,9 +129,12 @@ def mide_acera(luz, origin, p, normal, fachada, por_defecto):
     return salida, float(visto.mean())
 
 
-def obstaculos(assets, config, origin):
-    """Fachadas, parcelas y tapias: edificios del Catastro, casas de OSM y muros.json."""
+def obstaculos(assets, config, origin, repetidas=True):
+    """Fachadas, parcelas y tapias: edificios del Catastro, casas de OSM y muros.json. Con repetidas=False,
+    sin las casas de OSM que ya están en el Catastro: su contorno es el del tejado, que vuela medio metro
+    sobre la acera y no se dibuja en el juego."""
     geoms = [shape(f["geometry"]) for f in json.loads((assets / "buildings.geojson").read_text(encoding="utf-8"))["features"]]
+    catastro = STRtree(geoms[:])
     ruta = assets / "muros.json"
     if ruta.is_file():
         for m in json.loads(ruta.read_text(encoding="utf-8"))["muros"]:
@@ -140,8 +148,12 @@ def obstaculos(assets, config, origin):
         for v in vias:
             if "building" in v["tags"] and len(v["refs"]) >= 4:
                 pol = Polygon([nodos[r] for r in v["refs"]])
-                if pol.is_valid and pol.area < 2000:
-                    geoms.append(pol)
+                if not pol.is_valid or pol.area >= 2000:
+                    continue
+                if not repetidas and sum(pol.intersection(catastro.geometries[j]).area
+                                         for j in catastro.query(pol)) > 0.5 * pol.area:
+                    continue
+                geoms.append(pol)
     return geoms
 
 
@@ -194,6 +206,7 @@ class CalzadaVariable:
         geoms = arbol.geometries
         self.bordillo = []
         self.fachada = []
+        self.sin_fachada = []         # puntos sin nada enfrente: ahí «fachada» es bordillo + acera
         self.manzanas = []            # cortes de cada lado en manzanas (índices de s)
         self.ancho = []               # de cada acera (m), por punto
         self.visto = []               # en qué parte del lado se ha podido medir en la foto
@@ -249,6 +262,7 @@ class CalzadaVariable:
             self.ancho.append(ancho)
             self.visto.append(vistos)
             self.bordillo.append(borde)
+            self.sin_fachada.append(np.isnan(fach))
             self.fachada.append(np.where(np.isnan(fach), borde + ancho, np.maximum(fach, borde + 0.3)))
 
     def _franja(self, lado, d0, d1):
@@ -320,7 +334,9 @@ def esquinas(calzada, lineas, edificios):
     isletas = [Polygon(h) for g in getattr(calzada, "geoms", [calzada]) for h in g.interiors if Polygon(h).area < 600]
     edificios = unary_union([edificios.buffer(0.3)] + isletas)
     cerrada = calzada.buffer(RADIO_ESQUINA_M).buffer(-RADIO_ESQUINA_M)
-    return cerrada.difference(calzada).intersection(unary_union(puntos)).difference(edificios)
+    trozos = cerrada.difference(calzada).intersection(unary_union(puntos)).difference(edificios)
+    # Solo superficies: dos bordillos que se tocan dejan alguna línea suelta, que no tiene contorno
+    return unary_union([g for g in getattr(trozos, "geoms", [trozos]) if g.geom_type == "Polygon"])
 
 
 def calzadas_variables(calles, medias, assets, config, origin):
@@ -330,6 +346,8 @@ def calzadas_variables(calles, medias, assets, config, origin):
     if not elegidas:
         return {}
     geoms = STRtree(obstaculos(assets, config, origin))
+    fachadas = STRtree(obstaculos(assets, config, origin, repetidas=False))      # para las calles medidas a mano
+    comprobadas = json.loads(MEDIDAS.read_text(encoding="utf-8"))["vias"]
     luz = luz_ortofoto(config, origin)
     salida = {}
     medidas = []
@@ -338,7 +356,8 @@ def calzadas_variables(calles, medias, assets, config, origin):
     for i, linea, tipo in elegidas:
         ajuste = AJUSTES.get(id_osm(i))
         cerca = [todas[j] for j in indice.query(linea.buffer(20.0)) if not todas[j].equals(linea)]
-        cv = CalzadaVariable(linea, medias.get(tipo, 3.0), ajuste["acera"] if ajuste else [ACERA_M, ACERA_M], geoms,
+        cv = CalzadaVariable(linea, medias.get(tipo, 3.0), ajuste["acera"] if ajuste else [ACERA_M, ACERA_M],
+                             fachadas if id_osm(i) in comprobadas else geoms,
                              None if ajuste or sin_asfaltar(i) else luz, origin,
                              bocacalles(linea, cerca), [l.difference(linea.buffer(0.6)) for l in cerca])
         salida[id_osm(i)] = cv
@@ -347,6 +366,7 @@ def calzadas_variables(calles, medias, assets, config, origin):
             print(f"  calzada variable {ajuste['nombre']}: bordillo {cv.bordillo[0].min():.1f}–{cv.bordillo[0].max():.1f} m (izq.), "
                   f"{cv.bordillo[1].min():.1f}–{cv.bordillo[1].max():.1f} m (der.)")
     ajusta_con_coches(assets, salida)
+    aplica_medidas(salida, comprobadas)
     ensanches = [b - cv.media for cv in salida.values() for b in cv.bordillo]
     ensanche = np.concatenate(ensanches)
     print(f"  calzada variable en {len(salida)} calles: ensanche medio {ensanche.mean():.2f} m por lado "
@@ -365,6 +385,42 @@ def franja_travesia(linea, media, acera, assets, config, origin):
         cv.fachada[k] = np.clip(cv.fachada[k], media + 0.3, media + 4.0)
         cv.bordillo[k] = np.full(len(cv.s), float(media))
     return cv
+
+
+def aplica_medidas(variables, medidas):
+    """Lleva el bordillo a donde está de verdad en los tramos de MEDIDAS, en línea recta de un tramo a otro."""
+    puestos = 0.0
+    for i, via in medidas.items():
+        cv = variables.get(i)
+        if cv is None:
+            continue
+        for k, lado in enumerate("ID"):
+            tramos = via[lado]
+            if not tramos:
+                continue
+            s = np.array([m for t in tramos for m in t[:2]], float)
+            medido = np.interp(cv.s, s, [t[2] for t in tramos for _ in (0, 1)])
+            acera = np.interp(cv.s, s, [t[3] for t in tramos for _ in (0, 1)])
+            # Peso de lo medido: 1 en los tramos y en los huecos cortos, y baja a 0 en el empalme
+            zonas = [list(tramos[0][:2])]
+            for a, b, *_ in tramos[1:]:
+                if a - zonas[-1][1] <= HUECO_MEDIDAS_M:
+                    zonas[-1][1] = b
+                else:
+                    zonas.append([a, b])
+            lejos = np.min([np.maximum(np.maximum(a - cv.s, cv.s - b), 0) for a, b in zonas], axis=0)
+            peso = np.clip(1 - (lejos - SIGUE_MEDIDA_M) / EMPALME_M, 0, 1)
+            borde = peso * medido + (1 - peso) * cv.bordillo[k]
+            sin = cv.sin_fachada[k]
+            ancho = np.where(sin, peso * acera + (1 - peso) * cv.ancho[k], cv.fachada[k] - borde)
+            # Donde la fachada del juego sale más de lo que dice la foto, no se come la acera
+            corto = ~sin & (peso > 0) & (ancho < ACERA_MEDIDA_M[0])
+            borde = np.where(corto, np.maximum(cv.fachada[k] - ACERA_MEDIDA_M[0], cv.media * 0.8), borde)
+            cv.fachada[k] = np.where(sin, borde + ancho, np.maximum(cv.fachada[k], borde + 0.3))
+            cv.bordillo[k] = borde
+            cv.ancho[k] = cv.fachada[k] - borde
+            puestos += float((peso == 1).sum()) * PASO_M
+    print(f"  bordillo medido a mano en {puestos:.0f} m de acera")
 
 
 def coches_de_la_foto(datos):
@@ -575,11 +631,17 @@ def recoloca_en_acera(assets, variables, calzada=None):
     if ruta.is_file():
         datos = json.loads(ruta.read_text(encoding="utf-8"))
         n = 0
+        puestos = {tuple(p) for p in datos.get("puestos", [])}
         for a in datos["arboles"]:
             q = aparta(a[0], a[1], 0.6)
             if q:
+                if (a[0], a[1]) in puestos:             # los de 19_arboles_calle.py siguen anotados
+                    puestos.remove((a[0], a[1]))
+                    puestos.add(tuple(q))
                 a[0], a[1] = q
                 n += 1
+        if puestos:
+            datos["puestos"] = sorted(list(p) for p in puestos)
         ruta.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         movidos["árboles"] = n
     ruta = assets / "osm" / "elementos.json"

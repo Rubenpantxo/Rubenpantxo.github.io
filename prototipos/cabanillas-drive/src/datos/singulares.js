@@ -36,16 +36,16 @@ export const SINGULARES = {
   // Paredes curvas de src/escena/piezasCurvas.js; alturas sobre «base»
   curvas: {
     fueros10: { base: 14.96, x: -79.22, z: 203.59, radio: 1.75, alto: 4, zocalo: 1.95, columna: -77.35, escalera: [-79.1, -77.5], peldanos: 8, sube: 1.7 },
-    // Columnas de bloques de vidrio: la de San Isidro, 44, y la del portal de la Biblioteca Pública (dos plantas)
-    paves: [{ base: 16.6, x: -170.2, z: 25.1, radio: 0.72, y: [3.2, 6.75] }, { base: 15.28, x: -8.6, z: 282.7, radio: 0.95, y: [-0.4, 7.45] }],
+    // Columnas de bloques de vidrio: la de San Isidro, 44, y la del rincón del Club de Jubilados, en su sitio del Catastro (dos plantas)
+    paves: [{ base: 16.6, x: -170.2, z: 25.1, radio: 0.72, y: [3.2, 6.75] }, { base: 15.28, x: -20.75, z: 279.85, radio: 0.97, y: [-0.4, 7.2] }],
   },
   // Rótulo en relieve del peto de Fueros de Navarra, 63 (huella 842)
   rotuloNovedades: { texto: 'FRONTÓN CINE NOVEDADES', x: 129.7, y: 14.16 + 10.62, z: 183.37, normal: [0.038, 0.999], ancho: 9, alto: 0.62 },
   // Rótulos pegados a una fachada: centro, normal hacia la calle y ancho en metros
   rotulosFachada: [
     { texto: 'PELUQUERÍA', x: -83.485, y: 15.47 + 2.2, z: 251.48, normal: [-0.9946, -0.1034], ancho: 1.05, color: '#f1efe8' },
-    { texto: 'Bar Club de Jubilados', x: -2.96, y: 15.28 + 3.05, z: 284.67, normal: [0.3375, -0.9413], ancho: 4.4, color: '#2c2e30' },
-    { texto: 'Biblioteca Pública', x: -11.58, y: 15.28 + 3.05, z: 281.67, normal: [0.3375, -0.9413], ancho: 3.6, color: '#2c2e30' },
+    { texto: 'BAR', x: -12.6, y: 15.28 + 4.0, z: 281.3, normal: [0.3375, -0.9413], ancho: 0.8, color: '#2c2e30' },
+    { texto: 'CLUB DE JUBILADOS', x: -12.6, y: 15.28 + 3.4, z: 281.3, normal: [0.3375, -0.9413], ancho: 3.2, color: '#2c2e30' },
   ],
   // Pino piñonero centenario de la entrada (Carretera del Ebro, junto al Canal de Tauste):
   // el LiDAR lo da en (−479,8, 111,5), 16,2 m de alto y 11,4 m de radio de copa. Sustituye al
@@ -107,4 +107,5 @@ export const EDIFICIOS_SUSTITUIDOS = new Set([...SINGULARES.salaCultura.sustituy
 // Muros y vallas de muros.json que no existen: al pie del campanario el LiDAR vio una «valla»
 // de 2 m; en realidad es un murete de hormigón con barandilla negra (lo pone singulares.js)
 // y, más al sur, los bolardos del bordillo
-export const ZONAS_SIN_MUROS = [{ x: 109, z: 211, radio: 17 }];
+export const ZONAS_SIN_MUROS = [{ x: 109, z: 211, radio: 17 },
+  { x: -248.17, z: 240.58, radio: 0.5 }];          // mirador del canal: su verja va en casasCarretera.js

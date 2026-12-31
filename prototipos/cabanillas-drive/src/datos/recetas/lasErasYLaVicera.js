@@ -3,7 +3,6 @@ import { casa, dentada, franja, pano, porche, terraza, volado } from './atajos.j
 
 export const LAS_ERAS_Y_LA_VICERA = {
   // ---------------------------------------------------------------- Las Eras
-  1016: casa(2, 'L@lsalmon', { 6: ['v+1.8 | v', 'v | pm'], 5: ['balcon:blanca+1.3+baranda=balaustrada-blanca x2', 'v x2'] }, 'E@beige'),
   1261: casa(2, 'E@blanco', { 4: ['vd+0.8*0.8 x2', null, { al: 'madera 0.4' }] }),
   715: casa(1, 'L@tostado', { 0: [null, 'v+3*0.9+alza=1.4+hojas=4 | pm+nicho=1+margen=0.4 | gg+2.6', { z: 'E@gris 0.8' }] }, 'E@beige'),
   // Encalada, esquina con las Granjas
@@ -34,7 +33,6 @@ export const LAS_ERAS_Y_LA_VICERA = {
   180: casa(1, 'C@rosado', { 4: [null, '_:3 | vv | _:4'] }),
   680: casa(1, 'E@ocre', { 2: [null, 'v+reja+alza=1.4 | _:1 | garaje:gris+3.4*3+chapa', { p: [franja(0, 3.6, 'E@blanco')] }] }),
   1246: casa(2, 'L@lcrema', { 6: ['v+0.8*0.9 x2', 'v x2', { z: 'P@piedra 0.8' }], 5: ['v', 'v', { z: 'P@piedra 0.8' }] }, 'E@beige'),
-  1324: casa(1, 'L@perla', { 1: { r: 'escalonado' } }, 'E@blanco'),
   1540: casa(1, 'E@blanco', { 2: {} }),
   256: casa(1, 'C@ocre', { 5: [null, 'puerta:verde+1.1*1.9'], 4: {} }),
   519: casa(1, 'C@ocre', { 2: {}, 3: {} }),

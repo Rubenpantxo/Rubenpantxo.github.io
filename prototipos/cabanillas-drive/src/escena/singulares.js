@@ -993,7 +993,7 @@ export function sinMurosSustituidos(datos) {
 export function sinArbolesSustituidos(datos) {
   const { x, z } = SINGULARES.pino;
   const toldo = SINGULARES.salaCultura.arbolesDeToldo;
-  const podados = new Set(['bola', 'trasmocho'].map((t) => datos.tipos.indexOf(t)));
+  const podados = new Set(['bola', 'trasmocho', 'platano'].map((t) => datos.tipos.indexOf(t)));
   const sobra = ([ax, az, , , tipo]) => Math.hypot(ax - x, az - z) <= 3
     || (enZonaCasas(ax, az) && !(podados.has(tipo) && enAceraSinArboles(ax, az)))
     || toldo.some(([tx, tz]) => Math.hypot(ax - tx, az - tz) < 0.1);
