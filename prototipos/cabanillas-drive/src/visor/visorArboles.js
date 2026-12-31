@@ -7,7 +7,7 @@ import { cargaModelosArboles, creaArboles } from '../escena/arboles.js';
 import { preparaKtx2 } from '../escena/ktx2.js';
 import { creaReflejos } from '../escena/entorno.js';
 
-const ALTURA_TIPICA = { frondosa: 8, conifera: 10, cipres: 9, chopo: 18, palmera: 6, bola: 4, trasmocho: 4.5 };
+const ALTURA_TIPICA = { frondosa: 8, conifera: 10, cipres: 9, chopo: 18, palmera: 6, bola: 4, trasmocho: 4.5, platano: 4.2 };
 
 export async function iniciaVisorArboles({ renderer, escena, camara, ui }) {
   creaReflejos(renderer, escena);

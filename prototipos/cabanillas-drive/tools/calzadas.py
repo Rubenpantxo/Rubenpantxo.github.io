@@ -575,11 +575,17 @@ def recoloca_en_acera(assets, variables, calzada=None):
     if ruta.is_file():
         datos = json.loads(ruta.read_text(encoding="utf-8"))
         n = 0
+        puestos = {tuple(p) for p in datos.get("puestos", [])}
         for a in datos["arboles"]:
             q = aparta(a[0], a[1], 0.6)
             if q:
+                if (a[0], a[1]) in puestos:             # los de 19_arboles_calle.py siguen anotados
+                    puestos.remove((a[0], a[1]))
+                    puestos.add(tuple(q))
                 a[0], a[1] = q
                 n += 1
+        if puestos:
+            datos["puestos"] = sorted(list(p) for p in puestos)
         ruta.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         movidos["árboles"] = n
     ruta = assets / "osm" / "elementos.json"
