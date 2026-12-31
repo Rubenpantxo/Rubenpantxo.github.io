@@ -975,3 +975,11 @@ Rubén pidió añadir los coches nuevos **sin quitar los anteriores** y sin que 
 - En las casas modeladas a mano, los árboles podados de la acera se quedan si la fila no trae los suyos (`enAceraSinArboles`): así salen los de Las Planas. San Isidro sigue con los suyos.
 - Si se rehacen los árboles: `08_arboles` → `11_suelo` → `19_arboles_calle` → `npm run publica`.
 - Presupuesto de móvil, con los puentes ya dentro: 390 mil triángulos como máximo en horizontal (límite 415) y 246 mil en vertical (350); 86 y 66 llamadas (100). Falta verlo en el móvil de Rubén.
+
+## Aceras medidas en dos fotos (2026-12-31, pedido por Rubén)
+
+- **Comprobación:** el bordillo de 12 calles se ha leído por separado en la ortofoto PNOA y en la vista satélite de Google Maps. Solo se aplican los tramos en que las dos coinciden (0,4 m por lado como mucho). En La Vicera norte la PNOA engañaba: la sombra de los árboles parecía acera, que mide unos 3 m y no 4,5.
+- **Dónde está:** `tools/aceras_medidas.json` (por vía de OSM y lado: metro inicial, metro final, distancia del eje al bordillo y ancho). Lo aplica `aplica_medidas` en `calzadas.py`, con más peso que la medida automática y que las filas de coches.
+- **Aceras desiguales, la causa:** 813 de las 851 casas de OSM repiten las del Catastro, pero con el contorno del tejado, que vuela medio metro. No se dibujan, y estrechaban la acera sin motivo. En las calles medidas ya no cuentan.
+- **Sin comprobar, siguen como estaban:** Bécquer, Juan XXIII, San Roque, La Vicera y las Eras por debajo de la carretera, Honda, Iglesia, Fragua y el Saco. Ramón y Cajal se midió y ya cuadraba.
+- **Error:** unos 0,3 m. La fachada es la del Catastro: desde el aire la tapa el alero. En Bardenas este la tapia del juego sale más que la real y la acera se queda en 1 m.
