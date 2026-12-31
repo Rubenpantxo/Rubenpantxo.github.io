@@ -531,6 +531,7 @@ function material(clave, color) {
     case 'hormigon': m = conTex(texLiso('#b8b3a9', 1.5, 24, 5), { bumpScale: 0.6, roughness: 0.95 }); break;
     case 'baldosaRoja': m = conTex(texBaldosa('#a65a3d', '#7c5a48', 0.3, 1.2), { bumpScale: 0.6, roughness: 0.8 }); break;
     case 'baldosaGris': m = conTex(texBaldosa('#bdb8ae', '#8e8a83', 0.4, 1.6), { bumpScale: 0.6, roughness: 0.85 }); break;
+    case 'baldosaTierra': m = conTex(texBaldosa('#c39c80', '#a5836b', 0.4, 1.6), { bumpScale: 0.5, roughness: 0.88 }); break;
     case 'madera': m = conTex(texTablas('#8d5c37', 0.12, false, 7), { bumpScale: 0.6, roughness: 0.7 }); break;
     case 'puertaMadera': m = conTex(texTablas('#6a4127', 0.1, true, 9), { bumpScale: 0.6, roughness: 0.6 }); break;
     case 'tablas': m = conTex(texTablas(color, 0.12, true, 13), { bumpScale: 0.8, roughness: 0.7 }); break;
@@ -612,7 +613,7 @@ function material(clave, color) {
   return m;
 }
 
-const PERSIANA = { madera: '#6f4a2e', blanca: '#e4e2dc', gris: '#3d4043', crema: '#cdbf9f' };
+const PERSIANA = { madera: '#6f4a2e', blanca: '#e4e2dc', gris: '#3d4043', crema: '#cdbf9f', plomo: '#918f8a' };
 const CONTRA = { madera: '#7a4f2c', blanca: '#f1f0ec' };
 const HIERRO = { negro: 'hierroNegro', blanco: 'hierroBlanco', rojo: 'hierroRojo', granate: 'hierroGranate', gris: 'hierroGris' };
 
@@ -1090,13 +1091,15 @@ function faldon(lote, f) {
   lote.caja(material('hormigon'), u0, u1, y0 - 0.12, y0 + 0.02, w0, w0 + 0.06);
 }
 
-// Valla de tubos horizontales con placas de color entre dos de ellos: { de, a, y0, alto, tubos, color,
+// Valla de tubos horizontales con placas de color entre dos de ellos, y pasamanos de escalera (con y0 = [abajo,
+// arriba] sigue la cuesta): { de, a, y0, alto, tubos, color,
 // placas: [{ t: [desde, hasta] en partes del largo, k: tubo de abajo, color }] }
 function rieles(lote, r, colisiones) {
-  const { de, a, y0 = 0.3, alto = 1.05, tubos = 5 } = r;
+  const { de, a, alto = 1.05, tubos = 5 } = r;
+  const [y0, y1] = [r.y0 ?? 0.3].flat().length > 1 ? r.y0 : [r.y0 ?? 0.3, r.y0 ?? 0.3];
   const l = Math.hypot(a[0] - de[0], a[1] - de[1]);
   const hm = material('hierroTubo', r.color ?? '#4a4c4e');
-  const pt = (t, y) => [de[0] + (a[0] - de[0]) * t, y, de[1] + (a[1] - de[1]) * t];
+  const pt = (t, y) => [de[0] + (a[0] - de[0]) * t, y + (y1 - y0) * t, de[1] + (a[1] - de[1]) * t];
   const yDe = (k) => y0 + 0.14 + (k * (alto - 0.14)) / (tubos - 1);
   for (let k = 0; k < tubos; k++) lote.barra(hm, pt(0, yDe(k)), pt(1, yDe(k)), k === tubos - 1 ? 0.04 : 0.026);
   const n = Math.max(1, Math.round(l / 1.6));
@@ -1107,7 +1110,23 @@ function rieles(lote, r, colisiones) {
     const c = pt((p.t[0] + p.t[1]) / 2, (yDe(p.k) + yDe(p.k + 1)) / 2);
     lote.pon(material('hierroTubo', p.color), g.translate(c[0], c[1], -c[2]));
   }
-  colisiones.push({ de, a, y: [-0.3, y0 + alto] });
+  colisiones.push({ de, a, y: [-0.3, Math.max(y0, y1) + alto] });
+}
+
+// Barreras rojas de tubo de la acera, una detrás de otra de «de» a «a»: marco y, dentro, un aro alargado
+function barreras(lote, b, colisiones) {
+  const { de, a, n, color = '#b0444c', alto = 1.0 } = b;
+  const m = material('hierroTubo', color);
+  const pt = (t, y) => [de[0] + (a[0] - de[0]) * t, y, de[1] + (a[1] - de[1]) * t];
+  const l = Math.hypot(a[0] - de[0], a[1] - de[1]);
+  const c = 0.09 / l;                                     // esquinas achaflanadas
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n + 0.05 / l; const t1 = (i + 1) / n - 0.05 / l;
+    const lineas = [[pt(t0, -0.2), pt(t0, alto - 0.09), pt(t0 + c, alto), pt(t1 - c, alto), pt(t1, alto - 0.09), pt(t1, -0.2)],
+      [pt(t0, alto - 0.28), pt(t1 - 2 * c, alto - 0.28), pt(t1 - c, alto - 0.36), pt(t1 - c, alto - 0.42), pt(t1 - 2 * c, alto - 0.5), pt(t0, alto - 0.5)]];
+    for (const p of lineas) for (let k = 1; k < p.length; k++) lote.barra(m, p[k - 1], p[k], 0.05);
+  }
+  colisiones.push({ de, a, y: [-0.2, alto] });
 }
 
 // Valla de la calle en w = 0: murete con albardilla, forja, pilares y cancelas
@@ -1286,7 +1305,7 @@ function pavimento(lote, p, enMundo, terreno, y0) {
   for (let j = 0; j <= nw; j++) for (let i = 0; i <= nu; i++) {
     const u = u0 + (u1 - u0) * i / nu; const w = w0 + (w1 - w0) * j / nw;
     const [x, z] = enMundo(u, w);
-    pos.push(u, terreno.alturaEn(x, z) - y0 + 0.03, -w);
+    pos.push(u, terreno.alturaEn(x, z) - y0 + (p.sube ?? 0.03), -w);
     uv.push(u, w);
   }
   for (let j = 0; j < nw; j++) for (let i = 0; i < nu; i++) {
@@ -1313,7 +1332,7 @@ function creaFila(fila, terreno, fisica) {
   const cajas = [];                                     // colisiones: { u, w, y } en la fila (y sobre y0)
   fila.casas.forEach((casa, k) => {
     const uc = (casa.u[0] + casa.u[1]) / 2;
-    const [xa, za] = enMundo(uc, -1.2);
+    const [xa, za] = enMundo(uc, casa.apoyo ?? -1.2);     // apoyo: w donde se toma el suelo
     const y0 = fila.nivel ?? terreno.alturaEn(xa, za);   // nivel: edificio repartido en varias filas
     lote.y0 = y0;
     const col = [];
@@ -1330,7 +1349,7 @@ function creaFila(fila, terreno, fisica) {
     for (const r of casa.relojes ?? []) reloj(lote, r);
     for (const b of casa.banderas ?? []) bandera(lote, b);
     for (const p of casa.postes ?? []) lote.barra(material(HIERRO[p.color ?? 'negro']), [p.u, p.y[0], p.w], [p.u, p.y[1], p.w], p.grueso ?? 0.05);
-    for (const p of casa.plataformas ?? []) plataforma(lote, p);
+    for (const p of casa.plataformas ?? []) { plataforma(lote, p); if (p.choca) col.push({ u: p.u, w: p.w, y: [-0.4, p.y] }); }
     for (const e of casa.escaleras ?? []) escalera(lote, e);
     for (const b of casa.balcones ?? []) balcon(lote, b);
     for (const t of casa.tejados ?? []) tejado(lote, t);
@@ -1338,6 +1357,7 @@ function creaFila(fila, terreno, fisica) {
     for (const mu of casa.muretes ?? []) murete(lote, mu, col);
     for (const r of casa.rieles ?? []) rieles(lote, r, col);
     for (const f of casa.faldones ?? []) faldon(lote, f);
+    for (const b of casa.barreras ?? []) barreras(lote, b, col);
     for (const p of casa.pavimentos ?? []) pavimento(lote, p, enMundo, terreno, y0);
     (casa.setos ?? []).forEach((s, i) => { seto(lote, s, k * 10 + i); col.push({ u: s.u, w: s.w, y: [0, s.alto] }); });
     (casa.jardineras ?? []).forEach((j, i) => jardinera(lote, j, k * 10 + i));

@@ -1,25 +1,31 @@
 // San Roque (PLAN_FACHADAS, fase 5), con las otras caras de sus casas. De la hoja, sin medir (nivel B).
 import { casa, dentada, enSitio, franja, pano, porche, terraza, volado } from './atajos.js';
 
-const NEGRA = 'ventana:negra+marco=negra';
-const FILA_BIBLIO = (alza) => (x, ancho) => [x, ancho, `${NEGRA}+*1.4+alza=${alza}+hojas=3+bajada=0.45`];
-const [ARRIBA, ABAJO] = [FILA_BIBLIO(0.9), FILA_BIBLIO(1)];
-const BIBLIOTECA = { co: 3.6, al: '#c4c1b8 0.6' };
+const NEGRA = 'ventana:#2e3032+marco=negra';
+const FILA_CLUB = (alza, ancho, alto) => (x) => [x, ancho, `${NEGRA}+*${alto}+alza=${alza}+bajada=1`];
+const [ARRIBA, ABAJO] = [FILA_CLUB(0.95, 1.4, 1.45), FILA_CLUB(0.75, 1.9, 1.75)];
+const CLUB = { co: 3.5, al: 'madera 0.6', z: 'E@claro 0.3' };
+const PERSIANA = 'ventana:#6b3a2c+marco=marron+bajada=1';
 
 export const SAN_ROQUE = {
   // ---------------------------------------------------------------- 26: Club de Jubilados y Biblioteca Pública
-  // De la descripción de la hoja: dos filas de ventanas anchas de persiana negra y el portal de la biblioteca junto
-  // al cilindro de pavés (singulares.js, «curvas»; rótulos, en «rotulosFachada»). El reparto a lo largo es
-  // aproximado, y el costado a la placita, a ojo. La cara a la terraza sigue lisa: no hay imágenes
-  7: casa(2, 'ladrillo #e3d2ae', {
+  // Con la foto de Rubén (2026-12-31): cinco pares de ventanas de persiana negra, la puerta con el rótulo y el
+  // escaparate junto a la esquina. En el rincón, el cilindro de pavés (singulares.js, «curvas») y la torre de la
+  // 329. El costado a la placita, a ojo. La cara a la terraza sigue lisa: no hay imágenes
+  7: casa(2, 'ladrillo #e6cf9f', {
     4: [
-      enSitio(26.4, [ARRIBA(1.2, 2.6), ARRIBA(5, 2.6), ARRIBA(8.7, 2.6), ARRIBA(12, 2.4), ARRIBA(17.4, 2.4), ARRIBA(20.6, 2.2), ARRIBA(23.5, 2)]),
-      enSitio(26.4, [ABAJO(1.2, 2.6), ABAJO(5, 2.6), [9.2, 1.6, `${NEGRA}+*2.4+alza=0+bajada=0`], ABAJO(12, 2.4), [17.5, 1.8, `${NEGRA}+*2.4+alza=0+bajada=0`], ABAJO(20.6, 2.2), ABAJO(23.5, 2)]),
-      BIBLIOTECA,
+      enSitio(26.4, [...[1.35, 4.9, 8.4, 12.1, 15.9].map(ARRIBA), ARRIBA(19.7)]),
+      enSitio(26.4, [...[1.1, 4.65, 8.15, 11.85, 15.65].map(ABAJO), [19.3, 1.8, 'puerta:#4a4038+*2.5+nicho=0.5+margen=0'], [23.2, 1.7, `${NEGRA}+*2.2+alza=0.15+bajada=1`]]),
+      CLUB,
     ],
-    5: [enSitio(9.47, [ARRIBA(3.4, 2.2), ARRIBA(6.7, 2)]), enSitio(9.47, [ABAJO(3.4, 2.2), ABAJO(6.7, 2)]), { co: 3.6 }],
-    3: BIBLIOTECA, 2: BIBLIOTECA,
+    5: [enSitio(9.47, [ARRIBA(3.4), ARRIBA(6.7)]), enSitio(9.47, [ABAJO(3.4), ABAJO(6.7)]), CLUB],
+    3: CLUB, 2: CLUB,
   }, 'bloque #ebe8e0'),
+  // Torre de la entrada: cuatro ventanucos y la puerta oscura
+  329: casa(3, 'ladrillo #e6cf9f', {
+    7: ['_:0.5 | ventana:negra+marco=negra+0.5*0.5+alza=2.75+bajada=0 x2', '_:0.95 | puerta:#34373a+1.05*2.9+nicho=0.4+margen=0.05', { atico: '_:0.5 | ventana:negra+marco=negra+0.5*0.5+alza=1.05+bajada=0 x2', co: 2.75, al: 'madera 0.4' }],
+    8: { co: 2.75 },
+  }, 'ladrillo #e6cf9f'),
   // ---------------------------------------------------------------- acera sur (pares)
   136: casa(2, 'E@crema', { 2: ['v+2.4+hojas=3 | b', 'v+reja | pm | v+reja', { co: 3.2, z: 'E@gris 0.8', ci: '@crema 0.35', c: [volado(0.04, 0.55, 3.2, 5.8, 'E@blanco')] }], 4: ['b', 'v+reja', { z: 'E@gris 0.8', ci: '@crema 0.35' }] }),
   36: casa(2, 'enfoscado #a3b0ba', { 7: ['b | vr', 'v | pm | v', { p: [pano(0.1, 0.35, 0, 1.4, 'E@claro'), pano(0.7, 0.9, 2.2, 3.2, 'E@claro')] }] }),
@@ -39,7 +45,11 @@ export const SAN_ROQUE = {
   75: casa(2, 'L@lrosa', { 0: ['ventana:grisOscuro+marco=grisOscuro+7*1.3+hojas=6', 'puerta:grisOscuro+1.4 | v+1.6', { co: 3.5, z: 'J@gris 0.8', c: [volado(0.06, 0.94, 3.5, 7.5)], p: [pano(0.52, 0.85, 0.8, 3.1, 'E@blanco')] }] }, 'E@beige'),
   235: casa(2, 'E@beige', { 2: ['b x2', 'v | pg | v', { ci: '@lsalmon 0.3' }] }),
   60: casa(2, 'E@beige', { 2: ['v | _:3', '_:2 | garaje:beige+2.8+chapa | _:2', { ci: '@lsalmon 0.3' }], 1: { m: 'E@ocre' } }),
-  95: casa(2, 'C@cal', { 2: ['ventana:marron+1.1 | bm | ventana:marron+1.1', 'ventana:marron+1.1+reja x2 | pm | ventana:marron+1.1+reja', { z: 'P@parda 0.8' }] }),
+  // 24: encalada, con persianas castañas (foto de Rubén, 2026-12-31)
+  95: casa(2, 'enfoscado #dfe3e6', { 2: [
+    enSitio(11.5, [[1.75, 1.35, `${PERSIANA}+*1.25+alza=0.75`], [5.4, 1.15, 'balcon:#6b3a2c+marco=marron+*2.2+bajada=1'], [9.1, 1.35, `${PERSIANA}+*1.25+alza=0.8`]]),
+    enSitio(11.5, [[1.75, 1.35, `${PERSIANA}+*1.35+alza=1.1+reja`], [5.45, 1.4, 'puerta:#4e2f22+*2.4+hojas=2+alza=0.25'], [9.0, 2.0, `${PERSIANA}+*1.5+alza=1+rejaCurva`]]),
+    { co: 3.6, z: 'rugoso #93877a 0.7', ci: '@claro 0.2' }] }),
   19: casa(1, 'A@gris', { 0: [null, '_:2 | puerta:negra+2*2.3+reja+nicho=1+margen=0.4 | vg+2.2 | _:1', { r: 'recto 0.3', p: [pano(0.3, 0.52, 0, 2.7, 'E@madera')] }] }),
   // 22: ventana en esquina
   100: casa(2, 'L@lrosa', { 6: ['vg+2 | vg', 'vg+1.4 | gb+2.4', { mb: 'A@crema', p: [pano(0, 0.4, 3.8, 6.8, 'J@beige')] }], 2: ['vg+1.6', 'pm', { mb: 'A@crema' }], 0: ['vg', 'v', { mb: 'A@crema' }] }, 'E@beige'),

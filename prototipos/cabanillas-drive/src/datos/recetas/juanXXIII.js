@@ -1,5 +1,5 @@
 // Juan XXIII (PLAN_FACHADAS, fase 5), con las otras caras de sus casas. De la hoja de fachadas, sin medir (nivel B).
-import { casa, dentada, franja, pano, porche, terraza, volado } from './atajos.js';
+import { enSitio, casa, dentada, franja, pano, porche, terraza, volado } from './atajos.js';
 
 export const JUAN_XXIII = {
   // ---------------------------------------------------------------- acera norte
@@ -82,10 +82,17 @@ export const JUAN_XXIII = {
   // Traseras de San Roque
   14: casa(2, 'E@ocre', {
     2: ['v | _:3', 'ventana:madera+1+reja | garaje:verde+2.6*2.2+chapa', { co: 2.6 }], 1: {},
-    8: ['ventana:verde+0.7*0.7 x3', 'pm | ventana:verde+0.9 x2', { m: 'E@claro', z: 'enfoscado #51654f 0.8' }],
+    // Por San Roque (foto de Rubén, 2026-12-31): nave gris de recercados y zócalo verdes, y en el rincón la casa
+    // crema con el portal de piedra
+    8: [enSitio(13.78, [[3.6, 0.9, 'ventana:blanca+*1.35+alza=1.6+bajada=1+cerco=#56685a'], [8.6, 1.2, 'ventana:blanca+*1.4+alza=1.45+bajada=1+cerco=#56685a']]),
+      enSitio(13.78, [[3.5, 1.1, 'puerta:madera+*2.15+alza=0.2+cerco=#56685a']]), { co: 3.2, m: 'rugoso #aaa196', z: 'rugoso #465247 1.45', p: [franja(1.45, 0.1, 'E@claro')] }],
+    9: { co: 3.2, m: 'rugoso #aaa196', z: 'rugoso #465247 1.45' },
+    11: ['ventana:madera+marco=madera+0.7*1.1+alza=1+bajada=0+cerco=#56685a', 'puerta:#2f5a40+0.95*2.2', { co: 3.2, m: 'enfoscado #d9cfb0', mb: 'sillar #d2b981' }],
+    10: { co: 3.2, m: 'enfoscado #d9cfb0', mb: 'sillar #d2b981' }, 12: { co: 3.2, m: 'enfoscado #d9cfb0', mb: 'sillar #d2b981' },
+    13: ['balcon:madera+marco=madera+1.2+bajada=0+cerco=#56685a+baranda=barrotes-negra', 'ventana:madera+marco=madera+1.7*1.2+alza=1+bajada=0+cerco=#56685a+reja', { co: 3.2, m: 'enfoscado #d9cfb0', z: 'enfoscado #7f8a72 0.75' }],
   }),
   18: casa(2, 'P@parda', {
-    4: ['vd x4', 'pm+nicho=0.6+margen=0.2 | vd x3', { p: [pano(0, 0.55, 0, 2.8, 'E@beige')] }], 0: ['v | b | v', 'v | pm', { m: 'LL@cal' }],
+    4: ['vd x4', 'pm+nicho=0.6+margen=0.2 | vd x3', { p: [pano(0, 0.55, 0, 2.8, 'E@beige')] }], 0: ['_:0.5 | balcon:blanca+1.5+bajada=0.6 | _:0.5 | v+0.9+rejaCurva', '_:0.6 | puerta:marron+1.1+alza=0.35+nicho=0.4+margen=0.05 | v+1.6+rejaCurva | _:0.4', { m: 'LL@cal', co: 3.2, p: [franja(3.1, 0.12, 'E@beige')] }],
   }, 'E@beige'),
   97: casa(2, 'P@parda', { 0: { p: [pano(0.2, 0.35, 1.5, 3.2, 'E@claro'), pano(0.6, 0.72, 3, 4.6, 'E@beige')] }, 3: {}, 2: ['ventana:madera+1+bajada=1 | _:3', '_:2 | gg', { m: 'C@cal' }] }),
   128: casa(2, 'C@beige', { 6: ['ventana:verde+1.1 | _:1', 'garaje:#5d86a8+2.8+chapa | pm', { p: [pano(0.6, 0.85, 0, 1.8, 'E@claro')] }], 7: {}, 1: {} }),

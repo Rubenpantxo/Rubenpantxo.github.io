@@ -3,7 +3,6 @@ import { casa, dentada, franja, pano, porche, terraza, volado } from './atajos.j
 
 export const LAS_ERAS_Y_LA_VICERA = {
   // ---------------------------------------------------------------- Las Eras
-  1016: casa(2, 'L@lsalmon', { 6: ['v+1.8 | v', 'v | pm'], 5: ['balcon:blanca+1.3+baranda=balaustrada-blanca x2', 'v x2'] }, 'E@beige'),
   1261: casa(2, 'E@blanco', { 4: ['vd+0.8*0.8 x2', null, { al: 'madera 0.4' }] }),
   715: casa(1, 'L@tostado', { 0: [null, 'v+3*0.9+alza=1.4+hojas=4 | pm+nicho=1+margen=0.4 | gg+2.6', { z: 'E@gris 0.8' }] }, 'E@beige'),
   // Encalada, esquina con las Granjas

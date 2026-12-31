@@ -150,7 +150,7 @@ const HILERA_FJ = [
     extra: { faroles: [{ u: LIM_FJ[0] + 1.95, y: 2.75, w: FJ }] } }),
   adosadoFJ(125, 1, { garaje: [0, 3.2], bajo: [puerta([3.4, 4.2], [0, 2.3], { mat: 'madera' }), baja(4.45, 5.3, 0), baja(5.9, 6.75, 0)], alto: [alta(2.2, 3.15, 0.5), alta(4.3, 5.2, 1)], toldo: [3.3, 6.9],
     valla: { tramos: [{ u: [4.7, 7.6], murete: 0.8, mat: 'hormigon', reja: 0.8 }], pilares: [4.6, 7.55], puertas: [{ u: [3.3, 4.4], color: 'negro', alto: 1.1 }] },
-    extra: { franjas: [{ u: [3.45, 4.0], w: FJ, y: [4.4, 4.8], vuelo: 0.02, mat: 'rombos' }] } }),
+    extra: { franjas: [{ u: [3.45, 4.0], w: FJ, y: [4.4, 4.8], vuelo: 0.02, mat: 'marmol' }] } }),
   adosadoFJ(127, 2, { garaje: [4.3, 7.75], bajo: [baja(0.9, 1.75, 1), baja(2.2, 3.1, 0.4)], alto: [alta(2.2, 3.05, 0.2), alta(4.3, 5.15, 0)],
     valla: { tramos: [{ u: [0.3, 3.2], murete: 0.35, reja: 1.3 }], pilares: [0.3, 3.35], puertas: [{ u: [3.55, 4.25] }] },
     extra: { splits: [{ u: LIM_FJ[2] + 5.9, y: 4.6, w: FJ }], setos: [{ u: [LIM_FJ[2] + 1.6, LIM_FJ[2] + 3.0], w: [0.4, 1.5], alto: 2.1, color: '#6f7a3c' }] } }),
@@ -159,7 +159,7 @@ const HILERA_FJ = [
     extra: { splits: [{ u: LIM_FJ[3] + 1.5, y: 4.6, w: FJ }] } }),
 ];
 // el adorno del 125 se suma a sus franjas de ladrillo, no las sustituye
-HILERA_FJ[1].franjas = [...HILERA_FJ[3].franjas.map((f) => ({ ...f, u: f.u.map((v) => v - 7.75) })), { u: [3.45, 4.05], w: FJ, y: [4.4, 4.8], vuelo: 0.02, mat: 'rombos' }];
+HILERA_FJ[1].franjas = [...HILERA_FJ[3].franjas.map((f) => ({ ...f, u: f.u.map((v) => v - 7.75) })), { u: [3.45, 4.05], w: FJ, y: [4.4, 4.8], vuelo: 0.02, mat: 'marmol' }];
 HILERA_FJ[0].cajas.push(...canto([LIM_FJ[0], LIM_FJ[4]], FJ));
 HILERA_FJ[0].tejados = [tejado([LIM_FJ[0], LIM_FJ[4]], [FJ, 10], { chimeneas: [2, 9.5, 17.5, 25].map((u) => ({ u: u - 7.75, w: 7.8, alto: 0.8, mat: SALMON })) })];
 

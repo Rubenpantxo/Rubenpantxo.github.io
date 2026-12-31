@@ -986,3 +986,14 @@ Rubén pidió añadir los coches nuevos **sin quitar los anteriores** y sin que 
 - **Aceras desiguales, la causa:** 813 de las 851 casas de OSM repiten las del Catastro, pero con el contorno del tejado, que vuela medio metro. No se dibujan, y estrechaban la acera sin motivo. En las calles medidas ya no cuentan.
 - **Sin comprobar, siguen como estaban:** Bécquer, Juan XXIII, San Roque, La Vicera y las Eras por debajo de la carretera, Honda, Iglesia, Fragua y el Saco. Ramón y Cajal se midió y ya cuadraba.
 - **Error:** unos 0,3 m. La fachada es la del Catastro: desde el aire la tapa el alero. En Bardenas este la tapia del juego sale más que la real y la acera se queda en 1 m.
+
+## Calles que faltaban por detallar: Jai Alai, San Isidro, San Francisco Javier, carretera, mirador y Club de Jubilados (2026-12-31, avisos de Rubén)
+- **Fuentes.** Fotos de Rubén y, para el resto de cada calle, Street View de frente (solo mirando: ni textura ni medida). Plantas y fondos, del Catastro; alturas, del LiDAR.
+- **Jai Alai** (`src/datos/casasJaiAlai.js`): 32 casas en volumen. Pareados modernos de remate inclinado (1, 3 y pares 2 a 28), dos parejas de ladrillo rojo con cajones claros y 12 adosados blancos. Las recetas de los pares ponían de ladrillo rojo, azul y verde el portal: era el fondo del entrante, y así va ahora.
+- **San Isidro 47 a 63 y San Francisco Javier 123 a 129** (`src/datos/casasAdosados.js`): el adosado del 65-75 (`adosadoSI` admite ahora otras medidas) y las dos casas de la esquina.
+- **Carretera 4 y 6, mirador del canal y Club de Jubilados** (`src/datos/casasCarretera.js`): escaleras, verja, suelo, panel y barreras rojas. La columna de pavés del Club estaba en mitad de la fachada; va en su rincón, donde la dibuja el Catastro. Se quita el rótulo «Biblioteca Pública», que no sale en la foto.
+- **San Roque 24 y la nave gris de zócalo verde** (huellas 95, 14 y 18): recetas nuevas con las fotos.
+- **Piezas nuevas en `casas.js`:** `rampa` (remate inclinado), `faldones`, `rieles` (valla de tubo con placas, también en cuesta), `barreras`, y los materiales `ladrilloLargo`, `baldosaTierra` y `hierroTubo`.
+- **Coches:** fuera BYD, Maxus y CLS (`ROTOS` en `coches.js`): la carrocería tiene agujeros en el propio `.glb`, de cuando Blender les quitó triángulos. **Pendiente:** rehacerlos con `tools/build_coches.py` y los originales, que solo están en el PC de Rubén.
+- **Aceras:** montado sobre el PR 248. Comprobado aparte en la vista satélite: Jai Alai norte, unos 2,7 m (2,9 en el PR); San Isidro norte, unos 2,1 m (1,9).
+- **A ojo:** persianas, colores de los entrantes y placas de los pareados 6 a 28, costados, y el sitio del panel, las papeleras, los cipreses y las dos farolas del mirador.

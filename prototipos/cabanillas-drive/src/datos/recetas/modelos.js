@@ -1136,22 +1136,10 @@ export const MODELOS = {
       2: { franja: 'enfoscado #f1efe8', cornisa: '#f1efe8 0.35', baja: 'ventana:grisOscuro+marco=grisOscuro+1.2 | puerta:madera | ventana:grisOscuro+marco=grisOscuro+1.7', alta: 'ventana:grisOscuro+marco=grisOscuro+1.4*2+alza=0.08+nicho=0.9+margen=0.45+baranda=barrotes-negra | ventana:grisOscuro+marco=grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.7' },
     },
   },
-  1250: { // Adosado de los garajes 123 y 125 · Adosado de ladrillo rojo
-    plantas: 2, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      2: { cornisa: '#8f3a28 0.25', baja: 'ventana:blanca+reja | puerta:roja | ventana:blanca+reja', alta: 'ventana:blanca+reja | ventana:blanca+reja | ventana:blanca+reja' },
-    },
-  },
   1255: { // Junto a la peluquería · Cochera
     plantas: 1, muro: 'enfoscado #cfa15f', resto: 'enfoscado #cfa15f',
     lados: {
       2: { muro: 'enfoscado #cfa15f', zocalo: 'enfoscado #6e2a26 0.8', baja: 'ventana:blanca+0.8*0.8+reja | garaje:gris+2.6*2.4+chapa', remateBaranda: 'balaustrada blanca' },
-    },
-  },
-  1257: { // Adosado del garaje 127 · Adosado de ladrillo rojo
-    plantas: 2, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      1: { cornisa: '#8f3a28 0.25', baja: 'ventana:blanca+0.8*1.3 | puerta:madera | ventana:blanca+0.8*1.3', alta: 'ventana:blanca+0.8*1.3 | ventana:blanca+0.8*1.3 | ventana:blanca+0.8*1.3' },
     },
   },
   1259: { // 101 · Hilera con balcón
@@ -1327,30 +1315,6 @@ export const MODELOS = {
     plantas: 1, muro: 'enfoscado #dfd9cb', resto: 'enfoscado #dfd9cb',
     lados: {
       3: { muro: 'enfoscado #dfd9cb', baja: 'garaje:verde+2.5+chapa' },
-    },
-  },
-  1771: { // 127 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      3: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
-    },
-  },
-  1788: { // 123 y 125 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      3: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
-    },
-  },
-  1803: { // 127 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      1: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
-    },
-  },
-  1810: { // 123 y 125 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      1: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
     },
   },
   // --- Calle San Isidro
@@ -1539,48 +1503,6 @@ export const MODELOS = {
     plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
     lados: {
       2: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
-    },
-  },
-  1781: { // 51 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      3: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
-    },
-  },
-  1789: { // 61 y 63 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      1: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
-    },
-  },
-  1790: { // 61 y 63 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      3: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
-    },
-  },
-  1791: { // 53 y 55 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      3: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
-    },
-  },
-  1793: { // 53 y 55 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      1: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
-    },
-  },
-  1794: { // 57 y 59 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      3: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
-    },
-  },
-  1796: { // 57 y 59 · Adosado de ladrillo rojo
-    plantas: 1, muro: 'ladrillo #a8452f', resto: 'ladrillo #a8452f', murete: 0.9,
-    lados: {
-      1: { cornisa: '#8f3a28 0.2', baja: 'garaje:blanca+2.5' },
     },
   },
   1809: { // 126 · Adosado de ladrillo rojo

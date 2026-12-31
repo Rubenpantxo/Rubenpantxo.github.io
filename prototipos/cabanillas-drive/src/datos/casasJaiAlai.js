@@ -11,7 +11,7 @@ const VERDE = '#83935f';
 const BLANCO = '#f1ece1';
 const LARGO = 'ladrilloLargo';
 
-const ventana = (u, y, extra = {}) => ({ t: 'v', u, y, marco: 'negro', colorPersiana: 'gris', ...extra });
+const ventana = (u, y, extra = {}) => ({ t: 'v', u, y, marco: 'aluminio', colorPersiana: 'plomo', ...extra });
 const puerta = (u, y, extra = {}) => ({ t: 'p', u, y, mat: 'negra', hojas: 1, ...extra });
 
 // Paño con un hueco rectangular dentro, en cuatro franjas
