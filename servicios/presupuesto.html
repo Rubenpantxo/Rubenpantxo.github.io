@@ -9,6 +9,9 @@
     <meta name="description" content="Define el alcance de tu web o app, consulta el precio orientativo y cuéntame qué necesitas. Sin registrarte y sin compromiso.">
     <link rel="canonical" href="https://rubenpantxo.com/servicios/presupuesto.html">
     <link rel="icon" href="../favicon.ico" sizes="any">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@500;600&amp;family=Plus+Jakarta+Sans:wght@400;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
     <link rel="stylesheet" href="../CSS/servicios.css">
     <link rel="stylesheet" href="zonas/briefing-contacto.css">
     <script>
@@ -36,8 +39,8 @@
     </script>
     <script src="../js/consentimiento.js" defer></script>
 </head>
-<body class="sv-presupuesto-body">
-    <main id="servicios" class="sv-presupuesto-page" data-sv-tema="claro">
+<body class="sv-presupuesto-body" data-sv-tema="oscuro">
+    <main id="servicios" class="sv-presupuesto-page" data-sv-tema="oscuro">
         <div class="sv-wrap">
             <nav class="sv-presupuesto-nav" aria-label="Navegación de presupuesto">
                 <a href="../index.html#casos"><span aria-hidden="true">←</span> Volver a los proyectos</a>
@@ -45,15 +48,6 @@
             </nav>
 
             <header class="sv-hero sv-presupuesto-hero">
-                <button type="button" class="sv-theme" id="sv-theme" role="switch" aria-checked="false" aria-label="Modo oscuro">
-                    <span class="sv-theme-track" aria-hidden="true">
-                        <span class="sv-theme-knob">
-                            <svg class="sv-theme-ico sv-theme-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-                            <svg class="sv-theme-ico sv-theme-moon" viewBox="0 0 24 24"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/></svg>
-                        </span>
-                    </span>
-                    <span class="sv-theme-label" id="sv-theme-label">Claro</span>
-                </button>
                 <p class="sv-eyebrow">Tu proyecto, segunda parte</p>
                 <h1 class="sv-title" id="presupuesto-titulo">
                     <span class="sv-line"><span>Ahora sí:</span></span>
@@ -90,31 +84,6 @@
             </footer>
         </div>
     </main>
-    <script>
-        (() => {
-            const raiz = document.getElementById('servicios');
-            const boton = document.getElementById('sv-theme');
-            const etiqueta = document.getElementById('sv-theme-label');
-            let guardado = null;
-            try { guardado = localStorage.getItem('sv-tema'); } catch (error) {
-                console.warn('[presupuesto] No se pudo leer la preferencia de tema.', error);
-            }
-            const aplicar = (oscuro, persistir) => {
-                raiz.dataset.svTema = oscuro ? 'oscuro' : 'claro';
-                document.body.dataset.svTema = raiz.dataset.svTema;
-                boton.setAttribute('aria-checked', String(oscuro));
-                boton.setAttribute('aria-label', 'Modo oscuro');
-                etiqueta.textContent = oscuro ? 'Oscuro' : 'Claro';
-                if (persistir) {
-                    try { localStorage.setItem('sv-tema', oscuro ? 'oscuro' : 'claro'); } catch (error) {
-                        console.warn('[presupuesto] No se pudo guardar la preferencia de tema.', error);
-                    }
-                }
-            };
-            aplicar(guardado === 'oscuro', false);
-            boton.addEventListener('click', () => aplicar(boton.getAttribute('aria-checked') !== 'true', true));
-        })();
-    </script>
     <script type="module" src="zonas/configurador.js"></script>
     <script src="zonas/briefing-contacto.js" defer></script>
 </body>

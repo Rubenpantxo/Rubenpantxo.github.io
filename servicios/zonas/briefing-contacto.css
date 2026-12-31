@@ -55,8 +55,8 @@
 .svb-avatar {
     flex: none; width: 54px; height: 54px; border-radius: 50%;
     display: grid; place-items: center;
-    font-size: 1.4rem; font-weight: 900; color: #fff;
-    background: linear-gradient(135deg, #5b4ae0, #d6335c);
+    font-size: 1.4rem; font-weight: 900; color: var(--sv-sobre-acc, #fff);
+    background: var(--sv-boton, linear-gradient(135deg, #5b4ae0, #d6335c));
     box-shadow: 0 8px 24px color-mix(in srgb, var(--sv-acc) 35%, transparent);
 }
 .svb-rutas { display: grid; gap: 10px; margin-top: 4px; }
@@ -73,11 +73,11 @@
 .svb-ruta-t { font-weight: 800; font-size: 1rem; }
 .svb-ruta-d { font-size: .82rem; color: var(--sv-muted); }
 .svb-ruta--main {
-    border: none; color: #fff;
-    background: linear-gradient(120deg, #5b4ae0, #d6335c);
+    border: none; color: var(--sv-sobre-acc, #fff);
+    background: var(--sv-boton, linear-gradient(120deg, #5b4ae0, #d6335c));
     box-shadow: 0 12px 36px rgba(124, 108, 255, .35);
 }
-.svb-ruta--main .svb-ruta-d { color: rgba(255, 255, 255, .86); }
+.svb-ruta--main .svb-ruta-d { color: color-mix(in srgb, var(--sv-sobre-acc, #fff) 86%, transparent); }
 
 .svb-aviso {
     font-size: .86rem; line-height: 1.5; color: var(--sv-text);
@@ -117,7 +117,7 @@
 .svb-op-d { font-size: .78rem; color: var(--sv-muted); }
 .svb-antes {
     font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
-    color: #fff; background: var(--sv-acc);
+    color: var(--sv-sobre-acc, #fff); background: var(--sv-acc);
     padding: 3px 7px; border-radius: 99px; white-space: nowrap;
     margin-top: 3px;
 }
@@ -192,8 +192,8 @@
     transition: transform .2s ease, box-shadow .2s ease, border-color .2s;
 }
 .svb-btn--main {
-    flex: 1; color: #fff;
-    background: linear-gradient(120deg, #5b4ae0, #d6335c);
+    flex: 1; color: var(--sv-sobre-acc, #fff);
+    background: var(--sv-boton, linear-gradient(120deg, #5b4ae0, #d6335c));
     box-shadow: 0 12px 36px rgba(124, 108, 255, .35);
 }
 .svb-btn--main:hover { transform: translateY(-2px); }
@@ -226,9 +226,9 @@
     right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
     display: inline-flex; align-items: center; gap: 8px;
     border: none; cursor: pointer;
-    font-family: 'Inter', sans-serif; font-size: .95rem; font-weight: 800; color: #fff;
+    font-family: 'Inter', sans-serif; font-size: .95rem; font-weight: 800; color: var(--sv-sobre-acc, #fff);
     padding: 14px 20px; border-radius: 999px;
-    background: linear-gradient(120deg, #5b4ae0, #d6335c);
+    background: var(--sv-boton, linear-gradient(120deg, #5b4ae0, #d6335c));
     box-shadow: 0 14px 40px rgba(40, 20, 80, .45);
     animation: svb-entra .35s ease both;
 }
