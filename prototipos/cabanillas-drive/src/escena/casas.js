@@ -376,6 +376,12 @@ function texSillar(tonos, ancho, alto, metros, junta, colorJunta, semilla, opcio
   return texturas(c, cb, metros);
 }
 
+let ladrilloLargo = null;
+function texLadrilloLargo() {
+  ladrilloLargo ??= texSillar(['#f2f2f2', '#e6e6e6', '#fafafa', '#dcdcdc'], 0.3, 0.05, 1.2, 0.008, '#c4c0ba', 113, { variacion: 0.05, grano: 14 });
+  return ladrilloLargo;
+}
+
 // Esfera de reloj: blanca, aro oscuro, marcas de las horas y agujas (las diez y diez)
 function texReloj() {
   const [c, g] = lienzo(256);
@@ -518,6 +524,8 @@ function material(clave, color) {
     case 'ladrilloClaro': m = conTex(texturaLadrillo('#e4d6bd', '#eee7d8'), { bumpScale: 0.9, roughness: 0.88 }); break;
     case 'ladrilloRojo': m = conTex(texturaLadrillo('#b8714a', '#d9ccb6'), { bumpScale: 1.0, roughness: 0.88 }); break;
     case 'ladrilloRustico': m = conTex(texturaLadrillo('#9d5d3f', '#c8b79e'), { bumpScale: 1.2, roughness: 0.9 }); break;
+    // Ladrillo largo y fino de la obra nueva de Jai Alai: una textura gris para todos los tonos
+    case 'ladrilloLargo': m = conTex(texLadrilloLargo(), { color, bumpScale: 0.8, roughness: 0.8 }); break;
     case 'piedra': m = conTex(texPiedra(), { bumpScale: 1.6, roughness: 0.9 }); break;
     case 'marmol': m = conTex(texLiso('#e8e5dd', 1.0, 10, 3), { bumpScale: 0.2, roughness: 0.45 }); break;
     case 'hormigon': m = conTex(texLiso('#b8b3a9', 1.5, 24, 5), { bumpScale: 0.6, roughness: 0.95 }); break;
@@ -546,6 +554,7 @@ function material(clave, color) {
       { aJunta: true, variacion: 0.05, grano: 6 }), { bumpScale: 0.6, roughness: 0.15, metalness: 0.25 }); break;
     case 'reloj': m = std({ map: texReloj(), roughness: 0.4 }); break;
     case 'bandera': m = std({ map: texBandera(color), roughness: 0.9, side: THREE.DoubleSide }); break;
+    case 'hierroTubo': m = std({ color, roughness: 0.55, metalness: 0.2 }); break;
     case 'hierroGranate': m = std({ color: '#7f3a28', roughness: 0.6, metalness: 0.3 }); break;
     case 'plastico': m = std({ color: '#ecebe6', roughness: 0.5 }); break;
     case 'negro': m = std({ color: '#26282a', roughness: 0.7 }); break;
@@ -648,8 +657,9 @@ class Lote {
 }
 
 // Fachada con huecos: placa de u0..u1 × y0..y1 con la cara a la calle en w y grosor hacia dentro
-function placaConHuecos(lote, mat, u0, u1, y0, y1, w, grosor, huecos) {
-  const forma = new THREE.Shape([[u0, y0], [u1, y0], [u1, y1], [u0, y1]].map((p) => new THREE.Vector2(...p)));
+// («rampa»: altura del remate a la izquierda y a la derecha, si va inclinado)
+function placaConHuecos(lote, mat, u0, u1, y0, y1, w, grosor, huecos, rampa = [y1, y1]) {
+  const forma = new THREE.Shape([[u0, y0], [u1, y0], [u1, rampa[1]], [u0, rampa[0]]].map((p) => new THREE.Vector2(...p)));
   for (const h of huecos) {
     const a = Math.max(h.u[0], u0 + 0.03); const b = Math.min(h.u[1], u1 - 0.03);
     const c = Math.max(h.y[0], y0 + 0.03); const d = Math.min(h.y[1], y1 - 0.03);
@@ -778,14 +788,23 @@ function cuerpo(lote, c) {
   const [u0, u1] = c.u; const [f, fondo] = c.w;
   const base = c.desde ?? -0.5;
   const huecos = c.huecos ?? [];
-  if (mf === m) placaConHuecos(lote, mf, u0, u1, base, c.alto, f, GROSOR_FACHADA, huecos);
+  if (mf === m) placaConHuecos(lote, mf, u0, u1, base, c.alto, f, GROSOR_FACHADA, huecos, c.rampa);
   else {
     // Fachada de otro material (porche de ladrillo rústico, aplacado): los cantos, del cuerpo
     placaConHuecos(lote, mf, u0 + 0.02, u1 - 0.02, base, c.alto, f, GROSOR_FACHADA, huecos);
     lote.caja(m, u0, u0 + 0.02, base, c.alto, f, f + GROSOR_FACHADA);
     lote.caja(m, u1 - 0.02, u1, base, c.alto, f, f + GROSOR_FACHADA);
   }
-  lote.caja(m, u0, u1, base, c.alto, f + GROSOR_FACHADA, fondo);
+  if (c.rampa) {
+    // Remate inclinado de lado a lado (cubierta a un agua): la fachada enseña la pendiente
+    const [a, b] = c.rampa;
+    placaConHuecos(lote, m, u0, u1, base, c.alto, f + GROSOR_FACHADA, fondo - f - GROSOR_FACHADA, [], c.rampa);
+    // Costados con el ladrillo en horizontal (los de la pieza extruida lo llevan girado)
+    lote.caja(m, u0 - 0.01, u0 + 0.02, base, a, f + 0.01, fondo);
+    lote.caja(m, u1 - 0.02, u1 + 0.01, base, b, f + 0.01, fondo);
+    const albardilla = new THREE.Shape([[u0 - 0.05, a], [u1 + 0.05, b], [u1 + 0.05, b + 0.08], [u0 - 0.05, a + 0.08]].map((p) => new THREE.Vector2(...p)));
+    lote.pon(material('hormigon'), new THREE.ExtrudeGeometry(albardilla, { depth: fondo - f + 0.1, bevelEnabled: false }).translate(0, 0, -fondo - 0.05));
+  } else lote.caja(m, u0, u1, base, c.alto, f + GROSOR_FACHADA, fondo);
   for (const h of huecos) {
     if (h.t === 'v') ventana(lote, h, f);
     else if (h.t === 'p') puerta(lote, h, f);
@@ -1061,6 +1080,36 @@ function tejado(lote, t) {
   }
 }
 
+// Faldón de teja suelto (tejadillo entre plantas): sube de (w[0], y[0]) a (w[1], y[1])
+function faldon(lote, f) {
+  const [u0, u1] = f.u; const [w0, w1] = f.w; const [y0, y1] = f.y;
+  const l = Math.hypot(w1 - w0, y1 - y0);
+  const g = caja(u1 - u0, 0.1, l, 0, 0, 0);
+  g.rotateX(Math.atan2(y1 - y0, w1 - w0));
+  lote.pon(material('teja', f.teja), g.translate((u0 + u1) / 2, (y0 + y1) / 2 + 0.05, -(w0 + w1) / 2));
+  lote.caja(material('hormigon'), u0, u1, y0 - 0.12, y0 + 0.02, w0, w0 + 0.06);
+}
+
+// Valla de tubos horizontales con placas de color entre dos de ellos: { de, a, y0, alto, tubos, color,
+// placas: [{ t: [desde, hasta] en partes del largo, k: tubo de abajo, color }] }
+function rieles(lote, r, colisiones) {
+  const { de, a, y0 = 0.3, alto = 1.05, tubos = 5 } = r;
+  const l = Math.hypot(a[0] - de[0], a[1] - de[1]);
+  const hm = material('hierroTubo', r.color ?? '#4a4c4e');
+  const pt = (t, y) => [de[0] + (a[0] - de[0]) * t, y, de[1] + (a[1] - de[1]) * t];
+  const yDe = (k) => y0 + 0.14 + (k * (alto - 0.14)) / (tubos - 1);
+  for (let k = 0; k < tubos; k++) lote.barra(hm, pt(0, yDe(k)), pt(1, yDe(k)), k === tubos - 1 ? 0.04 : 0.026);
+  const n = Math.max(1, Math.round(l / 1.6));
+  for (let i = 0; i <= n; i++) lote.barra(hm, pt(i / n, y0 - 0.05), pt(i / n, y0 + alto), 0.045);
+  for (const p of r.placas ?? []) {
+    const g = new THREE.BoxGeometry(l * (p.t[1] - p.t[0]), yDe(p.k + 1) - yDe(p.k), 0.03);
+    g.rotateY(Math.atan2(a[1] - de[1], a[0] - de[0]));
+    const c = pt((p.t[0] + p.t[1]) / 2, (yDe(p.k) + yDe(p.k + 1)) / 2);
+    lote.pon(material('hierroTubo', p.color), g.translate(c[0], c[1], -c[2]));
+  }
+  colisiones.push({ de, a, y: [-0.3, y0 + alto] });
+}
+
 // Valla de la calle en w = 0: murete con albardilla, forja, pilares y cancelas
 function valla(lote, v, colisiones) {
   const puertas = v.puertas ?? [];
@@ -1093,7 +1142,7 @@ function valla(lote, v, colisiones) {
     for (const y of [0.06, alto]) lote.barra(hm, [a, y, 0.12], [b, y, 0.12], 0.045);
     for (const u of [a + 0.02, b - 0.02]) lote.barra(hm, [u, 0.04, 0.12], [u, alto, 0.12], 0.045);
     if (pu.tipo === 'vehiculo') {
-      lote.caja(material(pu.color === 'negro' ? 'hierroBlanco' : 'hierroNegro'), a + 0.03, b - 0.03, 0.06, 0.4, 0.1, 0.14);
+      lote.caja(material(pu.panel ?? (pu.color === 'negro' ? 'hierroBlanco' : 'hierroNegro')), a + 0.03, b - 0.03, 0.06, 0.4, 0.1, 0.14);
       lote.barra(hm, [(a + b) / 2, 0.04, 0.12], [(a + b) / 2, alto, 0.12], 0.04);
       lote.barra(hm, [a, 0.4, 0.12], [b, 0.4, 0.12], 0.035);
     }
@@ -1287,6 +1336,8 @@ function creaFila(fila, terreno, fisica) {
     for (const t of casa.tejados ?? []) tejado(lote, t);
     if (casa.valla) valla(lote, casa.valla, col);
     for (const mu of casa.muretes ?? []) murete(lote, mu, col);
+    for (const r of casa.rieles ?? []) rieles(lote, r, col);
+    for (const f of casa.faldones ?? []) faldon(lote, f);
     for (const p of casa.pavimentos ?? []) pavimento(lote, p, enMundo, terreno, y0);
     (casa.setos ?? []).forEach((s, i) => { seto(lote, s, k * 10 + i); col.push({ u: s.u, w: s.w, y: [0, s.alto] }); });
     (casa.jardineras ?? []).forEach((j, i) => jardinera(lote, j, k * 10 + i));

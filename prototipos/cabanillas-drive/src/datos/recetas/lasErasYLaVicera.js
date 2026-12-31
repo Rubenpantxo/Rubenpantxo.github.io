@@ -34,7 +34,6 @@ export const LAS_ERAS_Y_LA_VICERA = {
   180: casa(1, 'C@rosado', { 4: [null, '_:3 | vv | _:4'] }),
   680: casa(1, 'E@ocre', { 2: [null, 'v+reja+alza=1.4 | _:1 | garaje:gris+3.4*3+chapa', { p: [franja(0, 3.6, 'E@blanco')] }] }),
   1246: casa(2, 'L@lcrema', { 6: ['v+0.8*0.9 x2', 'v x2', { z: 'P@piedra 0.8' }], 5: ['v', 'v', { z: 'P@piedra 0.8' }] }, 'E@beige'),
-  1324: casa(1, 'L@perla', { 1: { r: 'escalonado' } }, 'E@blanco'),
   1540: casa(1, 'E@blanco', { 2: {} }),
   256: casa(1, 'C@ocre', { 5: [null, 'puerta:verde+1.1*1.9'], 4: {} }),
   519: casa(1, 'C@ocre', { 2: {}, 3: {} }),

@@ -53,6 +53,10 @@ function creaTexturasComunes(ruta) {
   };
 }
 
+// Con la carrocería abierta de cerca (se rompió al quitarles triángulos en Blender): no se cargan hasta
+// rehacerlos con tools/build_coches.py a partir de los originales
+const ROTOS = new Set(['byd', 'maxus', 'cls']);
+
 export async function cargaModelosCoches(ruta) {
   const respuesta = await fetch(`${ruta}coches.json`);
   if (!respuesta.ok) throw new Error(`No se pudo leer ${ruta}coches.json`);
@@ -72,7 +76,7 @@ export async function cargaModelosCoches(ruta) {
     limitaTexturas(gltf.scene, CALIDAD.texturaMax);
     return gltf.scene;
   };
-  const entradas = await Promise.all(Object.entries(manifiesto).map(async ([id, info]) => {
+  const entradas = await Promise.all(Object.entries(manifiesto).filter(([id]) => !ROTOS.has(id)).map(async ([id, info]) => {
     return [id, { id, info, escena: await carga(id, info) }];
   }));
   return Object.fromEntries(entradas);

@@ -25,13 +25,15 @@ const SI_LIMITES = [0, 7.76, 15.52, 23.27, 31.02, 38.77, 46.53];
 
 // Casa del adosado: «garaje» es el tramo u (relativo a la casa) del cuerpo de una planta de
 // delante; «bajo» y «alto» los huecos de la fachada principal (u relativo a la casa)
-function adosadoSI(numero, k, { garaje, cierraGaraje = false, puertaGaraje, montante = false, bajo, alto, toldo, valla, extra = {} }) {
-  const u0 = SI_LIMITES[k]; const u1 = SI_LIMITES[k + 1];
+// «medidas»: las de otra fila del mismo modelo (casasAdosados.js)
+export function adosadoSI(numero, k, { garaje, cierraGaraje = false, puertaGaraje, montante = false, bajo, alto, toldo, valla, extra = {} }, medidas = {}) {
+  const { limites = SI_LIMITES, garajeW = SI_GARAJE, fachada = SI_FACHADA, fondo = SI_FONDO } = medidas;
+  const u0 = limites[k]; const u1 = limites[k + 1];
   const r = ([a, b]) => [u0 + a, u0 + b];
   const huecos = (lista) => lista.map((h) => ({ ...h, u: r(h.u) }));
   const [g0, g1] = r(garaje);
   const cuerpoGaraje = {
-    u: [g0, g1], w: [SI_GARAJE, SI_FACHADA + 0.2], alto: 3.1, mat: SI_LADRILLO,
+    u: [g0, g1], w: [garajeW, fachada + 0.2], alto: 3.1, mat: SI_LADRILLO,
     huecos: cierraGaraje
       ? [{ t: 'v', u: [g0 + 0.5, g1 - 0.4], y: [1.45, 2.2], marco: 'aluminio' }]
       : [{ t: 'g', u: [g0 + 0.45, g1 - 0.45], y: [0, 2.45], tipo: 'seccional', color: '#efeeea', ...puertaGaraje },
@@ -41,19 +43,19 @@ function adosadoSI(numero, k, { garaje, cierraGaraje = false, puertaGaraje, mont
   return {
     numero, u: [u0, u1],
     cuerpos: [
-      { u: [u0, u1], w: [SI_FACHADA, SI_FONDO], alto: SI_ALTO, mat: SI_LADRILLO, zocalo: { mat: 'enfoscadoGris', alto: 0.25 },
+      { u: [u0, u1], w: [fachada, fondo], alto: SI_ALTO, mat: SI_LADRILLO, zocalo: { mat: 'enfoscadoGris', alto: 0.25 },
         huecos: [...huecos(bajo), ...huecos(alto)] },
       cuerpoGaraje,
     ],
     // remate del garaje: antepecho de ladrillo a sardinel
-    franjas: [{ u: [g0, g1], w: SI_GARAJE, y: [2.85, 3.35], vuelo: 0.06, mat: SI_LADRILLO },
+    franjas: [{ u: [g0, g1], w: garajeW, y: [2.85, 3.35], vuelo: 0.06, mat: SI_LADRILLO },
       // imposta de ladrillo entre plantas
-      { u: [u0, u1], w: SI_FACHADA, y: [3.05, 3.2], vuelo: 0.04, mat: SI_LADRILLO }],
+      { u: [u0, u1], w: fachada, y: [3.05, 3.2], vuelo: 0.04, mat: SI_LADRILLO }],
     // toldo blanco recogido sobre las ventanas bajas
-    cajas: [...(toldo ? [{ u: r(toldo), y: [3.32, 3.45], w: SI_FACHADA, fondo: 0.35, mat: 'blanco' }] : []), ...cajas],
+    cajas: [...(toldo ? [{ u: r(toldo), y: [3.32, 3.45], w: fachada, fondo: 0.35, mat: 'blanco' }] : []), ...cajas],
     // medianera del jardín delantero con el vecino de la izquierda
-    muretes: [{ de: [u0, 0.24], a: [u0, SI_FACHADA], alto: 1.05, mat: SI_LADRILLO }, ...muretes],
-    pavimentos: [{ u: [g0, g1], w: [0.24, SI_GARAJE], mat: 'baldosaGris' }],
+    muretes: [{ de: [u0, 0.24], a: [u0, fachada], alto: 1.05, mat: SI_LADRILLO }, ...muretes],
+    pavimentos: [{ u: [g0, g1], w: [0.24, garajeW], mat: 'baldosaGris' }],
     valla,
     ...resto,
   };

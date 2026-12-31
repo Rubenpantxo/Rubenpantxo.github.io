@@ -2,13 +2,6 @@
 // que la distingue. Se pueden retocar a mano: ya no se vuelven a generar. Formato: src/escena/recetas.js
 export const MODELOS = {
   // --- Calle Bardenas Reales
-  800: { // Costado de la 2 de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      0: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #a8322a' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-      7: { muro: 'ladrillo #d79a7c', alta: 'ventana:grisOscuro+marco=grisOscuro+2.4*0.8+bajada=0 | _:4' },
-    },
-  },
   1034: { // Entre la 1 y la 2 · Cochera
     plantas: 1, muro: 'enfoscado #dcc9a4', resto: 'enfoscado #dcc9a4',
     lados: {
@@ -496,79 +489,6 @@ export const MODELOS = {
     plantas: 1, muro: 'enfoscado #b9bbba', resto: 'enfoscado #b9bbba',
     lados: {
       4: { muro: 'enfoscado #b9bbba', baja: 'garaje:#6f8796+2.6+chapa' },
-    },
-  },
-  // --- Calle Jai Alai
-  813: { // 12 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      7: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #3f7a45' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  858: { // 14 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      6: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #a8322a' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  859: { // 4 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      6: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #2f5f9a' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  861: { // 6 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      9: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #3f7a45' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  862: { // 16 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      9: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #2f5f9a' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  863: { // 8 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      9: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #a8322a' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  864: { // 18 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      9: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #3f7a45' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  865: { // 20 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      9: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #a8322a' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  866: { // 22 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      9: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #2f5f9a' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  867: { // 10 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      0: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #2f5f9a' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  868: { // 24 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      9: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #3f7a45' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-    },
-  },
-  869: { // 26 · Pareado moderno de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      9: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #a8322a' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
     },
   },
   // --- Calle Juan XXIII
@@ -1699,13 +1619,6 @@ export const MODELOS = {
     plantas: 1, muro: 'enfoscado #f1efe8', resto: 'enfoscado #f1efe8',
     lados: {
       1: { muro: 'enfoscado #f1efe8', baja: 'garaje:blanca+2.6+paneles' },
-    },
-  },
-  851: { // Costado de la 28 de Jai Alai
-    plantas: 2, muro: 'ladrillo #d79a7c', resto: 'ladrillo #d79a7c', murete: 0.9,
-    lados: {
-      9: { muroBaja: 'ladrilloLargo #8d8b87', corte: 2.9, cuerpos: [{ de: 0, a: 0.2, y: [0, 9], fondo: 0.8, mat: 'ladrillo #2f5f9a' }], baja: 'puerta:grisOscuro+0.9 | ventana:grisOscuro+marco=grisOscuro+1.5*0.45+alza=1.5+bajada=0 | garaje:blanca+2.5+paneles', alta: '_:1 | ventana:grisOscuro+marco=grisOscuro+0.7*1.6+alza=0.6+bajada=0 | ventana:grisOscuro+marco=grisOscuro+2*0.95+alza=0.9+bajada=0' },
-      2: { muro: 'ladrillo #b3b1cf', alta: '_:3 | ventana:blanca+0.7*0.7 | _:3' },
     },
   },
   996: { // Segundo garaje · Cochera
