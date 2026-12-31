@@ -9,6 +9,7 @@
       "id": "web",
       "nombre": "Web a medida",
       "icono": "🖥️",
+      "imagen": "../img/sector-tienda-ropa.webp",
       "resuelve": "Tu negocio, presentable y encontrable desde el móvil.",
       "incluye": [
         "Diseño propio, sin plantillas",
@@ -25,6 +26,7 @@
       "id": "3d",
       "nombre": "Experiencia 3D",
       "icono": "🧊",
+      "imagen": "../img/sector-bar-restaurante.webp",
       "resuelve": "Un producto o espacio que el cliente puede girar y tocar.",
       "incluye": [
         "Escena 3D interactiva",
@@ -40,6 +42,7 @@
       "id": "automatizacion",
       "nombre": "Automatización",
       "icono": "⚙️",
+      "imagen": "../img/sector-industria.webp",
       "resuelve": "Quita tareas repetidas: avisos, hojas de cálculo, pedidos.",
       "incluye": [
         "Análisis del proceso actual",

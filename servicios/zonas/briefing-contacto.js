@@ -793,7 +793,7 @@
         // Expectativas claras junto al titular
         const intro = contacto.querySelector('.sv-contact-intro');
         if (intro && !intro.querySelector('.svb-promesa')) {
-            const p = intro.querySelector('p');
+            const p = intro.querySelector('p:not(.k-eyebrow)');
             if (p) p.textContent = 'Cuéntamelo en dos minutos y te respondo yo, con una propuesta, en ' + RESPUESTA + '.';
             const lista = document.createElement('ul');
             lista.className = 'svb-promesa';

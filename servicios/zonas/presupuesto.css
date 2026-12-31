@@ -1,0 +1,95 @@
+/* ============================================================
+   Página de presupuesto (servicios/presupuesto.html), en oscuro.
+   Traslada los tokens de la vitrina (servicios/kit/app.css) a los --sv-*
+   que usan el contacto y el briefing, y quita la tarjeta clara de la
+   sección. Solo actúa dentro de esta página.
+   ============================================================ */
+
+body.sv-presupuesto-body[data-sv-tema="oscuro"] { background: var(--k-bg); color-scheme: dark; }
+
+#servicios.sv-presupuesto-page {
+    --sv-bg: var(--k-bg);
+    --sv-surface: var(--k-surface);
+    --sv-surface-2: var(--k-surface-2);
+    --sv-text: var(--k-ink);
+    --sv-muted: #a3a8b4;
+    --sv-line: var(--k-line-strong);
+    --sv-line-strong: var(--k-line-strong);
+    --sv-stroke: var(--k-line-strong);
+    --sv-violet: var(--k-accent);
+    --sv-rose: var(--k-accent);
+    --sv-mint: var(--k-ok);
+    --sv-acc: #e4ff4e;
+    position: relative;
+    isolation: isolate;
+    padding: clamp(20px, 3vw, 40px) clamp(16px, 4vw, 48px) clamp(40px, 6vw, 80px);
+    color: var(--k-ink);
+    font-family: var(--k-font-sans);
+}
+/* Atmósfera y retícula de la vitrina, solo en la primera pantalla */
+#servicios.sv-presupuesto-page::before,
+#servicios.sv-presupuesto-page::after {
+    content: ''; position: absolute; inset: 0 0 auto; height: min(900px, 100%); pointer-events: none;
+    -webkit-mask-image: linear-gradient(#000, transparent);
+    mask-image: linear-gradient(#000, transparent);
+}
+#servicios.sv-presupuesto-page::before {
+    z-index: -2; opacity: .42;
+    background: url('../img/vitrina-atmosfera.webp') center top / cover;
+}
+#servicios.sv-presupuesto-page::after {
+    z-index: -1; opacity: .45;
+    background-image:
+        linear-gradient(to right, var(--k-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--k-line) 1px, transparent 1px);
+    background-size: clamp(64px, 8vw, 112px) clamp(64px, 8vw, 112px);
+}
+/* Sin tarjeta y sin recorte: el ticket del configurador es sticky */
+#servicios.sv-presupuesto-page .sv-wrap {
+    max-width: 1360px; padding: 0; overflow: visible;
+    background: none; border-radius: 0; box-shadow: none;
+}
+#servicios.sv-presupuesto-page ::selection { background: var(--k-accent); color: var(--k-on-accent); }
+
+.sv-presupuesto-nav { flex-flow: row wrap; align-items: center; margin-bottom: clamp(2rem, 5vw, 4rem); }
+.sv-presupuesto-nav a, .sv-presupuesto-footer a {
+    display: inline-flex; align-items: center; gap: .5em; min-height: 44px;
+    font: 500 .78rem/1.3 var(--k-font-mono); letter-spacing: .04em;
+}
+.sv-presupuesto-footer { margin-top: clamp(2.5rem, 6vw, 4rem); padding-top: 1.2rem; }
+
+/* ---------- contacto y briefing ---------- */
+.sv-presupuesto-page .sv-contact {
+    border-color: var(--k-line-strong); border-radius: var(--k-r-xl);
+    background:
+        radial-gradient(60% 420px at 100% 0%, rgba(228, 255, 78, .08), transparent 70%),
+        linear-gradient(135deg, var(--k-surface), var(--k-bg-elevado));
+}
+.sv-presupuesto-page .sv-contact-intro h2 {
+    margin: 12px 0 0;
+    font-family: var(--k-font-display); font-weight: 600; letter-spacing: -.035em;
+}
+.sv-presupuesto-page .sv-contact-intro h2 em {
+    font-family: var(--k-font-serif); font-style: italic; font-weight: 400; color: var(--k-accent);
+}
+.sv-presupuesto-page .svb-form { font-family: var(--k-font-sans); }
+.sv-presupuesto-page .svb :where(h4, h5, p) { margin-block: 0; }
+.sv-presupuesto-page .svb-q { font-family: var(--k-font-display); font-weight: 600; }
+.sv-presupuesto-page :is(.svb-ruta, .svb-btn, .svb-campo input, .svb-campo textarea, .svb-flotante) { font-family: var(--k-font-sans); }
+.sv-presupuesto-page :is(.svb-progreso-t, .svb-q2, .svb-campo label, .svb-resumen-t) {
+    font-family: var(--k-font-mono); font-weight: 500; letter-spacing: .08em;
+}
+/* Sobre el acento lima el texto va en negro (los degradados morados llevaban blanco) */
+.sv-presupuesto-page :is(.svb-avatar, .svb-ruta--main, .svb-btn--main, .svb-antes),
+.svb-flotante {
+    background: #e4ff4e; color: #0a0a0c; box-shadow: none;
+}
+.sv-presupuesto-page .svb-ruta--main .svb-ruta-t { color: inherit; }
+.sv-presupuesto-page .svb-ruta--main .svb-ruta-d { color: rgba(10, 10, 12, .78); }
+.sv-presupuesto-page .svb-btn { border-radius: var(--k-r-pill); }
+.sv-presupuesto-page .svb-op.is-on { background: color-mix(in srgb, var(--k-accent) 7%, var(--k-surface-2)); }
+.sv-presupuesto-page .svb-op-ico { filter: grayscale(1); }
+.sv-presupuesto-page .svb-acepto input { accent-color: var(--k-accent); }
+.sv-presupuesto-page .sv-contact-intro .k-eyebrow { margin: 0; font-size: var(--k-text-xs); line-height: 1.4; }
+/* Aquí el ticket ya lleva «Enviar mi proyecto» y sigue al scroll: el flotante lo tapaba */
+body:has(.cfg-ticket) .svb-flotante { display: none; }
