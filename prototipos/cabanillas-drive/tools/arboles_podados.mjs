@@ -1,5 +1,6 @@
-// Árboles de calle podados de Cabanillas: «bola» (tronco limpio y copa redonda) y «trasmocho»
-// (tronco grueso, brazos cortos con nudos y brotes por encima). Formas tomadas de las fotos de calle
+// Árboles de calle podados de Cabanillas: «bola» (tronco limpio y copa redonda), «trasmocho»
+// (tronco grueso, brazos cortos con nudos y brotes por encima) y «platano» (corteza clara y brazos largos
+// y planos, en parasol: el jardín de la Constitución). Formas tomadas de las fotos de calle
 // de Rubén (pizarra «Calles»): bola en Las Planas y Caballeros de Jerusalén; las dos ante el colegio.
 //
 // genera_arboles.mjs los incluye al generar todos los modelos. Este archivo, ejecutado solo, los pone o
@@ -19,6 +20,8 @@ export const VARIANTES_PODADAS = [
     podado: { forma: 'trasmocho', semilla: 9101, tronco: 0.4, radio: 0.42, brazos: 5, porNudo: 13, lado: 0.27 } },
   { id: 'trasmocho_b', tipo: 'trasmocho', hojas: 'racimo_oak', corteza: 'oak', tinte: 0xb8c898,
     podado: { forma: 'trasmocho', semilla: 9202, tronco: 0.44, radio: 0.4, brazos: 6, porNudo: 11, lado: 0.27 } },
+  { id: 'platano', tipo: 'platano', hojas: 'racimo_oak', corteza: 'birch', tinte: 0xb0c494,
+    podado: { forma: 'trasmocho', semilla: 9303, tronco: 0.6, radio: 0.78, brazos: 6, porNudo: 13, lado: 0.33, grueso: 0.62, plano: 0.45 } },
 ];
 
 function azar(semilla) {
@@ -110,19 +113,19 @@ function creaBola({ semilla, tronco: alto, radio, tarjetas, lado }) {
   return { tronco: madera, hojas };
 }
 
-function creaTrasmocho({ semilla, tronco: alto, radio, brazos, porNudo, lado }) {
+function creaTrasmocho({ semilla, tronco: alto, radio, brazos, porNudo, lado, grueso = 1, plano = 1 }) {
   const r = azar(semilla);
   const madera = vacia(), hojas = vacia();
-  tubo(madera, [[0, 0, 0], [0.004, 0.05, 0], [0.012, alto * 0.55, 0.006], [0, alto, 0], [0, alto + 0.05, 0]], [0.052, 0.04, 0.035, 0.044, 0.02], 8);
-  const nudos = [[0, alto + 0.17, 0]];
+  tubo(madera, [[0, 0, 0], [0.004, 0.05, 0], [0.012, alto * 0.55, 0.006], [0, alto, 0], [0, alto + 0.05, 0]], [0.052, 0.04, 0.035, 0.044, 0.02].map((v) => v * grueso), 8);
+  const nudos = [[0, alto + 0.17 * plano, 0]];
   tubo(madera, [[0, alto, 0], nudos[0]], [0.026, 0.02], 5);
   for (let k = 0; k < brazos; k++) {
     const a = ((k + 0.35 * r()) / brazos) * Math.PI * 2;
     const d = [Math.cos(a), 0, Math.sin(a)];
-    const codo = suma([0, alto + 0.05 + 0.04 * r(), 0], d, 0.11);
-    const nudo = suma([0, alto + 0.13 + 0.09 * r(), 0], d, radio * (0.5 + 0.12 * r()));
+    const codo = suma([0, alto + (0.05 + 0.04 * r()) * plano, 0], d, 0.11);
+    const nudo = suma([0, alto + (0.13 + 0.09 * r()) * plano, 0], d, radio * (0.5 + 0.12 * r()));
     // Brazo corto que acaba en un nudo más grueso que el propio brazo
-    tubo(madera, [[0, alto - 0.03, 0], codo, suma(nudo, suma(nudo, codo, -1), -0.25), nudo, suma(nudo, d, 0.012)], [0.03, 0.024, 0.017, 0.028, 0.008], 5);
+    tubo(madera, [[0, alto - 0.03, 0], codo, suma(nudo, suma(nudo, codo, -1), -0.25), nudo, suma(nudo, d, 0.012)], [0.03, 0.024, 0.017, 0.028, 0.008].map((v) => v * Math.min(1, grueso * 1.2)), 5);
     nudos.push(nudo);
   }
   for (const n of nudos) {
@@ -131,7 +134,7 @@ function creaTrasmocho({ semilla, tronco: alto, radio, brazos, porNudo, lado }) 
     }
     // Brotes: salen del nudo hacia arriba y hacia fuera, cada uno a su aire (copa desigual)
     for (let k = 0; k < porNudo; k++) {
-      const d = unidad([n[0] * 1.6 + (r() - 0.5) * 1.3, 0.25 + 0.9 * r(), n[2] * 1.6 + (r() - 0.5) * 1.3]);
+      const d = unidad([n[0] * 1.6 + (r() - 0.5) * 1.3, (0.25 + 0.9 * r()) * plano, n[2] * 1.6 + (r() - 0.5) * 1.3]);
       const largo = 0.05 + 0.24 * r() ** 0.8;
       tarjeta(hojas, suma(n, d, largo), unidad(suma(d, esfera(r), 0.9)), lado * (0.75 + 0.4 * r()), r() * 6.28, RACIMO);
     }
@@ -187,7 +190,7 @@ async function ponEnGlb(ruta, manifiesto) {
     return m;
   };
   // Un modelo de los que ya hay con la misma corteza y el mismo racimo
-  const corteza = { oak: material('frondosa_a_tronco') };
+  const corteza = { oak: material('frondosa_a_tronco'), birch: material('chopo_tronco') };
   const racimo = { racimo_oak: material('frondosa_a_hojas') };
   const buffer = raizDoc.listBuffers()[0];
   const acc = (tipo, array) => doc.createAccessor().setType(tipo).setArray(array).setBuffer(buffer);
