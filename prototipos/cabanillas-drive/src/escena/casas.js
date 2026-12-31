@@ -657,9 +657,23 @@ class Lote {
   }
 }
 
+// Sin los triángulos que miran hacia dentro: pegados al cuerpo de la casa, no se ven nunca
+function sinTrasera(g) {
+  const n = g.attributes.normal;
+  const quedan = [];
+  for (let i = 0; i < n.count; i += 3) if (n.getZ(i) > -0.9) quedan.push(i, i + 1, i + 2);
+  const r = new THREE.BufferGeometry();
+  for (const [nombre, a] of Object.entries(g.attributes)) {
+    const datos = new Float32Array(quedan.length * a.itemSize);
+    quedan.forEach((i, k) => { for (let c = 0; c < a.itemSize; c++) datos[k * a.itemSize + c] = a.getComponent(i, c); });
+    r.setAttribute(nombre, new THREE.BufferAttribute(datos, a.itemSize));
+  }
+  return r;
+}
+
 // Fachada con huecos: placa de u0..u1 × y0..y1 con la cara a la calle en w y grosor hacia dentro
 // («rampa»: altura del remate a la izquierda y a la derecha, si va inclinado)
-function placaConHuecos(lote, mat, u0, u1, y0, y1, w, grosor, huecos, rampa = [y1, y1]) {
+function placaConHuecos(lote, mat, u0, u1, y0, y1, w, grosor, huecos, rampa = [y1, y1], tapada = true) {
   const forma = new THREE.Shape([[u0, y0], [u1, y0], [u1, rampa[1]], [u0, rampa[0]]].map((p) => new THREE.Vector2(...p)));
   for (const h of huecos) {
     const a = Math.max(h.u[0], u0 + 0.03); const b = Math.min(h.u[1], u1 - 0.03);
@@ -677,7 +691,7 @@ function placaConHuecos(lote, mat, u0, u1, y0, y1, w, grosor, huecos, rampa = [y
   }
   const g = new THREE.ExtrudeGeometry(forma, { depth: grosor, bevelEnabled: false });
   g.translate(0, 0, -w - grosor);
-  lote.pon(mat, g);
+  lote.pon(mat, tapada ? sinTrasera(g) : g);
 }
 
 function ventana(lote, h, f) {
@@ -799,7 +813,7 @@ function cuerpo(lote, c) {
   if (c.rampa) {
     // Remate inclinado de lado a lado (cubierta a un agua): la fachada enseña la pendiente
     const [a, b] = c.rampa;
-    placaConHuecos(lote, m, u0, u1, base, c.alto, f + GROSOR_FACHADA, fondo - f - GROSOR_FACHADA, [], c.rampa);
+    placaConHuecos(lote, m, u0, u1, base, c.alto, f + GROSOR_FACHADA, fondo - f - GROSOR_FACHADA, [], c.rampa, false);
     // Costados con el ladrillo en horizontal (los de la pieza extruida lo llevan girado)
     lote.caja(m, u0 - 0.01, u0 + 0.02, base, a, f + 0.01, fondo);
     lote.caja(m, u1 - 0.02, u1 + 0.01, base, b, f + 0.01, fondo);
@@ -1214,7 +1228,8 @@ function ondula(geo, amplitud, escala, semilla) {
 function seto(lote, s, k) {
   const [u0, u1] = s.u; const [w0, w1] = s.w;
   const su = u1 - u0; const sw = w1 - w0;
-  const geo = new THREE.BoxGeometry(su, s.alto, sw, Math.ceil(su / 0.25), Math.ceil(s.alto / 0.25), Math.ceil(sw / 0.25));
+  const paso = s.paso ?? 0.25;
+  const geo = new THREE.BoxGeometry(su, s.alto, sw, Math.ceil(su / paso), Math.ceil(s.alto / paso), Math.ceil(sw / paso));
   // esquinas de arriba redondeadas
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -1297,10 +1312,11 @@ function farol(lote, f) {
   lote.caja(material('vidrioCortina'), f.u - 0.07, f.u + 0.07, f.y + 0.05, f.y + 0.28, f.w - 0.23, f.w - 0.21);
 }
 
-// Pavimento pegado al terreno (patios y entradas), en una malla de 0,5 m
+// Pavimento pegado al terreno (patios y entradas), en una malla de «paso» metros (0,5)
 function pavimento(lote, p, enMundo, terreno, y0) {
   const [u0, u1] = p.u; const [w0, w1] = p.w;
-  const nu = Math.max(1, Math.ceil((u1 - u0) / 0.5)); const nw = Math.max(1, Math.ceil((w1 - w0) / 0.5));
+  const paso = p.paso ?? 0.5;
+  const nu = Math.max(1, Math.ceil((u1 - u0) / paso)); const nw = Math.max(1, Math.ceil((w1 - w0) / paso));
   const pos = []; const uv = []; const idx = [];
   for (let j = 0; j <= nw; j++) for (let i = 0; i <= nu; i++) {
     const u = u0 + (u1 - u0) * i / nu; const w = w0 + (w1 - w0) * j / nw;
@@ -1344,7 +1360,7 @@ function creaFila(fila, terreno, fisica) {
     for (const c of casa.cornisas ?? []) cornisa(lote, c);
     for (const p of casa.porches ?? []) porche(lote, p);
     for (const c of casa.columnas ?? []) {
-      lote.pon(material(c.mat ?? 'blanco'), new THREE.CylinderGeometry(c.radioArriba ?? c.radio, c.radio, c.y[1] - c.y[0], 24).translate(c.u, (c.y[0] + c.y[1]) / 2, -c.w));
+      lote.pon(material(c.mat ?? 'blanco'), new THREE.CylinderGeometry(c.radioArriba ?? c.radio, c.radio, c.y[1] - c.y[0], c.caras ?? 24).translate(c.u, (c.y[0] + c.y[1]) / 2, -c.w));
     }
     for (const r of casa.relojes ?? []) reloj(lote, r);
     for (const b of casa.banderas ?? []) bandera(lote, b);

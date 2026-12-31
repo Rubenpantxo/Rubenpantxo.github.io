@@ -62,10 +62,10 @@ const casa47 = {
     pilares: [0.12, 2.1, 5.0, 8.05, 11.0, 12.5].map((u) => ({ u, ancho: 0.42, alto: 1.6, mat: SALMON })),
     puertas: [{ u: [2.3, 4.8], alto: 1.5, color: 'gris', tipo: 'vehiculo', panel: 'hierroGris' }, { u: [8.25, 10.8], alto: 1.6, color: 'gris', tipo: 'vehiculo', panel: 'hierroGris' }],
   },
-  pavimentos: [{ u: [5.6, 12.6], w: [0.24, 3.44], mat: 'hormigon' }, { u: [2.3, 5.3], w: [0.24, 1.7], mat: 'baldosaRoja' }],
+  pavimentos: [{ u: [5.6, 12.6], w: [0.24, 3.44], mat: 'hormigon', paso: 1.5 }, { u: [2.3, 5.3], w: [0.24, 1.7], mat: 'baldosaRoja', paso: 1.5 }],
 };
 // piñas blancas en lo alto de los pilares
-casa47.columnas.push(...casa47.valla.pilares.flatMap(({ u }) => [{ u, w: 0.12, y: [1.66, 1.78], radio: 0.13 }, { u, w: 0.12, y: [1.78, 2.05], radio: 0.12, radioArriba: 0.02 }]));
+casa47.columnas.push(...casa47.valla.pilares.flatMap(({ u }) => [{ u, w: 0.12, y: [1.66, 1.78], radio: 0.13, caras: 8 }, { u, w: 0.12, y: [1.78, 2.05], radio: 0.12, radioArriba: 0.02, caras: 8 }]));
 
 // Nº 49: ladrillo rústico, porche hondo con pilares, jardineras de obra y verja granate
 const casa49 = {
@@ -91,7 +91,7 @@ const casa49 = {
     pilares: [12.95, 15.8, 18.0, 19.35, 22.85, 25.3].map((u) => ({ u, ancho: 0.42, alto: 1.6, mat: 'ladrilloRustico' })),
     puertas: [{ u: [16.05, 17.75], alto: 1.4, color: 'granate', tipo: 'vehiculo', panel: 'hierroGranate' }, { u: [19.6, 22.6], alto: 1.45, color: 'granate', tipo: 'vehiculo', panel: 'hierroGranate' }],
   },
-  pavimentos: [{ u: [12.95, 25.4], w: [0.24, 4.39], mat: 'hormigon' }],
+  pavimentos: [{ u: [12.95, 25.4], w: [0.24, 4.39], mat: 'hormigon', paso: 1.5 }],
 };
 
 const O = [257.52, -10.8]; const E = [0.999535, -0.030488];
@@ -105,14 +105,14 @@ const HILERA = [
   // 55: murete alto aplacado en rojizo y entrada abierta, con seto al fondo
   adosado(55, 2, { garaje: [0, 3.5], bajo: [puerta([3.75, 4.45], [0, 2.3], { vidrio: true }), baja(4.95, 5.8, 0.35), baja(6.4, 7.25, 0.35)], alto: [alta(2.7, 3.65, 1), alta(4.8, 5.75, 0.6)],
     valla: { tramos: [{ u: [0.1, 4.0], murete: 1.35, mat: 'baldosaRoja', reja: 0 }], pilares: [0.2, 4.0, 5.6], alto: 2.0 },
-    extra: { splits: [{ u: LIM_SI[2] + 0.6, y: 3.75, w: SF }], setos: [{ u: [LIM_SI[2] + 6.9, LIM_SI[2] + 7.6], w: [0.5, 4.2], alto: 1.4 }] } }),
+    extra: { splits: [{ u: LIM_SI[2] + 0.6, y: 3.75, w: SF }], setos: [{ u: [LIM_SI[2] + 6.9, LIM_SI[2] + 7.6], w: [0.5, 4.2], alto: 1.4, paso: 0.5 }] } }),
   // 57: seto que cubre la valla
   adosado(57, 3, { garaje: [4.25, 7.75], bajo: [baja(0.7, 1.55, 1), baja(2.1, 3.0, 1)], alto: [alta(1.9, 2.8, 1), alta(4.0, 4.85, 1)],
     valla: { tramos: [{ u: [0.1, 4.2], murete: 0.45, reja: 1.0 }], pilares: [0.35, 4.3, 5.2], puertas: [{ u: [4.5, 5.0], alto: 1.4 }, { u: [5.4, 7.55], tipo: 'vehiculo', panel: 'hierroGris' }] },
-    extra: { splits: [{ u: LIM_SI[3] + 6.4, y: 5.5, w: SF }], setos: [{ u: [LIM_SI[3] + 0.7, LIM_SI[3] + 4.0], w: [0.05, 0.6], alto: 1.85 }] } }),
+    extra: { splits: [{ u: LIM_SI[3] + 6.4, y: 5.5, w: SF }], setos: [{ u: [LIM_SI[3] + 0.7, LIM_SI[3] + 4.0], w: [0.05, 0.6], alto: 1.85, paso: 0.5 }] } }),
   adosado(59, 4, { garaje: [0, 3.5], bajo: [puerta([3.85, 4.6], [0, 2.3], { mat: 'madera' }), baja(5.0, 5.9, 0.4), baja(6.45, 7.35, 0.5)], alto: [alta(2.85, 3.85, 1), alta(5.1, 6.05, 0.3)],
     valla: { tramos: [{ u: [4.1, 7.6], murete: 0.45, reja: 1.0 }], pilares: [0.2, 3.0, 4.1], puertas: [{ u: [0.4, 2.8], tipo: 'vehiculo', panel: 'hierroGris' }, { u: [3.2, 3.9] }] },
-    extra: { setos: [{ u: [LIM_SI[4] + 4.4, LIM_SI[4] + 7.4], w: [0.05, 0.6], alto: 1.85 }] } }),
+    extra: { setos: [{ u: [LIM_SI[4] + 4.4, LIM_SI[4] + 7.4], w: [0.05, 0.6], alto: 1.85, paso: 0.5 }] } }),
   // 61: murete de plaqueta oscura con lamas blancas y toldo recogido
   adosado(61, 5, { garaje: [4.25, 7.75], bajo: [ventana([0.85, 1.8], [0.3, 2.35], { reja: true, colorReja: 'blanco' }), puerta([2.35, 3.35], [0, 2.3], { vidrio: true })], alto: [alta(2.35, 3.3, 0.6), alta(4.5, 5.45, 0.55)],
     toldo: [0.6, 3.7],
@@ -121,7 +121,7 @@ const HILERA = [
       splits: [{ u: LIM_SI[5] + 6.2, y: 3.75, w: SF }] } }),
   adosado(63, 6, { garaje: [0, 3.5], bajo: [puerta([3.75, 4.5], [0, 2.3], { mat: 'madera' }), baja(5.0, 5.8, 0.6), baja(6.3, 7.1, 0.6)], alto: [alta(2.6, 3.4, 0.6), alta(4.6, 5.45, 0.55)],
     valla: { tramos: [{ u: [0.1, 3.6], murete: 0.45, reja: 1.0 }], pilares: [0.25, 3.7], puertas: [{ u: [3.95, 7.5], tipo: 'vehiculo', panel: 'hierroGris' }] },
-    extra: { setos: [{ u: [LIM_SI[6] + 5.0, LIM_SI[6] + 7.3], w: [1.6, 2.4], alto: 1.5 }] } }),
+    extra: { setos: [{ u: [LIM_SI[6] + 5.0, LIM_SI[6] + 7.3], w: [1.6, 2.4], alto: 1.5, paso: 0.5 }] } }),
 ];
 const FIN_SI = LIM_SI[7];
 HILERA[0].cajas.push(...canto([A0, FIN_SI], SF));
@@ -153,7 +153,7 @@ const HILERA_FJ = [
     extra: { franjas: [{ u: [3.45, 4.0], w: FJ, y: [4.4, 4.8], vuelo: 0.02, mat: 'marmol' }] } }),
   adosadoFJ(127, 2, { garaje: [4.3, 7.75], bajo: [baja(0.9, 1.75, 1), baja(2.2, 3.1, 0.4)], alto: [alta(2.2, 3.05, 0.2), alta(4.3, 5.15, 0)],
     valla: { tramos: [{ u: [0.3, 3.2], murete: 0.35, reja: 1.3 }], pilares: [0.3, 3.35], puertas: [{ u: [3.55, 4.25] }] },
-    extra: { splits: [{ u: LIM_FJ[2] + 5.9, y: 4.6, w: FJ }], setos: [{ u: [LIM_FJ[2] + 1.6, LIM_FJ[2] + 3.0], w: [0.4, 1.5], alto: 2.1, color: '#6f7a3c' }] } }),
+    extra: { splits: [{ u: LIM_FJ[2] + 5.9, y: 4.6, w: FJ }], setos: [{ u: [LIM_FJ[2] + 1.6, LIM_FJ[2] + 3.0], w: [0.4, 1.5], alto: 2.1, paso: 0.5, color: '#6f7a3c' }] } }),
   adosadoFJ(129, 3, { garaje: [0, 3.2], bajo: [puerta([3.5, 4.3], [0, 2.3], { mat: 'blanca' }), baja(4.7, 5.55, 0.5), baja(6.2, 7.05, 0.5)], alto: [alta(2.3, 3.2, 0.4), alta(4.6, 5.45, 0.6)],
     valla: { tramos: [{ u: [4.7, 7.5], murete: 0.35, reja: 1.3 }], pilares: [4.6, 7.45], puertas: [{ u: [3.4, 4.4] }] },
     extra: { splits: [{ u: LIM_FJ[3] + 1.5, y: 4.6, w: FJ }] } }),

@@ -40,12 +40,12 @@ const MIRADOR = {
   casas: [
     ...VERJA.slice(1).map((_, i) => tramoVerja(i)),
     { u: [0, 23.8], cuerpos: [],
-      pavimentos: [{ u: [0.05, 23.75], w: [-7.55, -0.1], mat: 'baldosaTierra', sube: 0.17 }],
+      pavimentos: [{ u: [0.05, 23.75], w: [-7.55, -0.1], mat: 'baldosaTierra', paso: 1.5, sube: 0.17 }],
       postes: [[3.9, -1.0], [6.1, -1.0]].map(([u, w]) => ({ u, w, y: [-0.2, 2.35], grueso: 0.13, color: 'granate' })),
       cajas: [{ u: [3.95, 6.05], y: [1.0, 2.05], w: -0.97, fondo: 0.06, mat: 'madera' }, { u: [4.1, 5.9], y: [1.1, 1.95], w: -1.03, fondo: 0.01, mat: 'plastico' },
         { u: [3.6, 6.4], y: [2.3, 2.38], w: -0.55, fondo: 0.9, mat: 'puertaMadera' }],
       columnas: [[7.4, -2.6], [15.2, -3.4]].map(([u, w]) => ({ u, w, y: [0, 0.85], radio: 0.2, mat: 'negro' })),
-      setos: [{ u: [-1.6, -0.7], w: [-4.6, -3.7], alto: 2.7, color: '#3a4d2f' }, { u: [-3.6, -2.7], w: [-5.2, -4.3], alto: 2.5, color: '#3a4d2f' }] },
+      setos: [{ u: [-1.6, -0.7], w: [-4.6, -3.7], alto: 2.7, paso: 0.5, color: '#3a4d2f' }, { u: [-3.6, -2.7], w: [-5.2, -4.3], alto: 2.5, paso: 0.5, color: '#3a4d2f' }] },
   ],
 };
 const BARRERAS_MIRADOR = {

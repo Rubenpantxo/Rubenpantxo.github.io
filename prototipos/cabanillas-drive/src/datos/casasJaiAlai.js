@@ -72,7 +72,7 @@ function moderno({ u0, ancho, espejo = false, fachada: F, color, placas, persian
       { de: [p(3.55), 0.12], a: [p(3.55), F], placas: [{ t: [0.45, 1], k: 3, color: placas[2].color }] },
       ...(extremo ? [{ de: [p(0.12), 0.12], a: [p(0.12), F], placas: [{ t: [0.45, 1], k: 2, color: '#24402f' }] }] : []),
     ],
-    pavimentos: [{ u: s([0.25, 3.42]), w: [0, F], mat: 'hormigon' }, { u: s([fin, ancho - 0.24]), w: [0.1, F + 1.95], mat: 'hormigon' }],
+    pavimentos: [{ u: s([0.25, 3.42]), w: [0, F], mat: 'hormigon', paso: 1.5 }, { u: s([fin, ancho - 0.24]), w: [0.1, F + 1.95], mat: 'hormigon', paso: 1.5 }],
   };
 }
 const placas = (a, b, c) => [{ t: [0.02, 0.33], k: 0, color: a }, { t: [0.42, 0.68], k: 2, color: b }, { t: [0.7, 0.99], k: 1, color: c }];
@@ -121,7 +121,7 @@ function parejaRoja(u0) {
       return [{ de: [a, 0.12], a: [b, 0.12], color: '#5b4036', placas: [{ t: [0.02, 0.33], k: 1, color: marron }, { t: [0.36, 0.66], k: 3, color: marron }, { t: [0.69, 0.98], k: 1, color: marron }] },
         { de: [x, 0.12], a: [x, F], color: '#5b4036', placas: [{ t: [0.4, 1], k: 3, color: marron }] }];
     }),
-    pavimentos: dos((m) => [{ u: U(m([0, C - 0.12])), w: [0, F], mat: 'hormigon' }]),
+    pavimentos: dos((m) => [{ u: U(m([0, C - 0.12])), w: [0, F], mat: 'hormigon', paso: 1.5 }]),
   };
 }
 
@@ -147,7 +147,7 @@ function blanco(u0, i) {
     cajas: [{ u: s([5.4, A]), y: [-0.3, 1.9], w: 0.45, fondo: 0.45, mat: LARGO, color: BLANCO }, { u: s([5.36, A]), y: [1.9, 1.96], w: 0.49, fondo: 0.53, mat: 'marmol' },
       { u: s([5.65, 6.1]), y: [1.3, 1.62], w: 0, fondo: 0.02, mat: 'hierroTubo', color: '#a9b0b5' }, { u: s([6.2, A]), y: [0.55, 1.1], w: 0, fondo: 0.02, mat: 'hierroTubo', color: '#c9ccca' }],
     muretes: [{ de: [s([A - 0.06, A])[0], 0.45], a: [s([A - 0.06, A])[0], 8.3], alto: 1.2, mat: 'enfoscadoCrema' }],
-    pavimentos: [{ u: s([0, G]), w: [0, 2.47], mat: 'hormigon' }, { u: s([G, A]), w: [0, 8.32], mat: 'hormigon' }],
+    pavimentos: [{ u: s([0, G]), w: [0, 2.47], mat: 'hormigon', paso: 1.5 }, { u: s([G, A]), w: [0, 8.32], mat: 'hormigon', paso: 1.5 }],
   };
 }
 
