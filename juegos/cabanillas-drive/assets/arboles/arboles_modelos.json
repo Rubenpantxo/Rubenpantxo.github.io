@@ -90,6 +90,13 @@
    "radioTronco": 0.0485,
    "copaBase": 0.4306,
    "triangulos": 510
+  },
+  "platano": {
+   "tipo": "platano",
+   "radio": 0.7234,
+   "radioTronco": 0.0301,
+   "copaBase": 0.4365,
+   "triangulos": 538
   }
  },
  "porTipo": {
@@ -119,6 +126,9 @@
   "trasmocho": [
    "trasmocho_a",
    "trasmocho_b"
+  ],
+  "platano": [
+   "platano"
   ]
  }
 }
