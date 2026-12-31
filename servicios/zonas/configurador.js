@@ -408,12 +408,32 @@ function cargarEstilos() {
 const nombreBloque = (datos, id) => (datos.bloques.find(b => b.id === id) || {}).nombre || id;
 const nombrePerfil = (datos, id) => (datos.perfiles.find(p => p.id === id) || {}).nombre || id;
 
+/* ------------------------------------------------------------ iconos */
+
+// Trazos de 24×24 por id de bloque. Llevan width y height en la etiqueta: si
+// algún día falta la hoja de estilos, un SVG sin medidas llena la pantalla.
+const TRAZOS = {
+    admin: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M13 13h4M13 16.5h4"/>',
+    tienda: '<path d="M5 8h14l1 12H4L5 8z"/><path d="M8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5"/>',
+    modulo3d: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+    ia: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
+    multidioma: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/>',
+    seo: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M8 12v1M10.5 10v3M13 8v5"/>',
+    mantenimiento: '<path d="M12 3l8 3v6c0 4.5-3.200 7.800-8 9-4.800-1.200-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    urgente: '<path d="M13 3L5 13.5h6L10 21l9-11h-6.5L13 3z"/>',
+};
+
+function icono(x) {
+    if (!TRAZOS[x.id]) return `<span class="cfg-icono" aria-hidden="true">${esc(x.icono)}</span>`;
+    return `<span class="cfg-icono" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${TRAZOS[x.id]}</svg></span>`;
+}
+
 /* ------------------------------------------------------------ plantilla */
 
 function plantilla(datos, admin) {
     const perfiles = datos.perfiles.map(p => `
         <button type="button" class="cfg-perfil" role="radio" aria-checked="false" data-cfg-perfil="${esc(p.id)}" aria-describedby="cfg-perfil-${esc(p.id)}-desc">
-            <span class="cfg-icono" aria-hidden="true">${esc(p.icono)}</span>
+            ${p.imagen ? `<span class="cfg-perfil-foto" aria-hidden="true"><img src="${esc(new URL(p.imagen, import.meta.url).href)}" alt="" width="1080" height="1350" decoding="async"></span>` : ''}
             <span class="cfg-perfil-nombre">${esc(p.nombre)}</span>
             <span class="cfg-perfil-desc" id="cfg-perfil-${esc(p.id)}-desc">${esc(p.resuelve)}</span>
             <span class="cfg-perfil-meta">desde ${formatoEuros(p.min)} · ${esc(formatoSemanas(p.semanas))}</span>
@@ -431,7 +451,7 @@ function plantilla(datos, admin) {
     const tarjeta = b => `
         <li class="cfg-bloque" data-cfg-tarjeta="${esc(b.id)}">
             <div class="cfg-bloque-cab">
-                <span class="cfg-icono" aria-hidden="true">${esc(b.icono)}</span>
+                ${icono(b)}
                 <h5 class="cfg-bloque-nombre" id="cfg-b-${esc(b.id)}">${esc(b.nombre)}</h5>
                 ${b.popular ? '<span class="cfg-sello cfg-sello--mini">Lo más elegido</span>' : ''}
                 <button type="button" class="cfg-switch" role="switch" aria-checked="false" data-cfg-bloque="${esc(b.id)}" aria-labelledby="cfg-b-${esc(b.id)}" aria-describedby="cfg-b-${esc(b.id)}-res"><span aria-hidden="true"></span></button>
@@ -449,7 +469,7 @@ function plantilla(datos, admin) {
     const urgente = `
         <li class="cfg-bloque cfg-bloque--urgente">
             <div class="cfg-bloque-cab">
-                <span class="cfg-icono" aria-hidden="true">${esc(u.icono)}</span>
+                ${icono(u)}
                 <h5 class="cfg-bloque-nombre" id="cfg-b-urgente">${esc(u.nombre)}</h5>
                 <button type="button" class="cfg-switch" role="switch" aria-checked="false" data-cfg-urgente aria-labelledby="cfg-b-urgente" aria-describedby="cfg-b-urgente-res"><span aria-hidden="true"></span></button>
             </div>

@@ -1,50 +1,45 @@
 /* ============================================================
-   Configurador de alcance (zona 5 de #servicios)
-   Lo carga configurador.js. Usa los tokens --sv-* de la sección, con
+   Configurador de alcance (zona 5 de servicios)
+   Lo carga configurador.js. Estética oscura editorial: usa los tokens
+   --k-* de servicios/kit/app.css (los de la vitrina #casos-web), con
    valores de reserva para que también funcione suelto.
    ============================================================ */
 
-/* La tarjeta de la sección recorta con overflow:hidden, y eso anula
-   position:sticky (el ticket dejaría de seguirte al hacer scroll).
-   overflow:clip recorta igual, esquinas redondeadas incluidas, sin crear
-   un contenedor de scroll. */
-@supports (overflow: clip) {
-    #servicios .sv-wrap:has(#sv-configurador) { overflow: clip; }
-}
-
 .cfg {
-    --cfg-acc: var(--sv-acc, #7c6cff);
-    --cfg-bg: var(--sv-surface, #14141d);
-    --cfg-bg2: var(--sv-surface-2, color-mix(in srgb, var(--cfg-bg) 85%, #fff));
-    --cfg-txt: var(--sv-text, #f4f3ee);
-    --cfg-mut: var(--sv-muted, #9a99a8);
-    --cfg-line: var(--sv-line, rgba(255, 255, 255, .09));
-    --cfg-ok: #2ecc71;
-    /* Acento oscurecido para texto blanco encima (contraste 4.5:1) y para
-       texto de acento sobre papel claro. */
-    --cfg-acc-fuerte: color-mix(in srgb, var(--cfg-acc) 70%, #000);
-    --cfg-acc-txt: var(--cfg-acc);
-    --cfg-radio: 18px;
+    --cfg-acc: var(--k-accent, #e4ff4e);
+    --cfg-on-acc: var(--k-on-accent, #0a0a0c);
+    --cfg-bg: var(--k-surface, #15171c);
+    --cfg-bg2: var(--k-surface-2, #1c1f26);
+    --cfg-txt: var(--k-ink, #f4f1ea);
+    --cfg-mut: #a3a8b4; /* un punto más claro que --k-muted: aquí hay letra pequeña */
+    --cfg-line: var(--k-line, rgba(244, 241, 234, .09));
+    --cfg-line2: var(--k-line-strong, rgba(244, 241, 234, .22));
+    --cfg-ok: var(--k-ok, #3ad684);
+    --cfg-warn: var(--k-warn, #f5b438);
+    --cfg-radio: var(--k-r-md, 14px);
+    --cfg-display: var(--k-font-display, 'Space Grotesk', system-ui, sans-serif);
+    --cfg-serif: var(--k-font-serif, 'Instrument Serif', Georgia, serif);
+    --cfg-mono: var(--k-font-mono, 'JetBrains Mono', ui-monospace, monospace);
     position: relative;
-    margin-top: clamp(2.6rem, 6vw, 4.5rem);
     color: var(--cfg-txt);
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: var(--k-font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
     scroll-margin-top: 24px;
 }
-#servicios[data-sv-tema="claro"] .cfg { --cfg-ok: #1a7f45; --cfg-acc-txt: var(--cfg-acc-fuerte); }
+.cfg :where(p, h3, h4, h5) { margin: 0; }
 
 .cfg-cab { max-width: 46rem; }
 .cfg-eyebrow {
-    font-size: 12px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase;
+    font-size: 12px; font-family: var(--cfg-mono); font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
     color: var(--cfg-mut);
 }
 .cfg-titulo {
     margin-top: .7rem;
-    font-size: clamp(1.8rem, 4.5vw, 2.8rem); font-weight: 900; letter-spacing: -.035em;
+    font-family: var(--cfg-display);
+    font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 600; letter-spacing: -.03em;
     line-height: 1.05; text-wrap: balance;
 }
 .cfg-titulo:focus { outline: none; }
-.cfg-titulo em { font-style: normal; color: var(--cfg-acc-txt); }
+.cfg-titulo em { font-family: var(--cfg-serif); font-style: italic; font-weight: 400; letter-spacing: -.01em; color: var(--cfg-acc); }
 .cfg-lead { margin-top: .9rem; font-size: .97rem; line-height: 1.7; color: var(--cfg-mut); }
 
 .cfg-cuerpo {
@@ -60,19 +55,19 @@
 .cfg-opciones { display: grid; gap: clamp(1.4rem, 3.4vw, 2.2rem); min-width: 0; }
 .cfg-paso-tit {
     display: flex; align-items: center; gap: 10px;
-    font-size: .78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
-    color: var(--cfg-mut);
-    margin-bottom: .9rem;
+    font-size: .8rem; font-family: var(--cfg-mono); font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--cfg-txt);
 }
+.cfg .cfg-paso-tit { margin-bottom: .9rem; }
 .cfg-paso-tit span {
     display: inline-grid; place-items: center;
-    width: 24px; height: 24px; border-radius: 50%;
-    background: var(--cfg-acc-fuerte); color: #fff; letter-spacing: 0; font-size: .75rem;
+    width: 26px; height: 26px; border-radius: var(--k-r-xs, 6px);
+    border: 1px solid var(--cfg-line2); color: var(--cfg-acc); letter-spacing: 0; font-size: .75rem;
 }
 
 /* ---------- botones base ---------- */
 .cfg button { font: inherit; color: inherit; }
-.cfg :focus-visible { outline: 3px solid var(--cfg-acc); outline-offset: 3px; }
+.cfg :focus-visible { outline: 2px solid var(--cfg-acc); outline-offset: 3px; }
 
 /* ---------- 1. perfiles ---------- */
 .cfg-perfiles { display: grid; gap: 10px; }
@@ -83,7 +78,7 @@
     display: grid; gap: 4px; align-content: start; text-align: left;
     padding: 16px 16px 14px;
     border-radius: var(--cfg-radio);
-    border: 1.5px solid var(--cfg-line);
+    border: 1px solid var(--cfg-line);
     background: var(--cfg-bg);
     cursor: pointer;
     transition: border-color .2s, transform .2s, box-shadow .2s, background-color .6s;
@@ -93,22 +88,41 @@
 .cfg-perfil[aria-checked="true"],
 .cfg-paquete[aria-pressed="true"] {
     border-color: var(--cfg-acc);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--cfg-acc) 18%, transparent);
-    background: color-mix(in srgb, var(--cfg-acc) 9%, var(--cfg-bg));
+    box-shadow: inset 0 0 0 1px var(--cfg-acc);
+    background: color-mix(in srgb, var(--cfg-acc) 6%, var(--cfg-bg));
 }
+/* Foto del punto de partida, fundida con la superficie como en la vitrina */
+.cfg-perfil { grid-template-rows: 1fr; min-height: clamp(230px, 21vw, 280px); align-content: end; overflow: hidden; isolation: isolate; }
+.cfg-perfil:not(:has(.cfg-perfil-foto)) { min-height: 0; }
+.cfg-perfil-foto { position: absolute; inset: 0 0 34%; z-index: -1; }
+.cfg-perfil-foto img {
+    width: 100%; height: 100%; object-fit: cover; object-position: center 40%;
+    -webkit-mask-image: linear-gradient(#000 45%, transparent);
+    mask-image: linear-gradient(#000 45%, transparent);
+    transition: transform .68s cubic-bezier(.16, 1, .3, 1);
+}
+.cfg-perfil:hover .cfg-perfil-foto img { transform: scale(1.05); }
+.cfg-perfil-nombre { align-self: end; }
+
 .cfg-perfil[aria-checked="true"]::after,
 .cfg-paquete[aria-pressed="true"]::after {
     content: "✓";
     position: absolute; top: 12px; right: 12px;
     display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
-    background: var(--cfg-acc-fuerte); color: #fff; font-size: .75rem; font-weight: 900;
+    background: var(--cfg-acc); color: var(--cfg-on-acc); font-size: .75rem; font-weight: 900;
 }
-.cfg-icono { font-size: 1.35rem; line-height: 1; }
+.cfg-icono {
+    flex: none; display: grid; place-items: center; width: 38px; height: 38px;
+    border-radius: var(--k-r-sm, 10px); border: 1px solid var(--cfg-line2);
+    background: var(--cfg-bg2); color: var(--cfg-txt); font-size: 1.1rem; line-height: 1;
+    transition: color .2s, border-color .2s;
+}
+.is-on .cfg-icono { color: var(--cfg-acc); border-color: color-mix(in srgb, var(--cfg-acc) 50%, transparent); }
 .cfg-perfil-nombre,
-.cfg-paquete-nombre { font-weight: 800; font-size: 1rem; margin-top: 4px; }
+.cfg-paquete-nombre { font-family: var(--cfg-display); font-weight: 600; font-size: 1.1rem; letter-spacing: -.02em; margin-top: 4px; }
 .cfg-perfil-desc,
 .cfg-paquete-lema { font-size: .84rem; line-height: 1.5; color: var(--cfg-mut); }
-.cfg-perfil-meta { margin-top: 6px; font-size: .78rem; font-weight: 700; }
+.cfg-perfil-meta { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--cfg-line); font: 500 .74rem/1.4 var(--cfg-mono); }
 
 /* ---------- 2. paquetes ---------- */
 .cfg-paquetes { display: grid; gap: 10px; }
@@ -118,9 +132,9 @@
 .cfg-paquete-dto { margin-top: 4px; font-size: .78rem; font-weight: 800; color: var(--cfg-ok); }
 .cfg-sello {
     justify-self: start;
-    font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+    font: 600 .66rem/1.3 var(--cfg-mono); letter-spacing: .05em; text-transform: uppercase;
     padding: 4px 9px; border-radius: 999px;
-    background: var(--cfg-acc-fuerte); color: #fff;
+    background: var(--cfg-acc); color: var(--cfg-on-acc);
 }
 .cfg-sello--mini { padding: 3px 7px; font-size: .6rem; }
 
@@ -134,29 +148,29 @@
     display: grid; gap: 6px; align-content: start;
     padding: 16px;
     border-radius: var(--cfg-radio);
-    border: 1.5px solid var(--cfg-line);
+    border: 1px solid var(--cfg-line);
     background: var(--cfg-bg);
     transition: border-color .2s, background-color .3s;
 }
 .cfg-bloque.is-on {
     border-color: var(--cfg-acc);
-    background: color-mix(in srgb, var(--cfg-acc) 8%, var(--cfg-bg));
+    background: color-mix(in srgb, var(--cfg-acc) 5%, var(--cfg-bg));
 }
-.cfg-bloque.is-incluido { opacity: .78; }
-.cfg-bloque--urgente.is-on { border-color: #ffb648; background: color-mix(in srgb, #ffb648 10%, var(--cfg-bg)); }
+.cfg-bloque.is-incluido { border-style: dashed; }
+.cfg-bloque--urgente.is-on { border-color: var(--cfg-warn); background: color-mix(in srgb, var(--cfg-warn) 10%, var(--cfg-bg)); }
 .cfg-bloque-cab { display: flex; align-items: center; gap: 10px; }
-.cfg-bloque-nombre { font-size: .98rem; font-weight: 800; margin: 0; flex: 1 1 auto; min-width: 0; }
+.cfg-bloque-nombre { font-family: var(--cfg-display); font-size: 1rem; font-weight: 600; letter-spacing: -.01em; margin: 0; flex: 1 1 auto; min-width: 0; }
 .cfg-bloque-cab .cfg-sello { flex: none; }
 .cfg-bloque-res { font-size: .86rem; line-height: 1.5; color: var(--cfg-mut); }
-.cfg-bloque-meta { font-size: .8rem; color: var(--cfg-mut); }
+.cfg-bloque-meta { font: 500 .76rem/1.5 var(--cfg-mono); color: var(--cfg-mut); }
 .cfg-bloque-meta b { color: var(--cfg-txt); }
-.cfg-nota { font-size: .78rem; font-weight: 700; color: var(--cfg-acc-txt); }
+.cfg-nota { font-size: .78rem; font-weight: 700; color: var(--cfg-acc); }
 .cfg-nota:empty { display: none; }
 
 .cfg-incluye summary {
     cursor: pointer; width: fit-content;
     font-size: .8rem; font-weight: 700; color: var(--cfg-txt);
-    text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--cfg-line);
+    text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--cfg-line2);
 }
 .cfg-incluye ul { margin: 8px 0 0; padding-left: 1.1rem; font-size: .82rem; line-height: 1.6; color: var(--cfg-mut); }
 
@@ -166,7 +180,7 @@
     position: relative;
     width: 50px; height: 30px; padding: 0;
     border-radius: 999px;
-    border: 1.5px solid var(--cfg-line);
+    border: 1px solid color-mix(in srgb, var(--cfg-txt) 45%, transparent);
     background: var(--cfg-bg2);
     cursor: pointer;
     transition: background-color .2s, border-color .2s;
@@ -179,46 +193,50 @@
     transition: transform .22s cubic-bezier(.3, 1.5, .5, 1), background-color .2s;
 }
 .cfg-switch[aria-checked="true"] { background: var(--cfg-acc); border-color: var(--cfg-acc); }
-.cfg-switch[aria-checked="true"] span { transform: translateX(20px); background: #fff; }
-.cfg-bloque--urgente .cfg-switch[aria-checked="true"] { background: #c77700; border-color: #c77700; }
+.cfg-switch[aria-checked="true"] span { transform: translateX(20px); background: var(--cfg-on-acc); }
+.cfg-bloque--urgente .cfg-switch[aria-checked="true"] { background: var(--cfg-warn); border-color: var(--cfg-warn); }
 .cfg-switch:disabled { cursor: not-allowed; opacity: .7; }
 
 /* ---------- ticket ---------- */
 .cfg-ticket {
     position: sticky; top: 16px; z-index: 5;
-    border-radius: 24px;
-    border: 1px solid var(--cfg-line);
+    border-radius: var(--k-r-lg, 20px);
+    border: 1px solid var(--cfg-line2);
     background-color: var(--cfg-bg);
-    background-image: radial-gradient(420px 220px at 100% 0%, color-mix(in srgb, var(--cfg-acc) 16%, transparent), transparent 65%);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, .18);
+    background-image: radial-gradient(420px 220px at 100% 0%, color-mix(in srgb, var(--cfg-acc) 10%, transparent), transparent 65%);
+    box-shadow: 0 24px 64px -16px rgba(0, 0, 0, .65);
     transition: background-color .6s;
 }
 .cfg-ticket-cuerpo { padding: 20px; display: grid; gap: 14px; }
-.cfg-ticket-tit { font-size: 1.15rem; font-weight: 900; letter-spacing: -.02em; }
+/* En pantallas bajas el detalle hace scroll dentro del ticket y el botón de enviar no se pierde */
+@media (min-width: 960px) {
+    .cfg-ticket-cuerpo { max-height: calc(100vh - 34px); overflow-y: auto; scrollbar-width: thin; padding: 18px 20px; gap: 12px; }
+    .cfg .cfg-cta { position: sticky; bottom: 0; z-index: 1; }
+}
+.cfg-ticket-tit { font-family: var(--cfg-display); font-size: 1.2rem; font-weight: 600; letter-spacing: -.02em; }
 .cfg-mini { display: none; }
 
 .cfg-lineas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: .86rem; }
 .cfg-lineas li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .cfg-lineas li span { color: var(--cfg-mut); }
 .cfg-lineas li small {
-    margin-left: 4px; font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+    margin-left: 4px; font-size: .66rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
     padding: 2px 6px; border-radius: 999px; border: 1px solid var(--cfg-line);
 }
-.cfg-lineas li b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cfg-lineas li b { font: 500 .8rem/1.4 var(--cfg-mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cfg-linea-descuento b { color: var(--cfg-ok); }
-.cfg-linea-recargo b { color: #ffb648; }
-#servicios[data-sv-tema="claro"] .cfg-linea-recargo b { color: #9a5a00; }
+.cfg-linea-recargo b { color: var(--cfg-warn); }
 
 .cfg-total {
     display: grid; gap: 2px;
     padding: 14px 16px; border-radius: 16px;
-    background: color-mix(in srgb, var(--cfg-acc) 12%, var(--cfg-bg2));
+    background: var(--cfg-bg2); border: 1px solid var(--cfg-line);
 }
 .cfg-total span,
 .cfg-plazo-tit span,
 .cfg-pagos-tit,
-.cfg-mensual span { font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--cfg-mut); }
-.cfg-total b { font-size: clamp(1.5rem, 3.4vw, 1.9rem); font-weight: 900; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.cfg-mensual span { font: 500 .7rem/1.4 var(--cfg-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cfg-mut); }
+.cfg-total b { font-family: var(--cfg-display); color: var(--cfg-acc); font-size: clamp(1.5rem, 3.4vw, 1.9rem); font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .cfg-total small { font-size: .75rem; color: var(--cfg-mut); }
 .cfg-total.is-cambio { animation: cfg-pulso .5s ease; }
 @keyframes cfg-pulso {
@@ -253,24 +271,22 @@
 
 .cfg-letra { font-size: .75rem; line-height: 1.5; color: var(--cfg-mut); }
 
-.cfg-cta {
+.cfg .cfg-cta {
     border: none; cursor: pointer;
-    font-size: 1rem; font-weight: 800; color: #fff !important;
-    /* Mismos tonos oscuros que .sv-submit: blanco con contraste 4.5:1 */
-    background: linear-gradient(120deg, #5b4ae0, #d6335c);
-    padding: 15px; border-radius: 16px;
-    box-shadow: 0 12px 36px rgba(124, 108, 255, .35);
-    transition: transform .2s ease, box-shadow .2s ease;
+    font: 600 1rem/1.2 var(--cfg-display); color: var(--cfg-on-acc);
+    background: var(--cfg-acc);
+    padding: 16px; border-radius: 999px;
+    transition: transform .2s ease, filter .2s ease;
 }
-.cfg-cta:hover { transform: translateY(-2px); box-shadow: 0 16px 44px rgba(124, 108, 255, .5); }
-.cfg-cta:active { transform: scale(.98); }
+.cfg .cfg-cta:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.cfg .cfg-cta:active { transform: scale(.98); }
 .cfg-acciones { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.cfg-sec {
-    border: 1px solid var(--cfg-line); background: transparent; cursor: pointer;
-    font-size: .78rem !important; font-weight: 700; padding: 8px 12px; border-radius: 999px;
+.cfg .cfg-sec {
+    border: 1px solid var(--cfg-line2); background: transparent; cursor: pointer;
+    font-size: .78rem; font-weight: 700; padding: 8px 12px; border-radius: 999px;
     transition: border-color .2s;
 }
-.cfg-sec:hover { border-color: var(--cfg-acc); }
+.cfg .cfg-sec:hover { border-color: var(--cfg-acc); }
 .cfg-aviso {
     font-size: .82rem; line-height: 1.5; font-weight: 600;
     padding: 10px 12px; border-radius: 12px;
@@ -300,10 +316,10 @@
     }
     .cfg-mini-txt { display: grid; gap: 1px; }
     .cfg-mini-txt small { font-size: .7rem; color: var(--cfg-mut); }
-    .cfg-mini-txt b { font-size: 1.15rem; font-weight: 900; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .cfg-mini-txt b { font-family: var(--cfg-display); font-size: 1.15rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
     .cfg-detalle-txt {
         flex: none; font-size: .8rem; font-weight: 800;
-        padding: 9px 14px; border-radius: 999px; background: var(--cfg-acc-fuerte); color: #fff;
+        padding: 9px 14px; border-radius: 999px; background: var(--cfg-acc); color: var(--cfg-on-acc);
     }
     .cfg-ticket-cuerpo { display: none; padding-top: 4px; }
     .cfg-ticket.is-abierto .cfg-ticket-cuerpo {
