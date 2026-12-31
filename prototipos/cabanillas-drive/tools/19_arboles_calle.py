@@ -1,8 +1,8 @@
 """Árboles de calle revisados a mano: forma podada, falsos fuera y los que faltaban.
 
 Aplica tools/arboles_calle.json sobre public/assets/arboles.json (08_arboles.py, ya recolocado por
-11_suelo.py). Trabaja por posición, así que se puede repetir: lo ya quitado no está, lo ya puesto no se
-duplica y un tipo ya cambiado se queda igual.
+11_suelo.py). Trabaja por posición, así que se puede repetir: lo ya quitado no está, un tipo ya cambiado se
+queda igual y los de «poner» se retiran y se vuelven a poner sobre la acera que haya en ese momento.
 Uso: python tools/19_arboles_calle.py
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from shapely.ops import linemerge
 
 from comun import RAIZ, cargar_config, dir_assets
 
-TIPOS_PODADOS = ["bola", "trasmocho"]
+TIPOS_PODADOS = ["bola", "trasmocho", "platano"]
 CERCA_M = 0.3            # un punto anotado y su árbol (0,1 m de redondeo)
 ALTURA_BOLA_MAX = 5.0    # más que esto, el LiDAR ha cogido un cable, una farola o la fachada
 HUECO_M = 2.0            # no se pone un árbol más cerca que esto de otro
@@ -97,17 +97,19 @@ def main() -> int:
     datos = json.loads(ruta.read_text(encoding="utf-8"))
     tipos, arboles = datos["tipos"], datos["arboles"]
     tipos += [t for t in TIPOS_PODADOS if t not in tipos]
-    puestos_ya = {tuple(p) for p in datos.get("puestos", [])}
     antes = len(arboles)
+    puestos_antes = {tuple(p) for p in datos.get("puestos", [])}
+    arboles[:] = [a for a in arboles if (a[X], a[Z]) not in puestos_antes]
 
     quitados = 0
     for x, z in reglas["quitar"]:
         a = cercano(arboles, x, z, CERCA_M)
-        if a and (a[X], a[Z]) not in puestos_ya:
+        if a:
             arboles.remove(a)
             quitados += 1
 
-    # Anotados uno a uno: mandan sobre la regla de su calle (menos «frondosa»: solo dice que no es palmera)
+    # Anotados uno a uno: mandan sobre la regla de su calle (menos «frondosa»: solo dice que no es palmera).
+    # «sin_podar» es una frondosa segura, aunque esté en una calle de podados
     fijos, cambios = set(), 0
     for tipo, puntos in reglas["sueltos"].items():
         for x, z in puntos:
@@ -120,8 +122,9 @@ def main() -> int:
                     continue
             else:
                 fijos.add(id(a))
-            cambios += a[TIPO] != tipos.index(tipo)
-            a[TIPO] = tipos.index(tipo)
+            t = tipos.index("frondosa" if tipo == "sin_podar" else tipo)
+            cambios += a[TIPO] != t
+            a[TIPO] = t
 
     medidas = {}         # (calle, lado) → [separación, altura, radio] de los árboles de esa acera
     podables = {tipos.index(t) for t in ("frondosa", "conifera", *TIPOS_PODADOS)}
@@ -130,7 +133,7 @@ def main() -> int:
         alto_max, radio_max = PODABLE[r["tipo"]]
         n = 0
         for a in arboles:
-            if abs(a[X] - eje.centroid.x) > eje.length or (a[X], a[Z]) in puestos_ya:
+            if abs(a[X] - eje.centroid.x) > eje.length:
                 continue
             s, w = en_calle(eje, a[X], a[Z])
             if not (r["desde"] <= s <= r["hasta"] and abs(w) <= r["ancho"]) or a[ALTURA] > alto_max or a[RADIO] > radio_max:
@@ -147,7 +150,7 @@ def main() -> int:
         if tipos[a[TIPO]] == "bola":
             a[ALTURA] = min(a[ALTURA], ALTURA_BOLA_MAX)
 
-    puestos = list(puestos_ya)
+    puestos = []
     tramos = centros_acera(assets)
     casas = [shape(f["geometry"]) for f in json.loads((assets / "buildings.geojson").read_text(encoding="utf-8"))["features"]]
     indice = STRtree(casas)
@@ -207,7 +210,7 @@ def main() -> int:
     datos["puestos"] = sorted(list(p) for p in puestos)      # vistos en la ortofoto, no medidos en el LiDAR
     ruta.write_text(json.dumps(datos, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(f"Árboles: {antes} → {len(arboles)} · quitados {quitados} · tipo cambiado {cambios} · "
-          f"puestos {len(puestos) - len(puestos_ya)}")
+          f"puestos {len(puestos)} (antes {len(puestos_antes)})")
     for i, t in enumerate(tipos):
         lista = [a for a in arboles if a[TIPO] == i]
         print(f"  {t}: {len(lista)}" + (f" · altura mediana {median(a[ALTURA] for a in lista):.1f} m · radio {median(a[RADIO] for a in lista):.1f} m" if lista else ""))
