@@ -33,7 +33,7 @@
     <h1>🎾 Pantxii Sport</h1>
     <p id="room-desc">Join Live Session</p>
     <a id="link-racket" class="btn secondary" href="./companion.html">Open Pocket Racket (Phone)</a>
-    <a id="link-court" class="btn" href="/">Open 3D Stadium Court</a>
+    <a id="link-court" class="btn" href="./">Open 3D Stadium Court</a>
   </div>
   <script>
     (function () {
@@ -42,8 +42,8 @@
       const role = (p.get('role') || 'p2').trim().toLowerCase() === 'p1' ? 'p1' : 'p2';
       if (room && room !== 'DEFAULT') {
         document.getElementById('room-desc').textContent = `Room #${room} • ${role === 'p2' ? 'Player 2' : 'Player 1'}`;
-        document.getElementById('link-racket').href = `/companion.html?room=${encodeURIComponent(room)}&role=${role}`;
-        document.getElementById('link-court').href = `/?room=${encodeURIComponent(room)}&role=${role}`;
+        document.getElementById('link-racket').href = `./companion.html?room=${encodeURIComponent(room)}&role=${role}`;
+        document.getElementById('link-court').href = `./?room=${encodeURIComponent(room)}&role=${role}`;
       }
     })();
   </script>
