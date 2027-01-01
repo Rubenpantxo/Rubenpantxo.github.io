@@ -7,6 +7,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "build": "npm run biblioteca && npm run css:biblioteca && npm run css:insta",
+    "css:hub": "tailwindcss -i CSS/tailwind.hub3d.entrada.css -o apps/hub-3d.css --minify",
     "css:insta": "node scripts/css-insta.mjs",
     "test": "node --test \"apps/instagram-downloader/pruebas/*.test.mjs\" \"apps/lab-studio/pruebas/*.test.mjs\" \"servicios/zonas/pruebas/*.test.mjs\"",
     "css": "tailwindcss -i CSS/tailwind.entrada.css -o CSS/tailwind.css --minify",

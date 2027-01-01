@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
+  <!-- Seguridad: solo se cargan recursos de los orígenes de esta lista (GitHub Pages no permite cabeceras). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hub 3D · Aplicaciones</title>
   <meta name="robots" content="noindex" />
-
-  <!-- Tailwind CSS para UI minimalista y responsive -->
-  <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Fuente Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -166,6 +166,8 @@
       pointer-events: none;
     }
   </style>
+  <!-- Tailwind compilado (npm run css:hub); va después del <style> a propósito -->
+  <link rel="stylesheet" href="hub-3d.css" />
   <script>
     try { if (window.top !== window) document.documentElement.classList.add('embebido'); } catch (_) { document.documentElement.classList.add('embebido'); }
   </script>
@@ -225,7 +227,7 @@
 
   <!-- Tooltip flotante Liquid-Glass al hacer hover -->
   <div id="hover-tooltip" class="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 max-w-[270px]">
-    <span id="tooltip-dot" class="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"></span>
+    <span id="tooltip-dot" class="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs"></span>
     <div class="min-w-0">
       <div class="flex items-center gap-2">
         <span id="tooltip-name" class="text-xs sm:text-sm font-semibold text-white tracking-tight truncate"></span>
@@ -239,7 +241,7 @@
   <!-- Modal Glassmorphism para modo preview / Próximamente -->
   <div
     id="app-modal-backdrop"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
     role="dialog"
     aria-modal="true"
     aria-labelledby="modal-title"
@@ -283,7 +285,7 @@
             </svg>
             <span>Próximamente</span>
           </div>
-          <p class="text-xs sm:text-sm text-blue-100/80 leading-relaxed">
+          <p class="text-xs sm:text-sm text-blue-100/80 leading-relaxed sm:leading-5">
             Esta aplicación está en desarrollo. Muy pronto podrás abrirla desde este mismo rincón del Hub.
           </p>
         </div>
