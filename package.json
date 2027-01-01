@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@babel/cli": "8.1.4",
-    "@babel/core": "8.1.4",
+    "@babel/core": "8.1.9",
     "@babel/preset-react": "8.0.1",
     "@tailwindcss/cli": "4.3.5",
     "tailwindcss": "4.3.5"
