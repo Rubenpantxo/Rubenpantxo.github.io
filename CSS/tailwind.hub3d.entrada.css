@@ -1,0 +1,10 @@
+/* Tailwind de apps/hub-3d.html, compilado a apps/hub-3d.css con `npm run css:hub`.
+   Si añades clases de Tailwind nuevas a esa página, vuelve a ejecutarlo.
+   Las utilidades van sin capa y la hoja se enlaza después del <style> de la
+   página: así mandan igual que con el CDN que se usaba antes. */
+@layer theme, base;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" source(none);
+@import "./tailwind.compat.css";
+@source "../apps/hub-3d.html";
